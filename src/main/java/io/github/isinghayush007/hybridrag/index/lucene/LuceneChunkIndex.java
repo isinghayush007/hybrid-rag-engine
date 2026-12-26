@@ -22,13 +22,17 @@ import org.apache.lucene.index.IndexWriterConfig;
 import org.apache.lucene.index.Term;
 import org.apache.lucene.queryparser.classic.ParseException;
 import org.apache.lucene.queryparser.classic.QueryParser;
+import org.apache.lucene.search.BooleanClause;
+import org.apache.lucene.search.BooleanQuery;
 import org.apache.lucene.search.IndexSearcher;
 import org.apache.lucene.search.Query;
 import org.apache.lucene.search.ScoreDoc;
+import org.apache.lucene.search.TermInSetQuery;
 import org.apache.lucene.search.TopDocs;
 import org.apache.lucene.search.similarities.BM25Similarity;
 import org.apache.lucene.store.Directory;
 import org.apache.lucene.store.FSDirectory;
+import org.apache.lucene.util.BytesRef;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Mono;
@@ -108,7 +112,21 @@ public class LuceneChunkIndex implements AutoCloseable {
         if (query == null || query.isBlank()) {
             return Mono.just(List.of());
         }
-        return Mono.fromCallable(() -> searchIndex(query, limit))
+        return Mono.fromCallable(() -> searchIndex(query, limit, null))
+                .subscribeOn(Schedulers.boundedElastic());
+    }
+
+    public Mono<List<ChunkHit>> search(String query, int limit, List<String> versionIds) {
+        if (versionIds == null || versionIds.isEmpty()) {
+            return Mono.just(List.of());
+        }
+        if (limit < 1) {
+            return Mono.error(new IllegalArgumentException("Search limit must be positive"));
+        }
+        if (query == null || query.isBlank()) {
+            return Mono.just(List.of());
+        }
+        return Mono.fromCallable(() -> searchIndex(query, limit, versionIds))
                 .subscribeOn(Schedulers.boundedElastic());
     }
 
@@ -152,13 +170,22 @@ public class LuceneChunkIndex implements AutoCloseable {
         }
     }
 
-    private List<ChunkHit> searchIndex(String query, int limit) {
+    private List<ChunkHit> searchIndex(String query, int limit, List<String> versionIds) {
         try (DirectoryReader reader = DirectoryReader.open(writer)) {
             IndexSearcher searcher = new IndexSearcher(reader);
             searcher.setSimilarity(new BM25Similarity());
             QueryParser parser = new QueryParser(TEXT, analyzer);
             Query parsedQuery = parser.parse(QueryParser.escape(query));
-            TopDocs topDocs = searcher.search(parsedQuery, limit);
+            Query searchQuery = parsedQuery;
+            if (versionIds != null && !versionIds.isEmpty()) {
+                Query versionFilter = new TermInSetQuery(
+                        VERSION_ID, versionIds.stream().map(BytesRef::new).toList());
+                searchQuery = new BooleanQuery.Builder()
+                        .add(parsedQuery, BooleanClause.Occur.MUST)
+                        .add(versionFilter, BooleanClause.Occur.FILTER)
+                        .build();
+            }
+            TopDocs topDocs = searcher.search(searchQuery, limit);
             return Arrays.stream(topDocs.scoreDocs)
                     .map(scoreDoc -> toChunkHit(searcher, scoreDoc))
                     .toList();

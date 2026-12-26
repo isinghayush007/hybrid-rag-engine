@@ -108,9 +108,29 @@ public class QdrantChunkIndex {
     }
 
     public Mono<List<ChunkHit>> search(float[] vector, int limit) {
+        return searchInternal(vector, limit, null);
+    }
+
+    public Mono<List<ChunkHit>> search(float[] vector, int limit, List<String> versionIds) {
+        if (versionIds == null || versionIds.isEmpty()) {
+            return Mono.just(List.of());
+        }
+        return searchInternal(vector, limit, versionIds);
+    }
+
+    private Mono<List<ChunkHit>> searchInternal(float[] vector, int limit, List<String> versionIds) {
         ObjectNode body = objectMapper.createObjectNode();
         body.set("vector", objectMapper.valueToTree(vector));
         body.put("limit", limit).put("with_payload", true);
+        if (versionIds != null && !versionIds.isEmpty()) {
+            ObjectNode match = objectMapper.createObjectNode();
+            match.set("any", objectMapper.valueToTree(versionIds));
+            ObjectNode condition = objectMapper.createObjectNode().put("key", "version_id");
+            condition.set("match", match);
+            ObjectNode filter = objectMapper.createObjectNode();
+            filter.set("must", objectMapper.createArrayNode().add(condition));
+            body.set("filter", filter);
+        }
         return webClient.post()
                 .uri("/collections/{collection}/points/search", collection)
                 .contentType(MediaType.APPLICATION_JSON)

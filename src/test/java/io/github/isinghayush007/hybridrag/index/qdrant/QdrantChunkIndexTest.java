@@ -142,6 +142,39 @@ class QdrantChunkIndexTest {
     }
 
     @Test
+    void searchWithVersionFilterSendsVersionMatchAny() throws Exception {
+        StepVerifier.create(index.search(
+                        new float[] {0.1f, 0.2f, 0.3f}, 5, List.of("version-1", "version-2")))
+                .assertNext(hits -> assertThat(hits).isEmpty())
+                .verifyComplete();
+
+        RecordedRequest request = takeRequest();
+        assertThat(request.method()).isEqualTo("POST");
+        assertThat(request.uri().getPath())
+                .isEqualTo("/collections/" + COLLECTION + "/points/search");
+        JsonNode body = json(request);
+        assertThat(body.path("vector").size()).isEqualTo(3);
+        assertThat(body.path("limit").asInt()).isEqualTo(5);
+        assertThat(body.path("with_payload").asBoolean()).isTrue();
+        JsonNode condition = body.path("filter").path("must").get(0);
+        assertThat(condition.path("key").asText()).isEqualTo("version_id");
+        assertThat(condition.path("match").path("any").get(0).asText()).isEqualTo("version-1");
+        assertThat(condition.path("match").path("any").get(1).asText()).isEqualTo("version-2");
+    }
+
+    @Test
+    void searchWithEmptyVersionIdsMakesNoHttpRequest() {
+        StepVerifier.create(index.search(new float[] {0.1f, 0.2f, 0.3f}, 5, List.of()))
+                .assertNext(hits -> assertThat(hits).isEmpty())
+                .verifyComplete();
+        StepVerifier.create(index.search(new float[] {0.1f, 0.2f, 0.3f}, 5, null))
+                .assertNext(hits -> assertThat(hits).isEmpty())
+                .verifyComplete();
+
+        assertThat(requests).isEmpty();
+    }
+
+    @Test
     void deleteByDocumentSendsDocumentFilter() throws Exception {
         StepVerifier.create(index.deleteByDocument("doc-1")).verifyComplete();
 
