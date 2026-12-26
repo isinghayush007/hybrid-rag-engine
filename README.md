@@ -11,7 +11,10 @@ A Java 21 and Spring Boot service for hybrid retrieval-augmented generation over
 
 ## Run locally
 
+Start PostgreSQL (required for the document registry), then run the service:
+
 ```bash
+docker compose up -d
 mvn spring-boot:run
 ```
 
@@ -21,6 +24,8 @@ curl http://localhost:8080/health/ready
 ```
 
 ## Test
+
+Tests use Testcontainers, so Docker must be running:
 
 ```bash
 mvn verify

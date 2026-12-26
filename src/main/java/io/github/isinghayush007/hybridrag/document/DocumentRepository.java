@@ -23,7 +23,12 @@ public class DocumentRepository {
             SELECT d.document_id, d.source_uri, d.source_name, d.content_sha256, d.active_version_id,
                    v.status, v.chunk_count, v.index_config_hash, d.created_at, d.updated_at
             FROM documents d
-            LEFT JOIN document_versions v ON v.version_id = d.active_version_id
+            LEFT JOIN document_versions v ON v.version_id = COALESCE(
+                d.active_version_id,
+                (SELECT latest.version_id FROM document_versions latest
+                 WHERE latest.document_id = d.document_id
+                 ORDER BY latest.created_at DESC, latest.version_id DESC
+                 LIMIT 1))
             """;
 
     private static final String VERSION_SELECT = """
