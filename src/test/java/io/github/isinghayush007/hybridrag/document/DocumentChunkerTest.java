@@ -1,0 +1,63 @@
+package io.github.isinghayush007.hybridrag.document;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+import org.junit.jupiter.api.Test;
+
+class DocumentChunkerTest {
+
+    private static final Instant NOW = Instant.parse("2026-12-26T00:00:00Z");
+    private static final Clock CLOCK = Clock.fixed(NOW, ZoneOffset.UTC);
+
+    @Test
+    void createsDeterministicHeadingAwareChunksWithOverlap() {
+        String text = IntStream.range(0, 250)
+                .mapToObj(index -> "word" + index)
+                .collect(Collectors.joining(" "));
+        var document = new ParsedDocument("Guide", List.of(
+                new ParsedDocument.Section(List.of("Guide", "Install"), text, 3)));
+        var context = new ChunkContext("doc-1", "version-1", "guide.md", "config-hash");
+        var chunker = new DocumentChunker(new ChunkingConfig(30, 6), CLOCK);
+
+        List<DocumentChunk> chunks = chunker.chunk(document, context);
+        List<DocumentChunk> repeated = chunker.chunk(document, context);
+
+        assertThat(chunks).hasSizeGreaterThan(1).isEqualTo(repeated);
+        assertThat(chunks).allSatisfy(chunk -> {
+            assertThat(chunk.tokenCount()).isLessThanOrEqualTo(30);
+            assertThat(chunk.headingPath()).containsExactly("Guide", "Install");
+            assertThat(chunk.pageNumber()).isEqualTo(3);
+            assertThat(chunk.contentSha256()).hasSize(64);
+            assertThat(chunk.chunkingStrategy()).isEqualTo(DocumentChunker.STRATEGY);
+            assertThat(chunk.createdAt()).isEqualTo(NOW);
+        });
+        assertThat(chunks).extracting(DocumentChunk::chunkIndex)
+                .containsExactlyElementsOf(IntStream.range(0, chunks.size()).boxed().toList());
+        assertThat(chunks).extracting(DocumentChunk::chunkId).doesNotHaveDuplicates();
+        assertThat(chunks.getFirst().text()).startsWith("word0");
+        assertThat(chunks.getLast().text()).contains("word249");
+        assertThat(sharesAWord(chunks.get(0).text(), chunks.get(1).text())).isTrue();
+    }
+
+    @Test
+    void validatesChunkingConfiguration() {
+        assertThatThrownBy(() -> new ChunkingConfig(0, 0))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new ChunkingConfig(100, 100))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    private boolean sharesAWord(String first, String second) {
+        Set<String> words = Arrays.stream(first.split("\\s+")).collect(Collectors.toSet());
+        return Arrays.stream(second.split("\\s+")).anyMatch(words::contains);
+    }
+}

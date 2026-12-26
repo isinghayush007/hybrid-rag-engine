@@ -1,0 +1,22 @@
+package io.github.isinghayush007.hybridrag.document;
+
+import java.util.ArrayList;
+import java.util.List;
+
+final class HeadingPaths {
+
+    private HeadingPaths() {
+    }
+
+    static List<String> updated(List<String> current, int level, String heading) {
+        var updated = new ArrayList<>(current);
+        while (updated.size() < level) {
+            updated.add("");
+        }
+        updated.set(level - 1, heading.trim());
+        for (int i = updated.size() - 1; i >= level; i--) {
+            updated.remove(i);
+        }
+        return List.copyOf(updated.stream().filter(value -> !value.isBlank()).toList());
+    }
+}
