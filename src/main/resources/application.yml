@@ -1,6 +1,10 @@
 spring:
   application:
     name: hybrid-rag-engine
+  webflux:
+    multipart:
+      max-disk-usage-per-part: ${RAG_MAX_UPLOAD_BYTES:26214400}B
+      max-parts: 10
   r2dbc:
     url: ${R2DBC_URL:r2dbc:postgresql://localhost:5432/hybrid_rag}
     username: ${DATABASE_USERNAME:hybrid_rag}
@@ -24,6 +28,8 @@ rag:
   qdrant:
     url: ${QDRANT_URL:http://localhost:6333}
     collection: document_chunks_v1
+  upload:
+    max-bytes: ${RAG_MAX_UPLOAD_BYTES:26214400}
 
 server:
   port: ${SERVER_PORT:8080}
