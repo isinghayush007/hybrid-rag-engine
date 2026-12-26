@@ -1,9 +1,13 @@
 package io.github.isinghayush007.hybridrag.document;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.when;
 
 import io.github.isinghayush007.hybridrag.document.DocumentModels.DocumentView;
 import io.github.isinghayush007.hybridrag.document.DocumentModels.IngestionResponse;
+import io.github.isinghayush007.hybridrag.index.lucene.LuceneChunkIndex;
+import io.github.isinghayush007.hybridrag.index.qdrant.QdrantChunkIndex;
 import io.github.isinghayush007.hybridrag.support.PostgresIntegrationTestBase;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -20,6 +24,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.client.MultipartBodyBuilder;
 import org.springframework.r2dbc.core.DatabaseClient;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.reactive.server.WebTestClient;
@@ -32,6 +37,12 @@ class DocumentControllerIntegrationTest extends PostgresIntegrationTestBase {
 
     @TempDir
     static Path storage;
+
+    @MockitoBean
+    private LuceneChunkIndex luceneIndex;
+
+    @MockitoBean
+    private QdrantChunkIndex qdrantIndex;
 
     @Autowired
     private WebTestClient webTestClient;
@@ -46,7 +57,9 @@ class DocumentControllerIntegrationTest extends PostgresIntegrationTestBase {
     }
 
     @BeforeEach
-    void cleanDatabase() {
+    void prepare() {
+        when(luceneIndex.deleteByDocument(anyString())).thenReturn(Mono.empty());
+        when(qdrantIndex.deleteByDocument(anyString())).thenReturn(Mono.empty());
         execute("UPDATE documents SET active_version_id = NULL")
                 .then(execute("DELETE FROM ingestion_runs"))
                 .then(execute("DELETE FROM document_versions"))

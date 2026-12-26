@@ -1,5 +1,7 @@
 package io.github.isinghayush007.hybridrag.support;
 
+import java.nio.file.Path;
+import java.util.UUID;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.PostgreSQLContainer;
@@ -25,5 +27,13 @@ public abstract class PostgresIntegrationTestBase {
                 POSTGRES.getDatabaseName()));
         registry.add("spring.r2dbc.username", POSTGRES::getUsername);
         registry.add("spring.r2dbc.password", POSTGRES::getPassword);
+    }
+
+    @DynamicPropertySource
+    static void registerLuceneProperties(DynamicPropertyRegistry registry) {
+        registry.add("rag.lucene.path", () -> Path.of(
+                        System.getProperty("java.io.tmpdir"),
+                        "hybrid-rag-lucene-" + UUID.randomUUID())
+                .toString());
     }
 }

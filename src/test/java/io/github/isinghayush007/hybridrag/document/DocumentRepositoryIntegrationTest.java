@@ -51,7 +51,7 @@ class DocumentRepositoryIntegrationTest extends PostgresIntegrationTestBase {
 
         Mono<Void> setup = repository.insertDocument(document)
                 .then(insertManifest("config-hash"))
-                .then(repository.insertVersion(version))
+                .then(repository.insertVersion(version, "guide.md"))
                 .then(repository.insertIngestionRun("run-1", "ver-1", "QUEUED", CREATED_AT))
                 .then(execute("UPDATE document_versions SET status = 'READY', chunk_count = 3 "
                         + "WHERE version_id = 'ver-1'"))
@@ -73,6 +73,7 @@ class DocumentRepositoryIntegrationTest extends PostgresIntegrationTestBase {
         StepVerifier.create(repository.findVersion("ver-1"))
                 .expectNextMatches(found -> found.status().equals("READY") && found.chunkCount().equals(3))
                 .verifyComplete();
+        assertThat(repository.findVersionSourceName("ver-1").block()).isEqualTo("guide.md");
         StepVerifier.create(repository.findVersions("doc-1"))
                 .expectNextMatches(found -> found.versionId().equals("ver-1"))
                 .verifyComplete();
@@ -98,7 +99,7 @@ class DocumentRepositoryIntegrationTest extends PostgresIntegrationTestBase {
 
         Mono<Void> setup = repository.insertDocument(document)
                 .then(insertManifest("config-hash"))
-                .then(repository.insertVersion(version));
+                .then(repository.insertVersion(version, "guide.md"));
         StepVerifier.create(setup).verifyComplete();
 
         StepVerifier.create(repository.findById("doc-1"))
@@ -125,8 +126,8 @@ class DocumentRepositoryIntegrationTest extends PostgresIntegrationTestBase {
         Mono<Void> setup = repository.insertDocument(document)
                 .then(insertManifest("config-hash"))
                 .then(insertManifest("other-config"))
-                .then(repository.insertVersion(indexing))
-                .then(repository.insertVersion(ready));
+                .then(repository.insertVersion(indexing, "guide.md"))
+                .then(repository.insertVersion(ready, "guide.md"));
         StepVerifier.create(setup).verifyComplete();
 
         StepVerifier.create(repository.findById("doc-1"))
@@ -171,8 +172,8 @@ class DocumentRepositoryIntegrationTest extends PostgresIntegrationTestBase {
 
         Mono<Void> insertion = repository.insertDocument(document)
                 .then(insertManifest("config-hash"))
-                .then(repository.insertVersion(first))
-                .then(repository.insertVersion(duplicate));
+                .then(repository.insertVersion(first, "guide.md"))
+                .then(repository.insertVersion(duplicate, "guide.md"));
 
         StepVerifier.create(insertion)
                 .expectError(DuplicateKeyException.class)
@@ -194,7 +195,7 @@ class DocumentRepositoryIntegrationTest extends PostgresIntegrationTestBase {
         Mono<Void> crossDocumentActivation = repository.insertDocument(first)
                 .then(repository.insertDocument(second))
                 .then(insertManifest("config-hash"))
-                .then(repository.insertVersion(secondVersion))
+                .then(repository.insertVersion(secondVersion, "second.md"))
                 .then(execute("UPDATE documents SET active_version_id = 'ver-2' "
                         + "WHERE document_id = 'doc-1'"));
 

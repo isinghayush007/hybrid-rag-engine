@@ -136,19 +136,20 @@ public class DocumentRepository {
                 .then();
     }
 
-    public Mono<Void> insertVersion(VersionRecord version) {
+    public Mono<Void> insertVersion(VersionRecord version, String sourceName) {
         GenericExecuteSpec spec = databaseClient.sql("""
                         INSERT INTO document_versions
-                            (version_id, document_id, content_sha256, status, parser_version,
+                            (version_id, document_id, content_sha256, source_name, status, parser_version,
                              chunking_strategy, index_config_hash, chunk_count, error_code,
                              error_message, created_at, ready_at)
-                        VALUES (:versionId, :documentId, :contentSha256, :status, :parserVersion,
-                                :chunkingStrategy, :indexConfigHash, :chunkCount, :errorCode,
-                                :errorMessage, :createdAt, :readyAt)
+                        VALUES (:versionId, :documentId, :contentSha256, :sourceName, :status,
+                                :parserVersion, :chunkingStrategy, :indexConfigHash, :chunkCount,
+                                :errorCode, :errorMessage, :createdAt, :readyAt)
                         """)
                 .bind("versionId", version.versionId())
                 .bind("documentId", version.documentId())
                 .bind("contentSha256", version.contentSha256())
+                .bind("sourceName", sourceName)
                 .bind("status", version.status())
                 .bind("parserVersion", DocumentParserRegistry.PARSER_VERSION)
                 .bind("chunkingStrategy", DocumentChunker.STRATEGY)
@@ -173,6 +174,106 @@ public class DocumentRepository {
                 .fetch()
                 .rowsUpdated()
                 .then();
+    }
+
+    public Mono<Void> markVersionReady(String versionId, int chunkCount, Instant readyAt) {
+        return databaseClient.sql("""
+                        UPDATE document_versions
+                        SET status = 'READY', chunk_count = :chunkCount, ready_at = :readyAt,
+                            error_code = NULL, error_message = NULL
+                        WHERE version_id = :versionId
+                        """)
+                .bind("chunkCount", chunkCount)
+                .bind("readyAt", offsetDateTime(readyAt))
+                .bind("versionId", versionId)
+                .fetch()
+                .rowsUpdated()
+                .then();
+    }
+
+    public Mono<Void> markVersionFailed(String versionId, String errorCode, String errorMessage) {
+        GenericExecuteSpec spec = databaseClient.sql("""
+                        UPDATE document_versions
+                        SET status = 'FAILED', error_code = :errorCode, error_message = :errorMessage
+                        WHERE version_id = :versionId AND status <> 'READY'
+                        """)
+                .bind("versionId", versionId);
+        spec = bind(spec, "errorCode", errorCode, String.class);
+        spec = bind(spec, "errorMessage", errorMessage, String.class);
+        return spec.fetch().rowsUpdated().then();
+    }
+
+    public Mono<Void> activateVersion(String documentId, String versionId, String contentSha256,
+                                      Instant updatedAt) {
+        return databaseClient.sql("""
+                        UPDATE documents
+                        SET active_version_id = :versionId, updated_at = :updatedAt
+                        WHERE document_id = :documentId
+                          AND content_sha256 = :contentSha256
+                          AND (
+                              active_version_id IS NULL
+                              OR (SELECT active.content_sha256 FROM document_versions active
+                                  WHERE active.version_id = documents.active_version_id)
+                                 <> :contentSha256
+                              OR (SELECT incoming.version_seq FROM document_versions incoming
+                                  WHERE incoming.version_id = :versionId)
+                                 > (SELECT active.version_seq FROM document_versions active
+                                    WHERE active.version_id = documents.active_version_id))
+                        """)
+                .bind("versionId", versionId)
+                .bind("updatedAt", offsetDateTime(updatedAt))
+                .bind("documentId", documentId)
+                .bind("contentSha256", contentSha256)
+                .fetch()
+                .rowsUpdated()
+                .then();
+    }
+
+    public Mono<String> findVersionSourceName(String versionId) {
+        return databaseClient.sql("SELECT source_name FROM document_versions WHERE version_id = :versionId")
+                .bind("versionId", versionId)
+                .map(row -> row.get("source_name", String.class))
+                .one();
+    }
+
+    public Mono<DocumentModels.IndexManifest> findIndexManifest(String indexConfigHash) {
+        return databaseClient.sql("""
+                        SELECT index_config_hash, parser_version, chunking_strategy, max_tokens,
+                               overlap_tokens, embedding_model, embedding_dimension, qdrant_collection
+                        FROM index_manifests WHERE index_config_hash = :indexConfigHash
+                        """)
+                .bind("indexConfigHash", indexConfigHash)
+                .map((row, metadata) -> new DocumentModels.IndexManifest(
+                        row.get("index_config_hash", String.class),
+                        row.get("parser_version", String.class),
+                        row.get("chunking_strategy", String.class),
+                        row.get("max_tokens", Integer.class),
+                        row.get("overlap_tokens", Integer.class),
+                        row.get("embedding_model", String.class),
+                        row.get("embedding_dimension", Integer.class),
+                        row.get("qdrant_collection", String.class)))
+                .one();
+    }
+
+    public Mono<Void> completeIngestionRun(String versionId, String status, String errorCode,
+                                           String errorMessage, Instant completedAt) {
+        GenericExecuteSpec spec = databaseClient.sql("""
+                        UPDATE ingestion_runs
+                        SET status = :status, error_code = :errorCode, error_message = :errorMessage,
+                            completed_at = :completedAt
+                        WHERE run_id = (
+                            SELECT run_id FROM ingestion_runs
+                            WHERE version_id = :versionId
+                            ORDER BY started_at DESC, run_id DESC
+                            LIMIT 1)
+                          AND (status <> 'READY' OR :status = 'READY')
+                        """)
+                .bind("status", status)
+                .bind("completedAt", offsetDateTime(completedAt))
+                .bind("versionId", versionId);
+        spec = bind(spec, "errorCode", errorCode, String.class);
+        spec = bind(spec, "errorMessage", errorMessage, String.class);
+        return spec.fetch().rowsUpdated().then();
     }
 
     public Mono<Void> clearActiveVersion(String documentId) {
