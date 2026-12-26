@@ -17,7 +17,7 @@ public class MarkdownDocumentParser implements DocumentParser {
     public boolean supports(String fileName, String contentType) {
         String name = fileName == null ? "" : fileName.toLowerCase(Locale.ROOT);
         return name.endsWith(".md") || name.endsWith(".markdown")
-                || "text/markdown".equalsIgnoreCase(contentType);
+                || MediaTypes.matches(contentType, "text/markdown");
     }
 
     @Override
@@ -30,7 +30,7 @@ public class MarkdownDocumentParser implements DocumentParser {
 
         for (Node node : document.getChildren()) {
             if (node instanceof Heading heading) {
-                String headingText = heading.getText().toString().trim();
+                String headingText = textCollector.collectAndGetText(heading).trim();
                 if (!headingText.isBlank()) {
                     if (title == null && heading.getLevel() == 1) {
                         title = headingText;

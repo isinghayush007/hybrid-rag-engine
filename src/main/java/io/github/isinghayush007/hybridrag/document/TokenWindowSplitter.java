@@ -1,7 +1,6 @@
 package io.github.isinghayush007.hybridrag.document;
 
 import com.knuddels.jtokkit.api.Encoding;
-import com.knuddels.jtokkit.api.IntArrayList;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -22,76 +21,110 @@ final class TokenWindowSplitter {
         if (normalized.isEmpty()) {
             return List.of();
         }
-
-        int[] tokens = encoding.encodeOrdinary(normalized).toArray();
-        if (tokens.length <= maxTokens) {
+        if (tokenCount(normalized) <= maxTokens) {
             return List.of(normalized);
         }
 
         List<String> chunks = new ArrayList<>();
         int start = 0;
-        while (start < tokens.length) {
-            int end = Math.min(start + maxTokens, tokens.length);
-            if (end < tokens.length) {
-                end = naturalEnd(tokens, start, end);
-            }
-
-            String chunk = decode(tokens, start, end).strip();
+        while (start < normalized.length()) {
+            int hardEnd = largestFittingEnd(normalized, start);
+            int end = naturalEnd(normalized, start, hardEnd);
+            String chunk = normalized.substring(start, end).strip();
             if (!chunk.isEmpty()) {
                 chunks.add(chunk);
             }
-            if (end >= tokens.length) {
+            if (end >= normalized.length()) {
                 break;
             }
 
-            int nextStart = Math.max(start + 1, end - overlapTokens);
-            nextStart = skipPartialLeadingWord(tokens, nextStart, end);
-            start = nextStart;
+            int nextStart = overlapStart(normalized, start, end);
+            start = nextStart > start ? nextStart : end;
         }
         return chunks;
     }
 
-    private int naturalEnd(int[] tokens, int start, int end) {
-        String candidate = decode(tokens, start, end);
-        int boundary = Math.max(candidate.lastIndexOf('\n'), candidate.lastIndexOf(' '));
-        if (boundary < candidate.length() / 2) {
-            return end;
+    private int largestFittingEnd(String text, int start) {
+        int codePoints = text.codePointCount(start, text.length());
+        int low = 1;
+        int high = codePoints;
+        int bestEnd = start;
+        while (low <= high) {
+            int candidateCount = (low + high) >>> 1;
+            int candidateEnd = text.offsetByCodePoints(start, candidateCount);
+            if (tokenCount(text.substring(start, candidateEnd)) <= maxTokens) {
+                bestEnd = candidateEnd;
+                low = candidateCount + 1;
+            } else {
+                high = candidateCount - 1;
+            }
         }
-
-        int prefixTokens = encoding.countTokensOrdinary(candidate.substring(0, boundary));
-        int adjusted = start + prefixTokens;
-        return adjusted > start && adjusted < end ? adjusted : end;
+        if (bestEnd == start) {
+            return text.offsetByCodePoints(start, 1);
+        }
+        return bestEnd;
     }
 
-    private int skipPartialLeadingWord(int[] tokens, int start, int end) {
-        String overlap = decode(tokens, start, end);
-        if (overlap.isEmpty() || Character.isWhitespace(overlap.charAt(0))) {
-            return start;
+    private int naturalEnd(String text, int start, int hardEnd) {
+        if (hardEnd >= text.length()) {
+            return hardEnd;
         }
-
-        int firstWhitespace = firstWhitespace(overlap);
-        if (firstWhitespace < 0) {
-            return end;
+        String window = text.substring(start, hardEnd);
+        int boundary = lastWhitespace(window);
+        if (boundary < window.length() / 2) {
+            return hardEnd;
         }
-        int skippedTokens = encoding.countTokensOrdinary(overlap.substring(0, firstWhitespace + 1));
-        int adjusted = start + skippedTokens;
-        return adjusted > start && adjusted < end ? adjusted : end;
+        int candidate = start + boundary;
+        return candidate > start ? candidate : hardEnd;
     }
 
-    private int firstWhitespace(String value) {
-        for (int i = 0; i < value.length(); i++) {
-            if (Character.isWhitespace(value.charAt(i))) {
-                return i;
+    private int overlapStart(String text, int start, int end) {
+        if (overlapTokens == 0) {
+            return end;
+        }
+        int codePoints = text.codePointCount(start, end);
+        int low = 0;
+        int high = codePoints;
+        int bestStart = end;
+        while (low <= high) {
+            int candidateCount = (low + high) >>> 1;
+            int candidateStart = text.offsetByCodePoints(end, -candidateCount);
+            if (tokenCount(text.substring(candidateStart, end)) <= overlapTokens) {
+                bestStart = candidateStart;
+                low = candidateCount + 1;
+            } else {
+                high = candidateCount - 1;
+            }
+        }
+
+        if (bestStart > start && bestStart < end) {
+            int firstWhitespace = firstWhitespace(text, bestStart, end);
+            if (firstWhitespace >= 0 && firstWhitespace + 1 < end) {
+                return firstWhitespace + 1;
+            }
+        }
+        return bestStart;
+    }
+
+    private int lastWhitespace(String value) {
+        for (int index = value.length() - 1; index >= 0; index--) {
+            if (Character.isWhitespace(value.charAt(index))) {
+                return index;
             }
         }
         return -1;
     }
 
-    private String decode(int[] tokens, int start, int end) {
-        IntArrayList slice = new IntArrayList(end - start);
-        for (int i = start; i < end; i++) {
-            slice.add(tokens[i]);
+    private int firstWhitespace(String text, int start, int end) {
+        for (int index = start; index < end; index++) {
+            if (Character.isWhitespace(text.charAt(index))) {
+                return index;
+            }
         }
-        return encoding.decode(slice);
+        return -1;
+    }
+
+    private int tokenCount(String text) {
+        return encoding.countTokensOrdinary(text);
     }
 }

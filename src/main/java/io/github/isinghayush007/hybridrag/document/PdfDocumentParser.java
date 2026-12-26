@@ -13,7 +13,7 @@ public class PdfDocumentParser implements DocumentParser {
     @Override
     public boolean supports(String fileName, String contentType) {
         String name = fileName == null ? "" : fileName.toLowerCase(Locale.ROOT);
-        return name.endsWith(".pdf") || "application/pdf".equalsIgnoreCase(contentType);
+        return name.endsWith(".pdf") || MediaTypes.matches(contentType, "application/pdf");
     }
 
     @Override
@@ -21,8 +21,9 @@ public class PdfDocumentParser implements DocumentParser {
         List<ParsedDocument.Section> sections = new ArrayList<>();
         try (PDDocument document = Loader.loadPDF(content)) {
             String title = document.getDocumentInformation().getTitle();
-            List<String> headingPath = title == null || title.isBlank()
-                    ? List.of() : List.of(title.trim());
+            if (title != null && title.isBlank()) {
+                title = null;
+            }
             PDFTextStripper stripper = new PDFTextStripper();
             stripper.setSortByPosition(true);
 
@@ -31,11 +32,13 @@ public class PdfDocumentParser implements DocumentParser {
                 stripper.setEndPage(page);
                 String pageText = stripper.getText(document).trim();
                 if (pageText.isBlank()) {
-                    continue;
+                    throw new UnsupportedDocumentException(
+                            "UNSUPPORTED_OCR_REQUIRED",
+                            "Page " + page + " contains no extractable text; OCR is not supported");
                 }
                 for (String block : pageText.split("\\R\\s*\\R")) {
                     if (!block.isBlank()) {
-                        sections.add(new ParsedDocument.Section(headingPath, block.trim(), page));
+                        sections.add(new ParsedDocument.Section(List.of(), block.trim(), page));
                     }
                 }
             }

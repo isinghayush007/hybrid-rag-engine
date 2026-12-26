@@ -9,14 +9,18 @@ final class HeadingPaths {
     }
 
     static List<String> updated(List<String> current, int level, String heading) {
+        String trimmed = heading.trim();
+        if (trimmed.isEmpty()) {
+            return current;
+        }
         ArrayList<String> updated = new ArrayList<>(current);
         while (updated.size() < level) {
             updated.add("");
         }
-        updated.set(level - 1, heading.trim());
+        updated.set(level - 1, trimmed);
         for (int i = updated.size() - 1; i >= level; i--) {
             updated.remove(i);
         }
-        return List.copyOf(updated.stream().filter(value -> !value.isBlank()).toList());
+        return List.copyOf(updated);
     }
 }

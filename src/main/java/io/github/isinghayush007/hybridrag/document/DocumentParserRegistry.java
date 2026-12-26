@@ -7,6 +7,8 @@ import org.springframework.stereotype.Component;
 @Component
 public class DocumentParserRegistry {
 
+    public static final String PARSER_VERSION = "flexmark-0.64.8+jsoup-1.18.3+pdfbox-3.0.3";
+
     private final List<DocumentParser> parsers;
 
     public DocumentParserRegistry() {
@@ -15,6 +17,10 @@ public class DocumentParserRegistry {
 
     DocumentParserRegistry(List<DocumentParser> parsers) {
         this.parsers = List.copyOf(parsers);
+    }
+
+    public boolean supports(String fileName, String contentType) {
+        return parsers.stream().anyMatch(parser -> parser.supports(fileName, contentType));
     }
 
     public ParsedDocument parse(String fileName, String contentType, byte[] content, String sourceUri)

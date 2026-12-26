@@ -15,6 +15,7 @@ public record DocumentChunk(
         int tokenCount,
         String contentSha256,
         String indexConfigHash,
+        String parserVersion,
         String chunkingStrategy,
         Instant createdAt) {
 

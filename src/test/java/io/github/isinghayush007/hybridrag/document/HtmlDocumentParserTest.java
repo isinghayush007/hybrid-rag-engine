@@ -37,4 +37,29 @@ class HtmlDocumentParserTest {
                     assertThat(section.text()).contains("connect_timeout=10");
                 });
     }
+
+    @Test
+    void preservesTextInGenericContainers() throws Exception {
+        String html = """
+                <html>
+                <body>
+                  <div>Hello <span>world</span></div>
+                  <section>Section text</section>
+                  <div><span>Nested</span></div>
+                </body>
+                </html>
+                """;
+
+        ParsedDocument document = parser.parse(
+                html.getBytes(StandardCharsets.UTF_8), "https://example.test/generic");
+
+        assertThat(document.sections())
+                .extracting(ParsedDocument.Section::text)
+                .containsExactly("Hello world", "Section text", "Nested");
+    }
+
+    @Test
+    void acceptsMediaTypeParameters() {
+        assertThat(parser.supports("README", "text/html; charset=UTF-8")).isTrue();
+    }
 }

@@ -43,4 +43,24 @@ class MarkdownDocumentParserTest {
                     assertThat(section.text()).contains("virtual threads");
                 });
     }
+
+    @Test
+    void stripsInlineMarkupFromHeadingsAndPreservesHeadingLevels() {
+        String markdown = """
+                # Guide
+                ### Use `JdbcClient` with **bold** and [links](https://example.test)
+                Body text.
+                """;
+
+        ParsedDocument document = parser.parse(markdown.getBytes(StandardCharsets.UTF_8), "guide.md");
+
+        assertThat(document.sections()).singleElement().satisfies(section ->
+                assertThat(section.headingPath())
+                        .containsExactly("Guide", "", "Use JdbcClient with bold and links"));
+    }
+
+    @Test
+    void acceptsMediaTypeParameters() {
+        assertThat(parser.supports("README", "text/markdown; charset=UTF-8")).isTrue();
+    }
 }

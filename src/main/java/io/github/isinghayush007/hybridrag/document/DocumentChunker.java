@@ -12,7 +12,7 @@ import java.util.UUID;
 
 public class DocumentChunker {
 
-    static final String STRATEGY = "heading-aware-token-window-v1";
+    static final String STRATEGY = "heading-aware-packed-token-window-v2";
 
     private final Encoding encoding;
     private final ChunkingConfig config;
@@ -36,32 +36,75 @@ public class DocumentChunker {
         TokenWindowSplitter splitter =
                 new TokenWindowSplitter(encoding, config.maxTokens(), config.overlapTokens());
         List<DocumentChunk> chunks = new ArrayList<>();
+        List<ParsedDocument.Section> group = new ArrayList<>();
+        GroupKey groupKey = null;
         Instant createdAt = clock.instant();
 
         for (ParsedDocument.Section section : document.sections()) {
-            for (String text : splitter.split(section.text())) {
-                int chunkIndex = chunks.size();
-                String contentHash = Hashing.sha256(text);
-                String idSource = context.documentId() + "|" + context.versionId() + "|"
-                        + chunkIndex + "|" + contentHash;
-                String chunkId = UUID.nameUUIDFromBytes(idSource.getBytes(StandardCharsets.UTF_8)).toString();
-
-                chunks.add(new DocumentChunk(
-                        chunkId,
-                        context.documentId(),
-                        context.versionId(),
-                        chunkIndex,
-                        context.sourceUri(),
-                        section.headingPath(),
-                        section.pageNumber(),
-                        text,
-                        encoding.countTokensOrdinary(text),
-                        contentHash,
-                        context.indexConfigHash(),
-                        STRATEGY,
-                        createdAt));
+            GroupKey sectionKey = new GroupKey(section.headingPath(), section.pageNumber());
+            if (groupKey != null && !groupKey.equals(sectionKey)) {
+                appendGroup(chunks, group, groupKey, splitter, context, createdAt);
+                group = new ArrayList<>();
             }
+            groupKey = sectionKey;
+            group.add(section);
+        }
+        if (groupKey != null) {
+            appendGroup(chunks, group, groupKey, splitter, context, createdAt);
         }
         return List.copyOf(chunks);
+    }
+
+    private void appendGroup(
+            List<DocumentChunk> chunks,
+            List<ParsedDocument.Section> sections,
+            GroupKey groupKey,
+            TokenWindowSplitter splitter,
+            ChunkContext context,
+            Instant createdAt) {
+        StringBuilder groupText = new StringBuilder();
+        for (ParsedDocument.Section section : sections) {
+            if (section.text().isBlank()) {
+                continue;
+            }
+            if (!groupText.isEmpty()) {
+                groupText.append("\n\n");
+            }
+            groupText.append(section.text().strip());
+        }
+        if (groupText.isEmpty()) {
+            return;
+        }
+
+        for (String text : splitter.split(groupText.toString())) {
+            int chunkIndex = chunks.size();
+            String contentHash = Hashing.sha256(text);
+            String idSource = context.documentId() + "|" + context.versionId() + "|"
+                    + chunkIndex + "|" + contentHash;
+            String chunkId = UUID.nameUUIDFromBytes(idSource.getBytes(StandardCharsets.UTF_8)).toString();
+
+            chunks.add(new DocumentChunk(
+                    chunkId,
+                    context.documentId(),
+                    context.versionId(),
+                    chunkIndex,
+                    context.sourceUri(),
+                    groupKey.headingPath(),
+                    groupKey.pageNumber(),
+                    text,
+                    encoding.countTokensOrdinary(text),
+                    contentHash,
+                    context.indexConfigHash(),
+                    DocumentParserRegistry.PARSER_VERSION,
+                    STRATEGY,
+                    createdAt));
+        }
+    }
+
+    private record GroupKey(List<String> headingPath, Integer pageNumber) {
+
+        private GroupKey {
+            headingPath = headingPath == null ? List.of() : List.copyOf(headingPath);
+        }
     }
 }

@@ -37,6 +37,8 @@ class DocumentChunkerTest {
             assertThat(chunk.headingPath()).containsExactly("Guide", "Install");
             assertThat(chunk.pageNumber()).isEqualTo(3);
             assertThat(chunk.contentSha256()).hasSize(64);
+            assertThat(chunk.indexConfigHash()).isEqualTo("config-hash");
+            assertThat(chunk.parserVersion()).isEqualTo(DocumentParserRegistry.PARSER_VERSION);
             assertThat(chunk.chunkingStrategy()).isEqualTo(DocumentChunker.STRATEGY);
             assertThat(chunk.createdAt()).isEqualTo(NOW);
         });
@@ -46,6 +48,56 @@ class DocumentChunkerTest {
         assertThat(chunks.getFirst().text()).startsWith("word0");
         assertThat(chunks.getLast().text()).contains("word249");
         assertThat(sharesAWord(chunks.get(0).text(), chunks.get(1).text())).isTrue();
+    }
+
+    @Test
+    void packsAdjacentSmallSectionsUnderTheSameHeading() {
+        ParsedDocument document = new ParsedDocument("Guide", List.of(
+                new ParsedDocument.Section(List.of("Guide", "Install"), "First paragraph.", null),
+                new ParsedDocument.Section(List.of("Guide", "Install"), "Second paragraph.", null),
+                new ParsedDocument.Section(List.of("Guide", "Install"), "Third paragraph.", null)));
+        DocumentChunker chunker = new DocumentChunker(new ChunkingConfig(400, 60), CLOCK);
+
+        List<DocumentChunk> chunks = chunker.chunk(
+                document, new ChunkContext("doc-1", "version-1", "guide.md", "config-hash"));
+
+        assertThat(chunks).hasSize(1);
+        assertThat(chunks.getFirst().text())
+                .contains("First paragraph.")
+                .contains("Second paragraph.")
+                .contains("Third paragraph.");
+    }
+
+    @Test
+    void doesNotPackAcrossHeadingBoundaries() {
+        ParsedDocument document = new ParsedDocument("Guide", List.of(
+                new ParsedDocument.Section(List.of("Guide", "One"), "First section.", null),
+                new ParsedDocument.Section(List.of("Guide", "Two"), "Second section.", null)));
+        DocumentChunker chunker = new DocumentChunker(new ChunkingConfig(400, 60), CLOCK);
+
+        List<DocumentChunk> chunks = chunker.chunk(
+                document, new ChunkContext("doc-1", "version-1", "guide.md", "config-hash"));
+
+        assertThat(chunks).hasSize(2);
+        assertThat(chunks.get(0).headingPath()).containsExactly("Guide", "One");
+        assertThat(chunks.get(1).headingPath()).containsExactly("Guide", "Two");
+    }
+
+    @Test
+    void doesNotSplitUnicodeCodePoints() {
+        String text = "你好世界".repeat(200);
+        ParsedDocument document = new ParsedDocument("Guide", List.of(
+                new ParsedDocument.Section(List.of("Guide"), text, null)));
+        DocumentChunker chunker = new DocumentChunker(new ChunkingConfig(20, 5), CLOCK);
+
+        List<DocumentChunk> chunks = chunker.chunk(
+                document, new ChunkContext("doc-1", "version-1", "guide.md", "config-hash"));
+
+        assertThat(chunks).hasSizeGreaterThan(1);
+        assertThat(chunks).allSatisfy(chunk -> {
+            assertThat(chunk.tokenCount()).isLessThanOrEqualTo(20);
+            assertThat(chunk.text()).doesNotContain("�");
+        });
     }
 
     @Test
