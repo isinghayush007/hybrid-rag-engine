@@ -7,6 +7,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import io.github.isinghayush007.hybridrag.document.DocumentModels;
 import io.github.isinghayush007.hybridrag.document.DocumentModels.DocumentRecord;
 import io.github.isinghayush007.hybridrag.document.DocumentModels.VersionRecord;
 import io.github.isinghayush007.hybridrag.embedding.OpenAiEmbeddingClient;
@@ -15,6 +16,7 @@ import io.github.isinghayush007.hybridrag.index.qdrant.QdrantChunkIndex;
 import io.github.isinghayush007.hybridrag.support.PostgresIntegrationTestBase;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -174,6 +176,85 @@ class DocumentIngestionServiceIntegrationTest extends PostgresIntegrationTestBas
         ingestionService.ingest(versionId).block();
 
         verify(embeddingClient, times(1)).embed(anyList());
+    }
+
+    @Test
+    void doesNotActivateOlderConfigVersionOfSameContent() {
+        byte[] content = "# Guide\nSame content.".getBytes(StandardCharsets.UTF_8);
+        RegistrationResult original = documentService.register(
+                        "guide.md", "text/markdown", content, "test://guide")
+                .block();
+        String documentId = original.response().documentId();
+        String contentHash = Hashing.sha256(content);
+
+        repository.insertManifest(new DocumentModels.IndexManifest(
+                        "other-config",
+                        DocumentParserRegistry.PARSER_VERSION,
+                        DocumentChunker.STRATEGY,
+                        200,
+                        40,
+                        "text-embedding-3-small",
+                        1536,
+                        "document_chunks_v1"))
+                .block();
+        repository.insertVersion(new VersionRecord(
+                        "newer-version",
+                        documentId,
+                        contentHash,
+                        DocumentService.READY,
+                        1,
+                        null,
+                        null,
+                        "other-config",
+                        Instant.parse("2026-12-27T00:00:00Z"),
+                        Instant.parse("2026-12-27T00:00:00Z")),
+                "guide.md").block();
+        repository.activateVersion(documentId, "newer-version", contentHash, Instant.now()).block();
+
+        ingestionService.ingest(original.response().versionId()).block();
+
+        DocumentRecord document = repository.findById(documentId).block();
+        assertThat(document).isNotNull();
+        assertThat(document.activeVersionId()).isEqualTo("newer-version");
+    }
+
+    @Test
+    void failsWhenVersionUsesDifferentEmbeddingModel() {
+        byte[] content = "# Guide\nContent.".getBytes(StandardCharsets.UTF_8);
+        RegistrationResult registration = documentService.register(
+                        "guide.md", "text/markdown", content, "test://guide")
+                .block();
+        String contentHash = Hashing.sha256(content);
+
+        repository.insertManifest(new DocumentModels.IndexManifest(
+                        "other-config",
+                        DocumentParserRegistry.PARSER_VERSION,
+                        DocumentChunker.STRATEGY,
+                        400,
+                        60,
+                        "other-model",
+                        1536,
+                        "document_chunks_v1"))
+                .block();
+        repository.insertVersion(new VersionRecord(
+                        "other-version",
+                        registration.response().documentId(),
+                        contentHash,
+                        DocumentService.INDEXING,
+                        null,
+                        null,
+                        null,
+                        "other-config",
+                        Instant.parse("2026-12-27T00:00:00Z"),
+                        null),
+                "guide.md").block();
+
+        ingestionService.ingest("other-version").block();
+
+        VersionRecord version = repository.findVersion("other-version").block();
+        assertThat(version).isNotNull();
+        assertThat(version.status()).isEqualTo(DocumentService.FAILED);
+        assertThat(version.errorMessage()).contains("Unsupported embedding model");
     }
 
     @Test

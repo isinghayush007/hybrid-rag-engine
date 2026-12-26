@@ -208,7 +208,17 @@ public class DocumentRepository {
         return databaseClient.sql("""
                         UPDATE documents
                         SET active_version_id = :versionId, updated_at = :updatedAt
-                        WHERE document_id = :documentId AND content_sha256 = :contentSha256
+                        WHERE document_id = :documentId
+                          AND content_sha256 = :contentSha256
+                          AND (
+                              active_version_id IS NULL
+                              OR (SELECT active.content_sha256 FROM document_versions active
+                                  WHERE active.version_id = documents.active_version_id)
+                                 <> :contentSha256
+                              OR (SELECT incoming.version_seq FROM document_versions incoming
+                                  WHERE incoming.version_id = :versionId)
+                                 > (SELECT active.version_seq FROM document_versions active
+                                    WHERE active.version_id = documents.active_version_id))
                         """)
                 .bind("versionId", versionId)
                 .bind("updatedAt", offsetDateTime(updatedAt))

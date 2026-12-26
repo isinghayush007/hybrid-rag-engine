@@ -7,6 +7,7 @@ import io.github.isinghayush007.hybridrag.document.DocumentModels.VersionRecord;
 import io.github.isinghayush007.hybridrag.embedding.OpenAiEmbeddingClient;
 import io.github.isinghayush007.hybridrag.index.lucene.LuceneChunkIndex;
 import io.github.isinghayush007.hybridrag.index.qdrant.QdrantChunkIndex;
+import io.github.isinghayush007.hybridrag.index.qdrant.QdrantChunkIndex;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
@@ -30,6 +31,7 @@ public class DocumentIngestionService {
     private final DocumentRepository repository;
     private final RawDocumentStore rawDocumentStore;
     private final DocumentParserRegistry parserRegistry;
+    private final IndexConfig indexConfig;
     private final OpenAiEmbeddingClient embeddingClient;
     private final LuceneChunkIndex luceneIndex;
     private final QdrantChunkIndex qdrantIndex;
@@ -44,6 +46,7 @@ public class DocumentIngestionService {
             DocumentRepository repository,
             RawDocumentStore rawDocumentStore,
             DocumentParserRegistry parserRegistry,
+            IndexConfig indexConfig,
             OpenAiEmbeddingClient embeddingClient,
             LuceneChunkIndex luceneIndex,
             QdrantChunkIndex qdrantIndex,
@@ -53,6 +56,7 @@ public class DocumentIngestionService {
         this.repository = repository;
         this.rawDocumentStore = rawDocumentStore;
         this.parserRegistry = parserRegistry;
+        this.indexConfig = indexConfig;
         this.embeddingClient = embeddingClient;
         this.luceneIndex = luceneIndex;
         this.qdrantIndex = qdrantIndex;
@@ -99,6 +103,18 @@ public class DocumentIngestionService {
                     if (!DocumentChunker.STRATEGY.equals(manifest.chunkingStrategy())) {
                         throw new IllegalStateException(
                                 "Unsupported chunking strategy: " + manifest.chunkingStrategy());
+                    }
+                    if (!indexConfig.manifest().embeddingModel().equals(manifest.embeddingModel())) {
+                        throw new IllegalStateException(
+                                "Unsupported embedding model: " + manifest.embeddingModel());
+                    }
+                    if (indexConfig.manifest().embeddingDimension() != manifest.embeddingDimension()) {
+                        throw new IllegalStateException(
+                                "Unsupported embedding dimensions: " + manifest.embeddingDimension());
+                    }
+                    if (!indexConfig.manifest().qdrantCollection().equals(manifest.qdrantCollection())) {
+                        throw new IllegalStateException(
+                                "Unsupported Qdrant collection: " + manifest.qdrantCollection());
                     }
                     DocumentChunker chunker = new DocumentChunker(
                             new ChunkingConfig(manifest.maxTokens(), manifest.overlapTokens()), clock);
