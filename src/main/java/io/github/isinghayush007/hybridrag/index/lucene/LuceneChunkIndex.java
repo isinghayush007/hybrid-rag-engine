@@ -138,7 +138,7 @@ public class LuceneChunkIndex implements AutoCloseable {
 
     private void addDocument(Document document) {
         try {
-            writer.addDocument(document);
+            writer.updateDocument(new Term(CHUNK_ID, document.get(CHUNK_ID)), document);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

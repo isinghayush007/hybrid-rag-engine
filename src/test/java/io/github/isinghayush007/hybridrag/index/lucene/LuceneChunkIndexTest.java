@@ -62,6 +62,23 @@ class LuceneChunkIndexTest {
     }
 
     @Test
+    void reIndexingSameChunkIdReplacesIt() {
+        try (LuceneChunkIndex index = newIndex()) {
+            index.indexChunks(List.of(
+                    chunk("chunk-1", "doc-1", "version-1", 0, "Original text.")))
+                    .block();
+            index.indexChunks(List.of(
+                    chunk("chunk-1", "doc-1", "version-1", 0, "Updated text.")))
+                    .block();
+
+            assertThat(index.search("Updated", 10).block())
+                    .extracting(ChunkHit::chunkId)
+                    .containsExactly("chunk-1");
+            assertThat(index.search("Original", 10).block()).isEmpty();
+        }
+    }
+
+    @Test
     void deletesOnlyChunksOfTheGivenVersion() {
         try (LuceneChunkIndex index = newIndex()) {
             index.indexChunks(List.of(
