@@ -8,7 +8,8 @@ public record RagProperties(
         @DefaultValue Storage storage,
         @DefaultValue Chunking chunking,
         @DefaultValue Embedding embedding,
-        @DefaultValue Qdrant qdrant) {
+        @DefaultValue Qdrant qdrant,
+        @DefaultValue Upload upload) {
 
     public RagProperties {
         if (storage.path() == null || storage.path().isBlank()) {
@@ -20,6 +21,9 @@ public record RagProperties(
         }
         if (embedding.dimensions() < 1) {
             throw new IllegalArgumentException("Embedding dimensions must be positive");
+        }
+        if (upload.maxBytes() < 1) {
+            throw new IllegalArgumentException("Maximum upload size must be positive");
         }
     }
 
@@ -39,5 +43,8 @@ public record RagProperties(
     public record Qdrant(
             @DefaultValue("http://localhost:6333") String url,
             @DefaultValue("document_chunks_v1") String collection) {
+    }
+
+    public record Upload(@DefaultValue("26214400") long maxBytes) {
     }
 }

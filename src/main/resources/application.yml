@@ -24,6 +24,8 @@ rag:
   qdrant:
     url: ${QDRANT_URL:http://localhost:6333}
     collection: document_chunks_v1
+  upload:
+    max-bytes: ${RAG_MAX_UPLOAD_BYTES:26214400}
 
 server:
   port: ${SERVER_PORT:8080}
