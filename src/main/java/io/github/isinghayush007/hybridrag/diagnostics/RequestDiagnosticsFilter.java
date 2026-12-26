@@ -33,6 +33,13 @@ public class RequestDiagnosticsFilter implements WebFilter {
     private void logDiagnostics(
             ServerWebExchange exchange, DiagnosticContext diagnostics, SignalType signal) {
         try {
+            if (signal == SignalType.CANCEL) {
+                diagnostics.statusIfAbsent(DiagnosticContext.FAILURE);
+                diagnostics.error("Request cancelled");
+                diagnostics.add("http-method", exchange.getRequest().getMethod());
+                LOGGER.info("request-diagnostics {}", diagnostics.snapshot());
+                return;
+            }
             int statusCode = statusCode(exchange, signal);
             if (statusCode >= 400) {
                 diagnostics.statusIfAbsent(DiagnosticContext.FAILURE);

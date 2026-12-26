@@ -59,6 +59,26 @@ class DownstreamHttpExchangeFilterTest {
     }
 
     @Test
+    void synchronousExchangeFailureFailsAndEndsTheCall() {
+        DownstreamCallTracker tracker = new DiagnosticContext().downstreamCall("qdrant");
+        ClientRequest request = ClientRequest.create(
+                        HttpMethod.POST, URI.create("http://localhost/collections"))
+                .attribute(DownstreamHttpExchangeFilter.DOWNSTREAM_CALL_TRACKER, tracker)
+                .build();
+        ExchangeFunction exchange = req -> {
+            throw new IllegalStateException("boom");
+        };
+
+        StepVerifier.create(filter.filter(request, exchange))
+                .expectError(IllegalStateException.class)
+                .verify();
+
+        assertThat(tracker.isStarted()).isTrue();
+        assertThat(tracker.isDone()).isTrue();
+        assertThat(tracker.getError()).isEqualTo("IllegalStateException: boom");
+    }
+
+    @Test
     void callWithoutTrackerPassesThroughUntouched() {
         AtomicBoolean called = new AtomicBoolean();
         ClientRequest request = ClientRequest.create(

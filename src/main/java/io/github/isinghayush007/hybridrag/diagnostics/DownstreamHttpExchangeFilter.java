@@ -22,11 +22,13 @@ public class DownstreamHttpExchangeFilter implements ExchangeFilterFunction {
         DownstreamCallTracker tracker =
                 (DownstreamCallTracker) request.attributes().get(DOWNSTREAM_CALL_TRACKER);
         if (tracker == null) {
-            return next.exchange(request);
+            return Mono.defer(() -> next.exchange(request));
         }
 
-        tracker.start();
-        return next.exchange(request)
+        return Mono.defer(() -> {
+                    tracker.start();
+                    return next.exchange(request);
+                })
                 .doOnNext(response -> {
                     if (response.statusCode().value() >= HTTP_ERROR_STATUS) {
                         tracker.fail("HTTP " + response.statusCode().value());
