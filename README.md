@@ -1,3 +1,38 @@
-# RAG Fusion
+# Hybrid RAG Engine
 
-A hybrid retrieval-augmented generation service for grounded answers over documents.
+A Java 21 and Spring Boot service for hybrid retrieval-augmented generation over documents. The design combines Lucene BM25, Qdrant dense retrieval, reciprocal rank fusion, hosted reranking, and grounded answer generation.
+
+## Current foundation
+
+- Spring Boot 3.4 modular-monolith skeleton
+- Java 21 virtual threads
+- Liveness and readiness endpoints
+- Maven tests and GitHub Actions CI
+
+## Run locally
+
+```bash
+mvn spring-boot:run
+```
+
+```bash
+curl http://localhost:8080/health/live
+curl http://localhost:8080/health/ready
+```
+
+## Test
+
+```bash
+mvn verify
+```
+
+## Delivery increments
+
+1. Service foundation and CI
+2. Document parsing and heading-aware chunking
+3. PostgreSQL document registry and ingestion API
+4. Lucene, Qdrant, and embedding indexes
+5. Concurrent hybrid retrieval and reciprocal rank fusion
+6. Reranking, grounded generation, citations, and abstention
+7. Failure handling, observability, and Docker Compose
+8. Golden-set evaluation and comparison reports
