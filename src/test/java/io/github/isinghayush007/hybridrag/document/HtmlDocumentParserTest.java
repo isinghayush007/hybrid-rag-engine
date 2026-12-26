@@ -59,6 +59,28 @@ class HtmlDocumentParserTest {
     }
 
     @Test
+    void separatesHeadingLinesAndFlushesBeforePreformattedBlocks() throws Exception {
+        String html = """
+                <html>
+                <body>
+                  <h2>Hello<br>World</h2>
+                  <div>Before <pre>line1
+                line2</pre></div>
+                </body>
+                </html>
+                """;
+
+        ParsedDocument document = parser.parse(
+                html.getBytes(StandardCharsets.UTF_8), "https://example.test/edge-cases");
+
+        assertThat(document.sections())
+                .anySatisfy(section ->
+                        assertThat(section.headingPath()).containsExactly("Hello World"))
+                .anySatisfy(section -> assertThat(section.text()).isEqualTo("Before"))
+                .anySatisfy(section -> assertThat(section.text()).contains("line1").contains("line2"));
+    }
+
+    @Test
     void acceptsMediaTypeParameters() {
         assertThat(parser.supports("README", "text/html; charset=UTF-8")).isTrue();
     }

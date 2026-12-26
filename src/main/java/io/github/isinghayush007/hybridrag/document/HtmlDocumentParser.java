@@ -72,14 +72,21 @@ public class HtmlDocumentParser implements DocumentParser {
                     return;
                 }
                 if (tag.equals("br")) {
-                    text.append('\n');
+                    if (headingLevel > 0) {
+                        if (!headingText.isEmpty()
+                                && !Character.isWhitespace(headingText.charAt(headingText.length() - 1))) {
+                            headingText.append(' ');
+                        }
+                    } else {
+                        text.append('\n');
+                    }
                     return;
-                }
-                if (tag.equals("pre")) {
-                    preformattedDepth++;
                 }
                 if (BLOCK_TAGS.contains(tag)) {
                     flushText();
+                }
+                if (tag.equals("pre")) {
+                    preformattedDepth++;
                 }
             } else if (node instanceof TextNode textNode && ignoredDepth == 0) {
                 String value = textNode.getWholeText();

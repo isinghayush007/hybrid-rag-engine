@@ -22,4 +22,9 @@ public record DocumentChunk(
     public DocumentChunk {
         headingPath = headingPath == null ? List.of() : List.copyOf(headingPath);
     }
+
+    /** Heading path for display; blank placeholders that preserve skipped levels are omitted. */
+    public List<String> displayHeadingPath() {
+        return HeadingPaths.displayPath(headingPath);
+    }
 }

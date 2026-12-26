@@ -45,24 +45,53 @@ final class TokenWindowSplitter {
     }
 
     private int largestFittingEnd(String text, int start) {
-        int codePoints = text.codePointCount(start, text.length());
+        int remainingChars = text.length() - start;
+        int high = initialWindow(remainingChars);
+        while (high < remainingChars) {
+            int candidateEnd = codePointSafeEnd(text, start, high);
+            if (tokenCount(text.substring(start, candidateEnd)) > maxTokens) {
+                break;
+            }
+            int doubled = high > remainingChars / 2 ? remainingChars : high * 2;
+            if (doubled == high) {
+                break;
+            }
+            high = doubled;
+        }
+
         int low = 1;
-        int high = codePoints;
         int bestEnd = start;
         while (low <= high) {
-            int candidateCount = (low + high) >>> 1;
-            int candidateEnd = text.offsetByCodePoints(start, candidateCount);
+            int candidateChars = (low + high) >>> 1;
+            int candidateEnd = codePointSafeEnd(text, start, candidateChars);
+            if (candidateEnd <= start) {
+                low = candidateChars + 1;
+                continue;
+            }
             if (tokenCount(text.substring(start, candidateEnd)) <= maxTokens) {
                 bestEnd = candidateEnd;
-                low = candidateCount + 1;
+                low = candidateChars + 1;
             } else {
-                high = candidateCount - 1;
+                high = candidateChars - 1;
             }
         }
         if (bestEnd == start) {
             return text.offsetByCodePoints(start, 1);
         }
         return bestEnd;
+    }
+
+    private int initialWindow(int remainingChars) {
+        long estimate = Math.max(1L, (long) maxTokens * 8);
+        return (int) Math.min(remainingChars, estimate);
+    }
+
+    private int codePointSafeEnd(String text, int start, int charCount) {
+        int end = start + charCount;
+        if (end < text.length() && Character.isLowSurrogate(text.charAt(end))) {
+            return end - 1;
+        }
+        return end;
     }
 
     private int naturalEnd(String text, int start, int hardEnd) {

@@ -5,7 +5,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.PDResources;
 import org.apache.pdfbox.text.PDFTextStripper;
 
 public class PdfDocumentParser implements DocumentParser {
@@ -32,9 +35,13 @@ public class PdfDocumentParser implements DocumentParser {
                 stripper.setEndPage(page);
                 String pageText = stripper.getText(document).trim();
                 if (pageText.isBlank()) {
-                    throw new UnsupportedDocumentException(
-                            "UNSUPPORTED_OCR_REQUIRED",
-                            "Page " + page + " contains no extractable text; OCR is not supported");
+                    if (hasImageXObject(document.getPage(page - 1))) {
+                        throw new UnsupportedDocumentException(
+                                "UNSUPPORTED_OCR_REQUIRED",
+                                "Page " + page + " contains images but no extractable text; "
+                                        + "OCR is not supported");
+                    }
+                    continue;
                 }
                 for (String block : pageText.split("\\R\\s*\\R")) {
                     if (!block.isBlank()) {
@@ -45,10 +52,22 @@ public class PdfDocumentParser implements DocumentParser {
 
             if (sections.isEmpty()) {
                 throw new UnsupportedDocumentException(
-                        "UNSUPPORTED_OCR_REQUIRED",
-                        "The PDF contains no extractable text; OCR is not supported");
+                        "EMPTY_DOCUMENT", "The PDF contains no extractable text");
             }
             return new ParsedDocument(title, sections);
         }
+    }
+
+    private boolean hasImageXObject(PDPage page) {
+        PDResources resources = page.getResources();
+        if (resources == null) {
+            return false;
+        }
+        for (COSName name : resources.getXObjectNames()) {
+            if (resources.isImageXObject(name)) {
+                return true;
+            }
+        }
+        return false;
     }
 }

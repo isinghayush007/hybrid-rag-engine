@@ -13,6 +13,9 @@ final class HeadingPaths {
         if (trimmed.isEmpty()) {
             return current;
         }
+        if (current.isEmpty()) {
+            return List.of(trimmed);
+        }
         ArrayList<String> updated = new ArrayList<>(current);
         while (updated.size() < level) {
             updated.add("");
@@ -22,5 +25,9 @@ final class HeadingPaths {
             updated.remove(i);
         }
         return List.copyOf(updated);
+    }
+
+    static List<String> displayPath(List<String> path) {
+        return path.stream().filter(value -> !value.isBlank()).toList();
     }
 }

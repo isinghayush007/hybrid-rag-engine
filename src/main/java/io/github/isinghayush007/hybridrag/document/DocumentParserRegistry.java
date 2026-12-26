@@ -7,7 +7,8 @@ import org.springframework.stereotype.Component;
 @Component
 public class DocumentParserRegistry {
 
-    public static final String PARSER_VERSION = "flexmark-0.64.8+jsoup-1.18.3+pdfbox-3.0.3";
+    /** Bump when parser output changes; dependency versions are tracked in pom.xml. */
+    public static final String PARSER_VERSION = "1";
 
     private final List<DocumentParser> parsers;
 

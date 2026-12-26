@@ -101,6 +101,38 @@ class DocumentChunkerTest {
     }
 
     @Test
+    void displayHeadingPathSkipsBlankLevels() {
+        ParsedDocument document = new ParsedDocument("Guide", List.of(
+                new ParsedDocument.Section(List.of("Guide", "", "Deep"), "Body text.", null)));
+        DocumentChunker chunker = new DocumentChunker(new ChunkingConfig(400, 60), CLOCK);
+
+        List<DocumentChunk> chunks = chunker.chunk(
+                document, new ChunkContext("doc-1", "version-1", "guide.md", "config-hash"));
+
+        assertThat(chunks).hasSize(1);
+        assertThat(chunks.getFirst().headingPath()).containsExactly("Guide", "", "Deep");
+        assertThat(chunks.getFirst().displayHeadingPath()).containsExactly("Guide", "Deep");
+    }
+
+    @Test
+    void largeHeadinglessGroupSplitsWithinBudget() {
+        String text = IntStream.range(0, 5_000)
+                .mapToObj(index -> "token" + index)
+                .collect(Collectors.joining(" "));
+        ParsedDocument document = new ParsedDocument("Guide", List.of(
+                new ParsedDocument.Section(List.of(), text, null)));
+        DocumentChunker chunker = new DocumentChunker(new ChunkingConfig(50, 10), CLOCK);
+
+        List<DocumentChunk> chunks = chunker.chunk(
+                document, new ChunkContext("doc-1", "version-1", "guide.md", "config-hash"));
+
+        assertThat(chunks).hasSizeGreaterThan(1);
+        assertThat(chunks).allSatisfy(chunk ->
+                assertThat(chunk.tokenCount()).isLessThanOrEqualTo(50));
+        assertThat(chunks.getLast().text()).contains("token4999");
+    }
+
+    @Test
     void validatesChunkingConfiguration() {
         assertThatThrownBy(() -> new ChunkingConfig(0, 0))
                 .isInstanceOf(IllegalArgumentException.class);
