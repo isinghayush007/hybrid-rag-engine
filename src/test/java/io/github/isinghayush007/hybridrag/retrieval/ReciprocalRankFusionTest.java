@@ -79,6 +79,16 @@ class ReciprocalRankFusionTest {
     }
 
     @Test
+    void honorsExplicitK() {
+        List<FusedChunk> fused = fusion.fuse(List.of(
+                List.of("a"),
+                List.of("a")), 1, 20);
+
+        assertThat(fused).hasSize(1);
+        assertThat(fused.getFirst().score()).isCloseTo(1.0, within(1e-12));
+    }
+
+    @Test
     void defaultOverloadUsesK60AndLimit20() {
         List<String> ranking = IntStream.range(0, 25)
                 .mapToObj(index -> "chunk-" + index)
