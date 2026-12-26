@@ -19,7 +19,8 @@ public class HtmlDocumentParser implements DocumentParser {
 
     @Override
     public ParsedDocument parse(byte[] content, String sourceUri) throws IOException {
-        var document = Jsoup.parse(new ByteArrayInputStream(content), null, sourceUri);
+        org.jsoup.nodes.Document document =
+                Jsoup.parse(new ByteArrayInputStream(content), null, sourceUri);
         List<ParsedDocument.Section> sections = new ArrayList<>();
         List<String> headingPath = List.of();
 

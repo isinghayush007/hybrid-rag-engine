@@ -9,7 +9,7 @@ final class HeadingPaths {
     }
 
     static List<String> updated(List<String> current, int level, String heading) {
-        var updated = new ArrayList<>(current);
+        ArrayList<String> updated = new ArrayList<>(current);
         while (updated.size() < level) {
             updated.add("");
         }

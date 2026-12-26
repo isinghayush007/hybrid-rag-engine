@@ -23,10 +23,10 @@ class DocumentChunkerTest {
         String text = IntStream.range(0, 250)
                 .mapToObj(index -> "word" + index)
                 .collect(Collectors.joining(" "));
-        var document = new ParsedDocument("Guide", List.of(
+        ParsedDocument document = new ParsedDocument("Guide", List.of(
                 new ParsedDocument.Section(List.of("Guide", "Install"), text, 3)));
-        var context = new ChunkContext("doc-1", "version-1", "guide.md", "config-hash");
-        var chunker = new DocumentChunker(new ChunkingConfig(30, 6), CLOCK);
+        ChunkContext context = new ChunkContext("doc-1", "version-1", "guide.md", "config-hash");
+        DocumentChunker chunker = new DocumentChunker(new ChunkingConfig(30, 6), CLOCK);
 
         List<DocumentChunk> chunks = chunker.chunk(document, context);
         List<DocumentChunk> repeated = chunker.chunk(document, context);

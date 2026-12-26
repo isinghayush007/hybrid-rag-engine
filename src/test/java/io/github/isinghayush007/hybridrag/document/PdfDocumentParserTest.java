@@ -31,7 +31,7 @@ class PdfDocumentParserTest {
         byte[] pdf;
         try (PDDocument document = new PDDocument()) {
             document.addPage(new PDPage());
-            var output = new ByteArrayOutputStream();
+            ByteArrayOutputStream output = new ByteArrayOutputStream();
             document.save(output);
             pdf = output.toByteArray();
         }
@@ -43,16 +43,16 @@ class PdfDocumentParserTest {
 
     private byte[] pdfWithText(String text) throws Exception {
         try (PDDocument document = new PDDocument()) {
-            var page = new PDPage();
+            PDPage page = new PDPage();
             document.addPage(page);
-            try (var stream = new PDPageContentStream(document, page)) {
+            try (PDPageContentStream stream = new PDPageContentStream(document, page)) {
                 stream.beginText();
                 stream.setFont(new PDType1Font(Standard14Fonts.FontName.HELVETICA), 12);
                 stream.newLineAtOffset(50, 700);
                 stream.showText(text);
                 stream.endText();
             }
-            var output = new ByteArrayOutputStream();
+            ByteArrayOutputStream output = new ByteArrayOutputStream();
             document.save(output);
             return output.toByteArray();
         }

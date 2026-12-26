@@ -33,7 +33,8 @@ public class DocumentChunker {
     }
 
     public List<DocumentChunk> chunk(ParsedDocument document, ChunkContext context) {
-        var splitter = new TokenWindowSplitter(encoding, config.maxTokens(), config.overlapTokens());
+        TokenWindowSplitter splitter =
+                new TokenWindowSplitter(encoding, config.maxTokens(), config.overlapTokens());
         List<DocumentChunk> chunks = new ArrayList<>();
         Instant createdAt = clock.instant();
 

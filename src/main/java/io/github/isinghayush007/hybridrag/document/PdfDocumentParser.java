@@ -23,7 +23,7 @@ public class PdfDocumentParser implements DocumentParser {
             String title = document.getDocumentInformation().getTitle();
             List<String> headingPath = title == null || title.isBlank()
                     ? List.of() : List.of(title.trim());
-            var stripper = new PDFTextStripper();
+            PDFTextStripper stripper = new PDFTextStripper();
             stripper.setSortByPosition(true);
 
             for (int page = 1; page <= document.getNumberOfPages(); page++) {

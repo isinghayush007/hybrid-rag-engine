@@ -88,7 +88,7 @@ final class TokenWindowSplitter {
     }
 
     private String decode(int[] tokens, int start, int end) {
-        var slice = new IntArrayList(end - start);
+        IntArrayList slice = new IntArrayList(end - start);
         for (int i = start; i < end; i++) {
             slice.add(tokens[i]);
         }

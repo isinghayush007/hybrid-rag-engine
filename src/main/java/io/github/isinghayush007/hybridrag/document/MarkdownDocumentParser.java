@@ -23,7 +23,7 @@ public class MarkdownDocumentParser implements DocumentParser {
     @Override
     public ParsedDocument parse(byte[] content, String sourceUri) {
         Node document = parser.parse(new String(content, StandardCharsets.UTF_8));
-        var textCollector = new TextCollectingVisitor();
+        TextCollectingVisitor textCollector = new TextCollectingVisitor();
         List<ParsedDocument.Section> sections = new ArrayList<>();
         List<String> headingPath = List.of();
         String title = null;

@@ -19,7 +19,7 @@ class MarkdownDocumentParserTest {
                 Use `JdbcClient` for queries.
 
                 ```java
-                var client = jdbcClient.sql("select 1");
+                JdbcClient client = jdbcClient.sql("select 1");
                 ```
 
                 ## Web
