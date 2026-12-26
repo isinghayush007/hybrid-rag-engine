@@ -17,6 +17,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
 
@@ -162,6 +163,23 @@ class DocumentServiceIntegrationTest extends PostgresIntegrationTestBase {
                 .verify();
 
         assertThat(Files.exists(storage.resolve(Hashing.sha256(content) + ".bin"))).isFalse();
+    }
+
+    @Test
+    void concurrentDeletesComplete() {
+        byte[] content = "# Guide\nConcurrent.".getBytes(StandardCharsets.UTF_8);
+        RegistrationResult registration = service.register(
+                "guide.md", "text/markdown", content, "test://concurrent").block();
+        assertThat(registration).isNotNull();
+
+        Mono<Void> deletes = Flux.range(0, 20)
+                .flatMap(index -> service.delete(registration.response().documentId()))
+                .then();
+
+        StepVerifier.create(deletes).verifyComplete();
+        StepVerifier.create(service.get(registration.response().documentId()))
+                .expectError(DocumentNotFoundException.class)
+                .verify();
     }
 
     @Test

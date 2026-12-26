@@ -7,6 +7,8 @@ import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
 import org.springframework.context.annotation.Bean;
 import org.springframework.transaction.ReactiveTransactionManager;
 import org.springframework.transaction.reactive.TransactionalOperator;
+import reactor.core.scheduler.Scheduler;
+import reactor.core.scheduler.Schedulers;
 
 @SpringBootApplication
 @ConfigurationPropertiesScan
@@ -24,5 +26,10 @@ public class HybridRagApplication {
     @Bean
     TransactionalOperator transactionalOperator(ReactiveTransactionManager transactionManager) {
         return TransactionalOperator.create(transactionManager);
+    }
+
+    @Bean(destroyMethod = "dispose")
+    Scheduler contentLockScheduler() {
+        return Schedulers.newBoundedElastic(64, 10_000, "content-lock");
     }
 }

@@ -20,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.reactive.TransactionalOperator;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
+import reactor.core.scheduler.Scheduler;
 import reactor.core.scheduler.Schedulers;
 
 @Service
@@ -39,19 +40,21 @@ public class DocumentService {
     private final IndexConfig indexConfig;
     private final Clock clock;
     private final TransactionalOperator transactionalOperator;
+    private final Scheduler contentLockScheduler;
     private final Semaphore[] contentLocks = IntStream.range(0, LOCK_STRIPES)
             .mapToObj(index -> new Semaphore(1))
             .toArray(Semaphore[]::new);
 
     public DocumentService(DocumentRepository repository, RawDocumentStore rawDocumentStore,
                            DocumentParserRegistry parserRegistry, IndexConfig indexConfig, Clock clock,
-                           TransactionalOperator transactionalOperator) {
+                           TransactionalOperator transactionalOperator, Scheduler contentLockScheduler) {
         this.repository = repository;
         this.rawDocumentStore = rawDocumentStore;
         this.parserRegistry = parserRegistry;
         this.indexConfig = indexConfig;
         this.clock = clock;
         this.transactionalOperator = transactionalOperator;
+        this.contentLockScheduler = contentLockScheduler;
     }
 
     public Mono<RegistrationResult> register(String fileName, String contentType, byte[] content,
@@ -136,12 +139,13 @@ public class DocumentService {
 
     private <T> Mono<T> withContentLock(String contentSha256, Supplier<Mono<T>> action) {
         // ponytail: in-JVM striped lock; use PostgreSQL advisory locks before running replicas.
+        // Lock waits use a dedicated scheduler so blocked waiters cannot starve file I/O.
         Semaphore semaphore = contentLocks[Math.floorMod(contentSha256.hashCode(), contentLocks.length)];
         return Mono.using(
                         () -> acquire(semaphore),
                         acquired -> Mono.defer(action),
                         Semaphore::release)
-                .subscribeOn(Schedulers.boundedElastic());
+                .subscribeOn(contentLockScheduler);
     }
 
     private static Semaphore acquire(Semaphore semaphore) {
