@@ -5,10 +5,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import io.github.isinghayush007.hybridrag.document.DocumentRepository;
+import io.github.isinghayush007.hybridrag.document.IndexConfig;
 import io.github.isinghayush007.hybridrag.embedding.OpenAiEmbeddingClient;
 import io.github.isinghayush007.hybridrag.index.lucene.LuceneChunkIndex;
 import io.github.isinghayush007.hybridrag.index.qdrant.QdrantChunkIndex;
@@ -26,12 +28,20 @@ class HybridRetrievalServiceTest {
     private final QdrantChunkIndex qdrantIndex = org.mockito.Mockito.mock(QdrantChunkIndex.class);
     private final DocumentRepository documentRepository =
             org.mockito.Mockito.mock(DocumentRepository.class);
+    private final IndexConfig indexConfig = org.mockito.Mockito.mock(IndexConfig.class);
     private final HybridRetrievalService service = new HybridRetrievalService(
-            embeddingClient, luceneIndex, qdrantIndex, documentRepository, new ReciprocalRankFusion());
+            embeddingClient,
+            luceneIndex,
+            qdrantIndex,
+            documentRepository,
+            indexConfig,
+            new ReciprocalRankFusion());
 
     @Test
     void fusesSparseAndDenseResults() {
-        when(documentRepository.findActiveVersionIds()).thenReturn(Flux.just("version-1"));
+        when(indexConfig.hash()).thenReturn("config-hash");
+        when(documentRepository.findActiveVersionIds("config-hash"))
+                .thenReturn(Flux.just("version-1"));
         when(embeddingClient.embed(List.of("hybrid search")))
                 .thenReturn(Mono.just(List.of(new float[] {0.1f, 0.2f})));
         when(luceneIndex.search("hybrid search", 20, List.of("version-1")))
@@ -55,11 +65,13 @@ class HybridRetrievalServiceTest {
                     assertThat(results.getFirst().score()).isGreaterThan(results.get(1).score());
                 })
                 .verifyComplete();
+        verify(documentRepository).findActiveVersionIds("config-hash");
     }
 
     @Test
     void returnsEmptyWhenNoVersionsAreActive() {
-        when(documentRepository.findActiveVersionIds()).thenReturn(Flux.empty());
+        when(indexConfig.hash()).thenReturn("config-hash");
+        when(documentRepository.findActiveVersionIds("config-hash")).thenReturn(Flux.empty());
 
         StepVerifier.create(service.retrieve("query", 10))
                 .expectNext(List.of())
@@ -85,7 +97,9 @@ class HybridRetrievalServiceTest {
 
     @Test
     void failsWhenEmbeddingReturnsNothing() {
-        when(documentRepository.findActiveVersionIds()).thenReturn(Flux.just("version-1"));
+        when(indexConfig.hash()).thenReturn("config-hash");
+        when(documentRepository.findActiveVersionIds("config-hash"))
+                .thenReturn(Flux.just("version-1"));
         when(embeddingClient.embed(anyList())).thenReturn(Mono.just(List.of()));
 
         StepVerifier.create(service.retrieve("query", 10))

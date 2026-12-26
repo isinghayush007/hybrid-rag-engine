@@ -1,6 +1,7 @@
 package io.github.isinghayush007.hybridrag.retrieval;
 
 import io.github.isinghayush007.hybridrag.document.DocumentRepository;
+import io.github.isinghayush007.hybridrag.document.IndexConfig;
 import io.github.isinghayush007.hybridrag.embedding.OpenAiEmbeddingClient;
 import io.github.isinghayush007.hybridrag.index.lucene.LuceneChunkIndex;
 import io.github.isinghayush007.hybridrag.index.qdrant.QdrantChunkIndex;
@@ -22,6 +23,7 @@ public class HybridRetrievalService {
     private final LuceneChunkIndex luceneIndex;
     private final QdrantChunkIndex qdrantIndex;
     private final DocumentRepository documentRepository;
+    private final IndexConfig indexConfig;
     private final ReciprocalRankFusion fusion;
 
     public HybridRetrievalService(
@@ -29,11 +31,13 @@ public class HybridRetrievalService {
             LuceneChunkIndex luceneIndex,
             QdrantChunkIndex qdrantIndex,
             DocumentRepository documentRepository,
+            IndexConfig indexConfig,
             ReciprocalRankFusion fusion) {
         this.embeddingClient = embeddingClient;
         this.luceneIndex = luceneIndex;
         this.qdrantIndex = qdrantIndex;
         this.documentRepository = documentRepository;
+        this.indexConfig = indexConfig;
         this.fusion = fusion;
     }
 
@@ -44,7 +48,7 @@ public class HybridRetrievalService {
         if (limit < 1) {
             throw new IllegalArgumentException("Retrieval limit must be positive");
         }
-        return documentRepository.findActiveVersionIds()
+        return documentRepository.findActiveVersionIds(indexConfig.hash())
                 .collectList()
                 .flatMap(versionIds -> versionIds.isEmpty()
                         ? Mono.just(List.of())
