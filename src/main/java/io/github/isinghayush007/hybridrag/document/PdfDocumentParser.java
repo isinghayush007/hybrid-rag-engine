@@ -2,10 +2,11 @@ package io.github.isinghayush007.hybridrag.document;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.stream.StreamSupport;
 import org.apache.pdfbox.Loader;
-import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDResources;
@@ -43,11 +44,11 @@ public class PdfDocumentParser implements DocumentParser {
                     }
                     continue;
                 }
-                for (String block : pageText.split("\\R\\s*\\R")) {
-                    if (!block.isBlank()) {
-                        sections.add(new ParsedDocument.Section(List.of(), block.trim(), page));
-                    }
-                }
+                int currentPage = page;
+                Arrays.stream(pageText.split("\\R\\s*\\R"))
+                        .filter(block -> !block.isBlank())
+                        .forEach(block -> sections.add(
+                                new ParsedDocument.Section(List.of(), block.trim(), currentPage)));
             }
 
             if (sections.isEmpty()) {
@@ -63,11 +64,7 @@ public class PdfDocumentParser implements DocumentParser {
         if (resources == null) {
             return false;
         }
-        for (COSName name : resources.getXObjectNames()) {
-            if (resources.isImageXObject(name)) {
-                return true;
-            }
-        }
-        return false;
+        return StreamSupport.stream(resources.getXObjectNames().spliterator(), false)
+                .anyMatch(resources::isImageXObject);
     }
 }

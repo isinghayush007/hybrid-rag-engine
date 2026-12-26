@@ -3,6 +3,7 @@ package io.github.isinghayush007.hybridrag.document;
 import com.knuddels.jtokkit.api.Encoding;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.IntStream;
 
 final class TokenWindowSplitter {
 
@@ -136,21 +137,17 @@ final class TokenWindowSplitter {
     }
 
     private int lastWhitespace(String value) {
-        for (int index = value.length() - 1; index >= 0; index--) {
-            if (Character.isWhitespace(value.charAt(index))) {
-                return index;
-            }
-        }
-        return -1;
+        return IntStream.iterate(value.length() - 1, index -> index >= 0, index -> index - 1)
+                .filter(index -> Character.isWhitespace(value.charAt(index)))
+                .findFirst()
+                .orElse(-1);
     }
 
     private int firstWhitespace(String text, int start, int end) {
-        for (int index = start; index < end; index++) {
-            if (Character.isWhitespace(text.charAt(index))) {
-                return index;
-            }
-        }
-        return -1;
+        return IntStream.range(start, end)
+                .filter(index -> Character.isWhitespace(text.charAt(index)))
+                .findFirst()
+                .orElse(-1);
     }
 
     private int tokenCount(String text) {

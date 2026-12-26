@@ -9,6 +9,8 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.Collectors;
 
 public class DocumentChunker {
 
@@ -37,20 +39,20 @@ public class DocumentChunker {
                 new TokenWindowSplitter(encoding, config.maxTokens(), config.overlapTokens());
         List<DocumentChunk> chunks = new ArrayList<>();
         List<ParsedDocument.Section> group = new ArrayList<>();
-        GroupKey groupKey = null;
+        AtomicReference<GroupKey> groupKey = new AtomicReference<>();
         Instant createdAt = clock.instant();
 
-        for (ParsedDocument.Section section : document.sections()) {
+        document.sections().forEach(section -> {
             GroupKey sectionKey = new GroupKey(section.headingPath(), section.pageNumber());
-            if (groupKey != null && !groupKey.equals(sectionKey)) {
-                appendGroup(chunks, group, groupKey, splitter, context, createdAt);
-                group = new ArrayList<>();
+            if (groupKey.get() != null && !groupKey.get().equals(sectionKey)) {
+                appendGroup(chunks, group, groupKey.get(), splitter, context, createdAt);
+                group.clear();
             }
-            groupKey = sectionKey;
+            groupKey.set(sectionKey);
             group.add(section);
-        }
-        if (groupKey != null) {
-            appendGroup(chunks, group, groupKey, splitter, context, createdAt);
+        });
+        if (groupKey.get() != null) {
+            appendGroup(chunks, group, groupKey.get(), splitter, context, createdAt);
         }
         return List.copyOf(chunks);
     }
@@ -62,21 +64,16 @@ public class DocumentChunker {
             TokenWindowSplitter splitter,
             ChunkContext context,
             Instant createdAt) {
-        StringBuilder groupText = new StringBuilder();
-        for (ParsedDocument.Section section : sections) {
-            if (section.text().isBlank()) {
-                continue;
-            }
-            if (!groupText.isEmpty()) {
-                groupText.append("\n\n");
-            }
-            groupText.append(section.text().strip());
-        }
+        String groupText = sections.stream()
+                .map(ParsedDocument.Section::text)
+                .filter(text -> !text.isBlank())
+                .map(String::strip)
+                .collect(Collectors.joining("\n\n"));
         if (groupText.isEmpty()) {
             return;
         }
 
-        for (String text : splitter.split(groupText.toString())) {
+        splitter.split(groupText).forEach(text -> {
             int chunkIndex = chunks.size();
             String contentHash = Hashing.sha256(text);
             String idSource = context.documentId() + "|" + context.versionId() + "|"
@@ -98,7 +95,7 @@ public class DocumentChunker {
                     DocumentParserRegistry.PARSER_VERSION,
                     STRATEGY,
                     createdAt));
-        }
+        });
     }
 
     private record GroupKey(List<String> headingPath, Integer pageNumber) {

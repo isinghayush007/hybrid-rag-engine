@@ -2,6 +2,7 @@ package io.github.isinghayush007.hybridrag.document;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.IntStream;
 
 final class HeadingPaths {
 
@@ -17,13 +18,10 @@ final class HeadingPaths {
             return List.of(trimmed);
         }
         ArrayList<String> updated = new ArrayList<>(current);
-        while (updated.size() < level) {
-            updated.add("");
-        }
+        IntStream.range(updated.size(), level).forEach(index -> updated.add(""));
         updated.set(level - 1, trimmed);
-        for (int i = updated.size() - 1; i >= level; i--) {
-            updated.remove(i);
-        }
+        IntStream.iterate(updated.size() - 1, index -> index >= level, index -> index - 1)
+                .forEach(index -> updated.remove(index));
         return List.copyOf(updated);
     }
 
