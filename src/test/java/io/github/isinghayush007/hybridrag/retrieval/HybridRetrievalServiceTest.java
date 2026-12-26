@@ -1,0 +1,95 @@
+package io.github.isinghayush007.hybridrag.retrieval;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+import io.github.isinghayush007.hybridrag.document.DocumentRepository;
+import io.github.isinghayush007.hybridrag.embedding.OpenAiEmbeddingClient;
+import io.github.isinghayush007.hybridrag.index.lucene.LuceneChunkIndex;
+import io.github.isinghayush007.hybridrag.index.qdrant.QdrantChunkIndex;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
+import reactor.test.StepVerifier;
+
+class HybridRetrievalServiceTest {
+
+    private final OpenAiEmbeddingClient embeddingClient =
+            org.mockito.Mockito.mock(OpenAiEmbeddingClient.class);
+    private final LuceneChunkIndex luceneIndex = org.mockito.Mockito.mock(LuceneChunkIndex.class);
+    private final QdrantChunkIndex qdrantIndex = org.mockito.Mockito.mock(QdrantChunkIndex.class);
+    private final DocumentRepository documentRepository =
+            org.mockito.Mockito.mock(DocumentRepository.class);
+    private final HybridRetrievalService service = new HybridRetrievalService(
+            embeddingClient, luceneIndex, qdrantIndex, documentRepository, new ReciprocalRankFusion());
+
+    @Test
+    void fusesSparseAndDenseResults() {
+        when(documentRepository.findActiveVersionIds()).thenReturn(Flux.just("version-1"));
+        when(embeddingClient.embed(List.of("hybrid search")))
+                .thenReturn(Mono.just(List.of(new float[] {0.1f, 0.2f})));
+        when(luceneIndex.search("hybrid search", 20, List.of("version-1")))
+                .thenReturn(Mono.just(List.of(
+                        new io.github.isinghayush007.hybridrag.index.lucene.ChunkHit(
+                                "chunk-1", "doc-1", "version-1", "Sparse text", 1.0f),
+                        new io.github.isinghayush007.hybridrag.index.lucene.ChunkHit(
+                                "chunk-2", "doc-1", "version-1", "Both text", 0.9f))));
+        when(qdrantIndex.search(any(float[].class), eq(20), eq(List.of("version-1"))))
+                .thenReturn(Mono.just(List.of(
+                        new io.github.isinghayush007.hybridrag.index.qdrant.ChunkHit(
+                                "chunk-2", "doc-1", "version-1", "Both text", 0.8f),
+                        new io.github.isinghayush007.hybridrag.index.qdrant.ChunkHit(
+                                "chunk-3", "doc-1", "version-1", "Dense text", 0.7f))));
+
+        StepVerifier.create(service.retrieve("hybrid search", 10))
+                .assertNext(results -> {
+                    assertThat(results).extracting(RetrievedChunk::chunkId)
+                            .containsExactly("chunk-2", "chunk-1", "chunk-3");
+                    assertThat(results.getFirst().text()).isEqualTo("Both text");
+                    assertThat(results.getFirst().score()).isGreaterThan(results.get(1).score());
+                })
+                .verifyComplete();
+    }
+
+    @Test
+    void returnsEmptyWhenNoVersionsAreActive() {
+        when(documentRepository.findActiveVersionIds()).thenReturn(Flux.empty());
+
+        StepVerifier.create(service.retrieve("query", 10))
+                .expectNext(List.of())
+                .verifyComplete();
+
+        verifyNoInteractions(embeddingClient, luceneIndex, qdrantIndex);
+    }
+
+    @Test
+    void returnsEmptyForBlankQuery() {
+        StepVerifier.create(service.retrieve("  ", 10))
+                .expectNext(List.of())
+                .verifyComplete();
+
+        verifyNoInteractions(documentRepository, embeddingClient, luceneIndex, qdrantIndex);
+    }
+
+    @Test
+    void rejectsNonPositiveLimit() {
+        assertThatThrownBy(() -> service.retrieve("query", 0))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void failsWhenEmbeddingReturnsNothing() {
+        when(documentRepository.findActiveVersionIds()).thenReturn(Flux.just("version-1"));
+        when(embeddingClient.embed(anyList())).thenReturn(Mono.just(List.of()));
+
+        StepVerifier.create(service.retrieve("query", 10))
+                .expectError(IllegalStateException.class)
+                .verify();
+    }
+}

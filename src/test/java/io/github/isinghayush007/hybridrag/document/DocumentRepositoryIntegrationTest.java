@@ -74,6 +74,7 @@ class DocumentRepositoryIntegrationTest extends PostgresIntegrationTestBase {
                 .expectNextMatches(found -> found.status().equals("READY") && found.chunkCount().equals(3))
                 .verifyComplete();
         assertThat(repository.findVersionSourceName("ver-1").block()).isEqualTo("guide.md");
+        assertThat(repository.findActiveVersionIds().collectList().block()).containsExactly("ver-1");
         StepVerifier.create(repository.findVersions("doc-1"))
                 .expectNextMatches(found -> found.versionId().equals("ver-1"))
                 .verifyComplete();
