@@ -16,6 +16,7 @@ import io.github.isinghayush007.hybridrag.index.qdrant.QdrantChunkIndex;
 import io.github.isinghayush007.hybridrag.support.PostgresIntegrationTestBase;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -255,6 +256,20 @@ class DocumentIngestionServiceIntegrationTest extends PostgresIntegrationTestBas
         assertThat(version).isNotNull();
         assertThat(version.status()).isEqualTo(DocumentService.FAILED);
         assertThat(version.errorMessage()).contains("Unsupported embedding model");
+    }
+
+    @Test
+    void ingestsAsynchronously() {
+        RegistrationResult registration = register("# Guide\nAsync ingestion.");
+        String versionId = registration.response().versionId();
+
+        ingestionService.ingestAsync(versionId);
+
+        Mono<VersionRecord> ready = Mono.defer(() -> repository.findVersion(versionId))
+                .filter(version -> DocumentService.READY.equals(version.status()))
+                .repeatWhenEmpty(repeat -> repeat.delayElements(Duration.ofMillis(50)))
+                .timeout(Duration.ofSeconds(10));
+        StepVerifier.create(ready).expectNextCount(1).verifyComplete();
     }
 
     @Test

@@ -11,11 +11,13 @@ import io.github.isinghayush007.hybridrag.index.qdrant.QdrantChunkIndex;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.Semaphore;
 import java.util.function.Supplier;
 import java.util.stream.IntStream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.reactive.TransactionalOperator;
 import reactor.core.publisher.Mono;
@@ -38,6 +40,7 @@ public class DocumentIngestionService {
     private final TransactionalOperator transactionalOperator;
     private final Clock clock;
     private final Scheduler contentLockScheduler;
+    private final ThreadPoolTaskExecutor ingestionExecutor;
     private final Semaphore[] versionLocks = IntStream.range(0, LOCK_STRIPES)
             .mapToObj(index -> new Semaphore(1))
             .toArray(Semaphore[]::new);
@@ -52,7 +55,8 @@ public class DocumentIngestionService {
             QdrantChunkIndex qdrantIndex,
             TransactionalOperator transactionalOperator,
             Clock clock,
-            Scheduler contentLockScheduler) {
+            Scheduler contentLockScheduler,
+            ThreadPoolTaskExecutor ingestionExecutor) {
         this.repository = repository;
         this.rawDocumentStore = rawDocumentStore;
         this.parserRegistry = parserRegistry;
@@ -63,6 +67,17 @@ public class DocumentIngestionService {
         this.transactionalOperator = transactionalOperator;
         this.clock = clock;
         this.contentLockScheduler = contentLockScheduler;
+        this.ingestionExecutor = ingestionExecutor;
+    }
+
+    public void ingestAsync(String versionId) {
+        try {
+            ingestionExecutor.execute(() -> ingest(versionId).subscribe(
+                    null,
+                    error -> LOGGER.warn("Async ingestion failed for version {}", versionId, error)));
+        } catch (RejectedExecutionException exception) {
+            LOGGER.warn("Ingestion queue full; version {} left for retry", versionId);
+        }
     }
 
     public Mono<Void> ingest(String versionId) {

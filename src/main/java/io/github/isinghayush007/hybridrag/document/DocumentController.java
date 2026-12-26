@@ -23,10 +23,15 @@ import reactor.core.publisher.Mono;
 public class DocumentController {
 
     private final DocumentService documentService;
+    private final DocumentIngestionService ingestionService;
     private final long maxUploadBytes;
 
-    public DocumentController(DocumentService documentService, RagProperties properties) {
+    public DocumentController(
+            DocumentService documentService,
+            DocumentIngestionService ingestionService,
+            RagProperties properties) {
         this.documentService = documentService;
+        this.ingestionService = ingestionService;
         this.maxUploadBytes = properties.upload().maxBytes();
     }
 
@@ -37,9 +42,12 @@ public class DocumentController {
         return readContent(file)
                 .flatMap(content -> documentService.register(
                         file.filename(), contentType(file), content, sourceUri))
-                .map(result -> ResponseEntity
-                        .status(result.created() ? HttpStatus.ACCEPTED : HttpStatus.OK)
-                        .body(result.response()));
+                .map(result -> {
+                    ingestionService.ingestAsync(result.response().versionId());
+                    return ResponseEntity
+                            .status(result.created() ? HttpStatus.ACCEPTED : HttpStatus.OK)
+                            .body(result.response());
+                });
     }
 
     @GetMapping

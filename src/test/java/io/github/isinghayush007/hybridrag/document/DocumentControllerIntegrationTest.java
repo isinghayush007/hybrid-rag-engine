@@ -2,6 +2,7 @@ package io.github.isinghayush007.hybridrag.document;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import io.github.isinghayush007.hybridrag.document.DocumentModels.DocumentView;
@@ -44,6 +45,9 @@ class DocumentControllerIntegrationTest extends PostgresIntegrationTestBase {
     @MockitoBean
     private QdrantChunkIndex qdrantIndex;
 
+    @MockitoBean
+    private DocumentIngestionService ingestionService;
+
     @Autowired
     private WebTestClient webTestClient;
 
@@ -79,6 +83,7 @@ class DocumentControllerIntegrationTest extends PostgresIntegrationTestBase {
 
         assertThat(created).isNotNull();
         assertThat(created.status()).isEqualTo(DocumentService.INDEXING);
+        verify(ingestionService).ingestAsync(created.versionId());
 
         webTestClient.get().uri("/v1/documents").exchange()
                 .expectStatus().isOk()
