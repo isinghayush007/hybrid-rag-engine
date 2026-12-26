@@ -122,6 +122,17 @@ class DocumentControllerIntegrationTest extends PostgresIntegrationTestBase {
     }
 
     @Test
+    void rejectsMultipartRequestWithoutBoundary() {
+        webTestClient.post().uri("/v1/documents")
+                .contentType(MediaType.MULTIPART_FORM_DATA)
+                .bodyValue("not a multipart body")
+                .exchange()
+                .expectStatus().isBadRequest()
+                .expectBody(ProblemDetail.class)
+                .value(problem -> assertThat(problem.getTitle()).isEqualTo("INVALID_REQUEST"));
+    }
+
+    @Test
     void returnsNotFoundForUnknownDocument() {
         webTestClient.get().uri("/v1/documents/missing").exchange()
                 .expectStatus().isNotFound()

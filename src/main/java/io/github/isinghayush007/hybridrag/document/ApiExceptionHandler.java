@@ -1,5 +1,6 @@
 package io.github.isinghayush007.hybridrag.document;
 
+import org.springframework.core.codec.DecodingException;
 import org.springframework.core.io.buffer.DataBufferLimitException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -36,6 +37,11 @@ public class ApiExceptionHandler {
     @ExceptionHandler(MultipartException.class)
     ResponseEntity<ProblemDetail> malformedMultipart(MultipartException exception) {
         return problem(HttpStatus.BAD_REQUEST, "INVALID_MULTIPART_REQUEST", "Malformed multipart request");
+    }
+
+    @ExceptionHandler(DecodingException.class)
+    ResponseEntity<ProblemDetail> malformedBody(DecodingException exception) {
+        return problem(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Malformed request body");
     }
 
     @ExceptionHandler({MaxUploadSizeExceededException.class, DataBufferLimitException.class})
