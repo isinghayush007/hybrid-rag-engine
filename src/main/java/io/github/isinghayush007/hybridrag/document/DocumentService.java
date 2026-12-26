@@ -10,6 +10,8 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.reactive.TransactionalOperator;
@@ -19,6 +21,8 @@ import reactor.core.scheduler.Schedulers;
 
 @Service
 public class DocumentService {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(DocumentService.class);
 
     static final String INDEXING = "INDEXING";
     static final String READY = "READY";
@@ -82,6 +86,34 @@ public class DocumentService {
         String versionId = stableId(documentId + "|" + contentHash + "|" + indexConfig.hash());
         return new PreparedRegistration(
                 documentId, versionId, sourceUri, sourceName, contentHash, content, clock.instant());
+    }
+
+    public Mono<Void> delete(String documentId) {
+        return repository.findContentHashes(documentId)
+                .collectList()
+                .flatMap(hashes -> transactionalOperator.transactional(
+                                repository.clearActiveVersion(documentId)
+                                        .then(repository.deleteIngestionRuns(documentId))
+                                        .then(repository.deleteVersions(documentId))
+                                        .then(repository.deleteDocument(documentId)))
+                        .then(deleteUnreferencedFiles(hashes)));
+    }
+
+    private Mono<Void> deleteUnreferencedFiles(List<String> hashes) {
+        return Flux.fromIterable(hashes)
+                .flatMap(this::deleteIfUnreferenced)
+                .then();
+    }
+
+    private Mono<Void> deleteIfUnreferenced(String contentSha256) {
+        return repository.isContentReferenced(contentSha256)
+                .filter(referenced -> !referenced)
+                .flatMap(unreferenced -> rawDocumentStore.delete(contentSha256))
+                .onErrorResume(exception -> {
+                    LOGGER.warn("Unable to delete raw document {}", contentSha256, exception);
+                    return Mono.empty();
+                })
+                .then();
     }
 
     private Mono<RegistrationResult> persist(PreparedRegistration registration) {

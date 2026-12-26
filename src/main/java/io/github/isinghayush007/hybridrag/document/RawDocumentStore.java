@@ -32,6 +32,13 @@ public class RawDocumentStore {
                         exception -> new IllegalStateException("Unable to read raw document", exception));
     }
 
+    public Mono<Boolean> delete(String contentSha256) {
+        return Mono.fromCallable(() -> Files.deleteIfExists(pathFor(contentSha256)))
+                .subscribeOn(Schedulers.boundedElastic())
+                .onErrorMap(IOException.class,
+                        exception -> new IllegalStateException("Unable to delete raw document", exception));
+    }
+
     private void storeBlocking(String contentSha256, byte[] content) {
         Path target = pathFor(contentSha256);
         if (Files.exists(target)) {
