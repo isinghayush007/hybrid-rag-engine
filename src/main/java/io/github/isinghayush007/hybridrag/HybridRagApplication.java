@@ -1,5 +1,8 @@
 package io.github.isinghayush007.hybridrag;
 
+import io.github.isinghayush007.hybridrag.config.RagProperties;
+import io.github.isinghayush007.hybridrag.document.ChunkingConfig;
+import io.github.isinghayush007.hybridrag.document.DocumentChunker;
 import java.time.Clock;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -31,5 +34,11 @@ public class HybridRagApplication {
     @Bean(destroyMethod = "dispose")
     Scheduler contentLockScheduler() {
         return Schedulers.newBoundedElastic(64, 10_000, "content-lock");
+    }
+
+    @Bean
+    DocumentChunker documentChunker(RagProperties properties) {
+        return new DocumentChunker(new ChunkingConfig(
+                properties.chunking().maxTokens(), properties.chunking().overlapTokens()));
     }
 }

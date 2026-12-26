@@ -156,6 +156,17 @@ class QdrantChunkIndexTest {
     }
 
     @Test
+    void deleteByVersionSendsVersionFilter() throws Exception {
+        StepVerifier.create(index.deleteByVersion("version-1")).verifyComplete();
+
+        RecordedRequest request = takeRequest();
+        assertThat(request.method()).isEqualTo("POST");
+        JsonNode condition = json(request).path("filter").path("must").get(0);
+        assertThat(condition.path("key").asText()).isEqualTo("version_id");
+        assertThat(condition.path("match").path("value").asText()).isEqualTo("version-1");
+    }
+
+    @Test
     void httpErrorsExposeStatusWithoutResponseBody() {
         responseStatus = 500;
         responseBody = "sensitive-detail";

@@ -62,6 +62,22 @@ class LuceneChunkIndexTest {
     }
 
     @Test
+    void deletesOnlyChunksOfTheGivenVersion() {
+        try (LuceneChunkIndex index = newIndex()) {
+            index.indexChunks(List.of(
+                    chunk("chunk-1", "doc-1", "version-1", 0, "Lucene provides BM25 search ranking."),
+                    chunk("chunk-2", "doc-1", "version-2", 0, "Lucene vectors for another version.")))
+                    .block();
+
+            index.deleteByVersion("version-1").block();
+
+            assertThat(index.search("Lucene", 10).block())
+                    .extracting(ChunkHit::chunkId)
+                    .containsExactly("chunk-2");
+        }
+    }
+
+    @Test
     void emptyIndexReturnsNoHits() {
         try (LuceneChunkIndex index = newIndex()) {
             assertThat(index.search("anything", 10).block()).isEmpty();

@@ -83,9 +83,17 @@ public class LuceneChunkIndex implements AutoCloseable {
     }
 
     public Mono<Void> deleteByDocument(String documentId) {
+        return deleteByTerm(DOCUMENT_ID, documentId);
+    }
+
+    public Mono<Void> deleteByVersion(String versionId) {
+        return deleteByTerm(VERSION_ID, versionId);
+    }
+
+    private Mono<Void> deleteByTerm(String field, String value) {
         return Mono.<Void>fromRunnable(() -> {
             try {
-                writer.deleteDocuments(new Term(DOCUMENT_ID, documentId));
+                writer.deleteDocuments(new Term(field, value));
                 writer.commit();
             } catch (IOException e) {
                 throw new UncheckedIOException(e);

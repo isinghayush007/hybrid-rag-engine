@@ -81,8 +81,16 @@ public class QdrantChunkIndex {
     }
 
     public Mono<Void> deleteByDocument(String documentId) {
-        ObjectNode match = objectMapper.createObjectNode().put("value", documentId);
-        ObjectNode condition = objectMapper.createObjectNode().put("key", "document_id");
+        return deleteByField("document_id", documentId);
+    }
+
+    public Mono<Void> deleteByVersion(String versionId) {
+        return deleteByField("version_id", versionId);
+    }
+
+    private Mono<Void> deleteByField(String field, String value) {
+        ObjectNode match = objectMapper.createObjectNode().put("value", value);
+        ObjectNode condition = objectMapper.createObjectNode().put("key", field);
         condition.set("match", match);
         ObjectNode filter = objectMapper.createObjectNode();
         filter.set("must", objectMapper.createArrayNode().add(condition));
