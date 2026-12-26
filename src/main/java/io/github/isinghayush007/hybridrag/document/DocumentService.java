@@ -10,6 +10,9 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Semaphore;
+import java.util.function.Supplier;
+import java.util.stream.IntStream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -23,6 +26,7 @@ import reactor.core.scheduler.Schedulers;
 public class DocumentService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(DocumentService.class);
+    private static final int LOCK_STRIPES = 64;
 
     static final String INDEXING = "INDEXING";
     static final String READY = "READY";
@@ -35,6 +39,9 @@ public class DocumentService {
     private final IndexConfig indexConfig;
     private final Clock clock;
     private final TransactionalOperator transactionalOperator;
+    private final Semaphore[] contentLocks = IntStream.range(0, LOCK_STRIPES)
+            .mapToObj(index -> new Semaphore(1))
+            .toArray(Semaphore[]::new);
 
     public DocumentService(DocumentRepository repository, RawDocumentStore rawDocumentStore,
                            DocumentParserRegistry parserRegistry, IndexConfig indexConfig, Clock clock,
@@ -106,24 +113,45 @@ public class DocumentService {
     }
 
     private Mono<Void> deleteIfUnreferenced(String contentSha256) {
-        return repository.isContentReferenced(contentSha256)
+        return withContentLock(contentSha256, () -> repository.isContentReferenced(contentSha256)
                 .filter(referenced -> !referenced)
                 .flatMap(unreferenced -> rawDocumentStore.delete(contentSha256))
                 .onErrorResume(exception -> {
                     LOGGER.warn("Unable to delete raw document {}", contentSha256, exception);
                     return Mono.empty();
                 })
-                .then();
+                .then());
     }
 
     private Mono<RegistrationResult> persist(PreparedRegistration registration) {
         // The DB transaction commits before the raw file is durable. A failed store returns an
         // error; retrying finds the existing version and re-stores the file. Ingestion workers
         // must only start work for a successful registration, or verify the raw file exists.
-        return transactionalOperator.transactional(writeVersion(registration))
-                .flatMap(result -> rawDocumentStore.store(
-                                registration.contentHash(), registration.content())
-                        .thenReturn(result));
+        return withContentLock(registration.contentHash(), () ->
+                transactionalOperator.transactional(writeVersion(registration))
+                        .flatMap(result -> rawDocumentStore.store(
+                                        registration.contentHash(), registration.content())
+                                .thenReturn(result)));
+    }
+
+    private <T> Mono<T> withContentLock(String contentSha256, Supplier<Mono<T>> action) {
+        // ponytail: in-JVM striped lock; use PostgreSQL advisory locks before running replicas.
+        Semaphore semaphore = contentLocks[Math.floorMod(contentSha256.hashCode(), contentLocks.length)];
+        return Mono.using(
+                        () -> acquire(semaphore),
+                        acquired -> Mono.defer(action),
+                        Semaphore::release)
+                .subscribeOn(Schedulers.boundedElastic());
+    }
+
+    private static Semaphore acquire(Semaphore semaphore) {
+        try {
+            semaphore.acquire();
+            return semaphore;
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Interrupted while acquiring content lock", exception);
+        }
     }
 
     private Mono<RegistrationResult> writeVersion(PreparedRegistration registration) {
