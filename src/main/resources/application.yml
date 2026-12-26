@@ -4,6 +4,16 @@ spring:
   threads:
     virtual:
       enabled: true
+  r2dbc:
+    url: ${R2DBC_URL:r2dbc:postgresql://localhost:5432/hybrid_rag}
+    username: ${DATABASE_USERNAME:hybrid_rag}
+    password: ${DATABASE_PASSWORD:hybrid_rag}
+  # Flyway uses its own JDBC URL for schema migrations; runtime data access is reactive (R2DBC).
+  flyway:
+    enabled: true
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/hybrid_rag}
+    user: ${DATABASE_USERNAME:hybrid_rag}
+    password: ${DATABASE_PASSWORD:hybrid_rag}
 
 server:
   port: ${SERVER_PORT:8080}
