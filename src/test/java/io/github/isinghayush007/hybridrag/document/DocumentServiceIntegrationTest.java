@@ -2,10 +2,11 @@ package io.github.isinghayush007.hybridrag.document;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.isinghayush007.hybridrag.document.DocumentModels.DocumentRecord;
 import io.github.isinghayush007.hybridrag.document.DocumentModels.DocumentView;
-import io.github.isinghayush007.hybridrag.document.DocumentModels.VersionRecord;
 import io.github.isinghayush007.hybridrag.support.PostgresIntegrationTestBase;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -102,6 +103,65 @@ class DocumentServiceIntegrationTest extends PostgresIntegrationTestBase {
         DocumentView view = service.get(initial.response().documentId()).block();
         assertThat(view.status()).isEqualTo(DocumentService.INDEXING);
         assertThat(view.versions()).hasSize(2);
+    }
+
+    @Test
+    void reRegisteringEarlierContentRestoresDocumentMetadata() {
+        byte[] first = "# Guide\nVersion A.".getBytes(StandardCharsets.UTF_8);
+        byte[] second = "# Guide\nVersion B.".getBytes(StandardCharsets.UTF_8);
+
+        RegistrationResult versionA = service.register(
+                "a.md", "text/markdown", first, "test://guide").block();
+        RegistrationResult versionB = service.register(
+                "b.md", "text/markdown", second, "test://guide").block();
+        assertThat(versionB).isNotNull();
+        databaseClient.sql("UPDATE document_versions SET status = 'READY', chunk_count = 3 "
+                        + "WHERE version_id = :versionId")
+                .bind("versionId", versionB.response().versionId())
+                .fetch()
+                .rowsUpdated()
+                .block();
+
+        RegistrationResult reverted = service.register(
+                "a.md", "text/markdown", first, "test://guide").block();
+
+        assertThat(reverted).isNotNull();
+        assertThat(reverted.created()).isFalse();
+        assertThat(reverted.response().versionId()).isEqualTo(versionA.response().versionId());
+
+        DocumentRecord document = repository.findById(versionA.response().documentId()).block();
+        assertThat(document).isNotNull();
+        assertThat(document.sourceName()).isEqualTo("a.md");
+        assertThat(document.contentSha256()).isEqualTo(Hashing.sha256(first));
+
+        DocumentView view = service.get(versionA.response().documentId()).block();
+        assertThat(view).isNotNull();
+        assertThat(view.sourceName()).isEqualTo("a.md");
+        assertThat(view.status()).isEqualTo(DocumentService.INDEXING);
+        assertThat(view.versions()).hasSize(2);
+    }
+
+    @Test
+    void reRegistrationRestoresMissingRawFile() throws Exception {
+        byte[] content = "# Guide\nRepairable.".getBytes(StandardCharsets.UTF_8);
+        service.register("guide.md", "text/markdown", content, "test://guide").block();
+        Path rawFile = storage.resolve(Hashing.sha256(content) + ".bin");
+        Files.deleteIfExists(rawFile);
+
+        service.register("guide.md", "text/markdown", content, "test://guide").block();
+
+        assertThat(Files.exists(rawFile)).isTrue();
+    }
+
+    @Test
+    void rejectsDocumentsWithoutSupportedExtension() {
+        byte[] content = "# Guide\nNo extension.".getBytes(StandardCharsets.UTF_8);
+
+        StepVerifier.create(service.register("README", "text/markdown", content, "test://readme"))
+                .expectError(UnsupportedDocumentException.class)
+                .verify();
+
+        assertThat(Files.exists(storage.resolve(Hashing.sha256(content) + ".bin"))).isFalse();
     }
 
     @Test
