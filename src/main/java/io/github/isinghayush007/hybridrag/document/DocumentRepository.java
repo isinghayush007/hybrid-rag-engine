@@ -1,0 +1,197 @@
+package io.github.isinghayush007.hybridrag.document;
+
+import io.github.isinghayush007.hybridrag.document.DocumentModels.DocumentRecord;
+import io.github.isinghayush007.hybridrag.document.DocumentModels.VersionRecord;
+import io.r2dbc.spi.Row;
+import io.r2dbc.spi.RowMetadata;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.time.ZonedDateTime;
+import org.springframework.r2dbc.core.DatabaseClient;
+import org.springframework.r2dbc.core.DatabaseClient.GenericExecuteSpec;
+import org.springframework.stereotype.Repository;
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
+
+@Repository
+public class DocumentRepository {
+
+    private static final String DOCUMENT_SELECT = """
+            SELECT d.document_id, d.source_uri, d.source_name, d.content_sha256, d.active_version_id,
+                   v.status, v.chunk_count, v.index_config_hash, d.created_at, d.updated_at
+            FROM documents d
+            LEFT JOIN document_versions v ON v.version_id = d.active_version_id
+            """;
+
+    private static final String VERSION_SELECT = """
+            SELECT version_id, document_id, content_sha256, status, chunk_count,
+                   error_code, error_message, index_config_hash, created_at, ready_at
+            FROM document_versions
+            """;
+
+    private final DatabaseClient databaseClient;
+
+    public DocumentRepository(DatabaseClient databaseClient) {
+        this.databaseClient = databaseClient;
+    }
+
+    public Mono<DocumentRecord> findBySourceUri(String sourceUri) {
+        return databaseClient.sql(DOCUMENT_SELECT + "WHERE d.source_uri = :sourceUri")
+                .bind("sourceUri", sourceUri)
+                .map(this::mapDocument)
+                .one();
+    }
+
+    public Mono<DocumentRecord> findById(String documentId) {
+        return databaseClient.sql(DOCUMENT_SELECT + "WHERE d.document_id = :documentId")
+                .bind("documentId", documentId)
+                .map(this::mapDocument)
+                .one();
+    }
+
+    public Flux<DocumentRecord> findAll() {
+        return databaseClient.sql(DOCUMENT_SELECT + "ORDER BY d.created_at DESC, d.document_id")
+                .map(this::mapDocument)
+                .all();
+    }
+
+    public Mono<VersionRecord> findVersion(String versionId) {
+        return databaseClient.sql(VERSION_SELECT + "WHERE version_id = :versionId")
+                .bind("versionId", versionId)
+                .map(this::mapVersion)
+                .one();
+    }
+
+    public Flux<VersionRecord> findVersions(String documentId) {
+        return databaseClient.sql(VERSION_SELECT + "WHERE document_id = :documentId ORDER BY created_at DESC, version_id")
+                .bind("documentId", documentId)
+                .map(this::mapVersion)
+                .all();
+    }
+
+    public Mono<Void> insertDocument(DocumentRecord document) {
+        GenericExecuteSpec spec = databaseClient.sql("""
+                        INSERT INTO documents
+                            (document_id, source_uri, source_name, content_sha256, active_version_id,
+                             created_at, updated_at)
+                        VALUES (:documentId, :sourceUri, :sourceName, :contentSha256, :activeVersionId,
+                                :createdAt, :updatedAt)
+                        """)
+                .bind("documentId", document.documentId())
+                .bind("sourceUri", document.sourceUri())
+                .bind("sourceName", document.sourceName())
+                .bind("contentSha256", document.contentSha256());
+        spec = bind(spec, "activeVersionId", document.activeVersionId(), String.class);
+        spec = bind(spec, "createdAt", offsetDateTime(document.createdAt()), OffsetDateTime.class);
+        spec = bind(spec, "updatedAt", offsetDateTime(document.updatedAt()), OffsetDateTime.class);
+        return spec.fetch().rowsUpdated().then();
+    }
+
+    public Mono<Void> updateDocumentContent(String documentId, String sourceName, String contentSha256,
+                                            Instant updatedAt) {
+        return databaseClient.sql("""
+                        UPDATE documents
+                        SET source_name = :sourceName, content_sha256 = :contentSha256,
+                            updated_at = :updatedAt
+                        WHERE document_id = :documentId
+                        """)
+                .bind("sourceName", sourceName)
+                .bind("contentSha256", contentSha256)
+                .bind("updatedAt", offsetDateTime(updatedAt))
+                .bind("documentId", documentId)
+                .fetch()
+                .rowsUpdated()
+                .then();
+    }
+
+    public Mono<Void> insertVersion(VersionRecord version) {
+        GenericExecuteSpec spec = databaseClient.sql("""
+                        INSERT INTO document_versions
+                            (version_id, document_id, content_sha256, status, parser_version,
+                             chunking_strategy, index_config_hash, chunk_count, error_code,
+                             error_message, created_at, ready_at)
+                        VALUES (:versionId, :documentId, :contentSha256, :status, :parserVersion,
+                                :chunkingStrategy, :indexConfigHash, :chunkCount, :errorCode,
+                                :errorMessage, :createdAt, :readyAt)
+                        """)
+                .bind("versionId", version.versionId())
+                .bind("documentId", version.documentId())
+                .bind("contentSha256", version.contentSha256())
+                .bind("status", version.status())
+                .bind("parserVersion", DocumentParserRegistry.PARSER_VERSION)
+                .bind("chunkingStrategy", DocumentChunker.STRATEGY)
+                .bind("indexConfigHash", version.indexConfigHash());
+        spec = bind(spec, "chunkCount", version.chunkCount(), Integer.class);
+        spec = bind(spec, "errorCode", version.errorCode(), String.class);
+        spec = bind(spec, "errorMessage", version.errorMessage(), String.class);
+        spec = bind(spec, "createdAt", offsetDateTime(version.createdAt()), OffsetDateTime.class);
+        spec = bind(spec, "readyAt", offsetDateTime(version.readyAt()), OffsetDateTime.class);
+        return spec.fetch().rowsUpdated().then();
+    }
+
+    public Mono<Void> insertIngestionRun(String runId, String versionId, String status, Instant startedAt) {
+        return databaseClient.sql("""
+                        INSERT INTO ingestion_runs (run_id, version_id, status, started_at)
+                        VALUES (:runId, :versionId, :status, :startedAt)
+                        """)
+                .bind("runId", runId)
+                .bind("versionId", versionId)
+                .bind("status", status)
+                .bind("startedAt", offsetDateTime(startedAt))
+                .fetch()
+                .rowsUpdated()
+                .then();
+    }
+
+    private DocumentRecord mapDocument(Row row, RowMetadata metadata) {
+        return new DocumentRecord(
+                row.get("document_id", String.class),
+                row.get("source_uri", String.class),
+                row.get("source_name", String.class),
+                row.get("content_sha256", String.class),
+                row.get("active_version_id", String.class),
+                row.get("status", String.class),
+                row.get("chunk_count", Integer.class),
+                row.get("index_config_hash", String.class),
+                instant(row.get("created_at")),
+                instant(row.get("updated_at")));
+    }
+
+    private VersionRecord mapVersion(Row row, RowMetadata metadata) {
+        return new VersionRecord(
+                row.get("version_id", String.class),
+                row.get("document_id", String.class),
+                row.get("content_sha256", String.class),
+                row.get("status", String.class),
+                row.get("chunk_count", Integer.class),
+                row.get("error_code", String.class),
+                row.get("error_message", String.class),
+                row.get("index_config_hash", String.class),
+                instant(row.get("created_at")),
+                instant(row.get("ready_at")));
+    }
+
+    private static GenericExecuteSpec bind(GenericExecuteSpec spec, String name, Object value,
+                                           Class<?> type) {
+        return value == null ? spec.bindNull(name, type) : spec.bind(name, value);
+    }
+
+    private static OffsetDateTime offsetDateTime(Instant instant) {
+        return instant == null ? null : OffsetDateTime.ofInstant(instant, ZoneOffset.UTC);
+    }
+
+    private static Instant instant(Object value) {
+        return switch (value) {
+            case null -> null;
+            case Instant instant -> instant;
+            case OffsetDateTime dateTime -> dateTime.toInstant();
+            case ZonedDateTime dateTime -> dateTime.toInstant();
+            case LocalDateTime dateTime -> dateTime.toInstant(ZoneOffset.UTC);
+            case Timestamp timestamp -> timestamp.toInstant();
+            default -> throw new IllegalStateException("Unsupported timestamp type: " + value.getClass());
+        };
+    }
+}
