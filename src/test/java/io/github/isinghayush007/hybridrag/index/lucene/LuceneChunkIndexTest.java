@@ -103,15 +103,32 @@ class LuceneChunkIndexTest {
                     chunk("chunk-3", "doc-2", "version-1", 0, "Lucene BM25 ranking details.")))
                     .block();
 
-            assertThat(index.search("Lucene", 10, List.of("version-1")).block())
+            List<ChunkHit> unfilteredHits = index.search("Lucene", 10).block();
+            List<ChunkHit> versionOneHits = index.search("Lucene", 10, List.of("version-1")).block();
+
+            assertThat(versionOneHits)
                     .extracting(ChunkHit::chunkId)
                     .containsExactlyInAnyOrder("chunk-1", "chunk-3");
+            assertThat(versionOneHits)
+                    .allSatisfy(hit -> assertThat(hit.score())
+                            .isEqualTo(scoreOf(unfilteredHits, hit.chunkId())));
             assertThat(index.search("Lucene", 10, List.of("version-2")).block())
                     .extracting(ChunkHit::chunkId)
                     .containsExactly("chunk-2");
             assertThat(index.search("Lucene", 10, List.of("version-1", "version-2")).block())
                     .extracting(ChunkHit::chunkId)
                     .containsExactlyInAnyOrder("chunk-1", "chunk-2", "chunk-3");
+        }
+    }
+
+    @Test
+    void filteredSearchEscapesLuceneQuerySyntax() {
+        try (LuceneChunkIndex index = newIndex()) {
+            index.indexChunks(List.of(
+                    chunk("chunk-1", "doc-1", "version-1", 0, "Lucene provides BM25 search ranking.")))
+                    .block();
+
+            assertThat(index.search("*:*", 10, List.of("version-1")).block()).isEmpty();
         }
     }
 
@@ -191,6 +208,14 @@ class LuceneChunkIndexTest {
 
     private LuceneChunkIndex newIndex() {
         return new LuceneChunkIndex(new LuceneProperties(tempDir.toString()));
+    }
+
+    private static float scoreOf(List<ChunkHit> hits, String chunkId) {
+        return hits.stream()
+                .filter(hit -> hit.chunkId().equals(chunkId))
+                .map(ChunkHit::score)
+                .findFirst()
+                .orElseThrow();
     }
 
     private static DocumentChunk chunk(
