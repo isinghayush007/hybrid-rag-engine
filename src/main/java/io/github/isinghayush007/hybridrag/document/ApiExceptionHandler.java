@@ -7,6 +7,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
+import org.springframework.web.server.ServerWebInputException;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
@@ -26,9 +28,14 @@ public class ApiExceptionHandler {
         return problem(HttpStatus.NOT_FOUND, "DOCUMENT_NOT_FOUND", exception.getMessage());
     }
 
-    @ExceptionHandler(DocumentTooLargeException.class)
-    ResponseEntity<ProblemDetail> tooLarge(DocumentTooLargeException exception) {
-        return problem(HttpStatus.PAYLOAD_TOO_LARGE, "DOCUMENT_TOO_LARGE", exception.getMessage());
+    @ExceptionHandler(ServerWebInputException.class)
+    ResponseEntity<ProblemDetail> badInput(ServerWebInputException exception) {
+        return problem(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Malformed or missing request input");
+    }
+
+    @ExceptionHandler(MultipartException.class)
+    ResponseEntity<ProblemDetail> malformedMultipart(MultipartException exception) {
+        return problem(HttpStatus.BAD_REQUEST, "INVALID_MULTIPART_REQUEST", "Malformed multipart request");
     }
 
     @ExceptionHandler({MaxUploadSizeExceededException.class, DataBufferLimitException.class})

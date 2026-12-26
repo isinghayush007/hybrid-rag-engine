@@ -52,12 +52,10 @@ public class DocumentController {
     }
 
     private Mono<byte[]> readContent(FilePart file) {
-        return DataBufferUtils.join(file.content())
+        int limit = (int) Math.min(maxUploadBytes, Integer.MAX_VALUE);
+        return DataBufferUtils.join(file.content(), limit)
                 .map(buffer -> {
                     try {
-                        if (buffer.readableByteCount() > maxUploadBytes) {
-                            throw new DocumentTooLargeException(maxUploadBytes);
-                        }
                         byte[] bytes = new byte[buffer.readableByteCount()];
                         buffer.read(bytes);
                         return bytes;
