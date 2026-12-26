@@ -55,27 +55,29 @@ public class QdrantChunkIndex {
     }
 
     public Mono<Void> upsert(List<DocumentChunk> chunks, List<float[]> embeddings) {
-        if (chunks.size() != embeddings.size()) {
-            return Mono.error(new IllegalArgumentException(
-                    "chunks and embeddings must have equal sizes"));
-        }
-        if (chunks.isEmpty()) {
-            return Mono.empty();
-        }
-        ArrayNode points = objectMapper.createArrayNode();
-        IntStream.range(0, chunks.size())
-                .forEach(index -> points.add(point(chunks.get(index), embeddings.get(index))));
-        ObjectNode body = objectMapper.createObjectNode();
-        body.set("points", points);
-        return webClient.put()
-                .uri(builder -> builder.path("/collections/{collection}/points")
-                        .queryParam("wait", "true")
-                        .build(collection))
-                .contentType(MediaType.APPLICATION_JSON)
-                .bodyValue(body)
-                .exchangeToMono(response -> response.statusCode().is2xxSuccessful()
-                        ? response.releaseBody()
-                        : statusError(response));
+        return Mono.defer(() -> {
+            if (chunks.size() != embeddings.size()) {
+                return Mono.error(new IllegalArgumentException(
+                        "chunks and embeddings must have equal sizes"));
+            }
+            if (chunks.isEmpty()) {
+                return Mono.empty();
+            }
+            ArrayNode points = objectMapper.createArrayNode();
+            IntStream.range(0, chunks.size())
+                    .forEach(index -> points.add(point(chunks.get(index), embeddings.get(index))));
+            ObjectNode body = objectMapper.createObjectNode();
+            body.set("points", points);
+            return webClient.put()
+                    .uri(builder -> builder.path("/collections/{collection}/points")
+                            .queryParam("wait", "true")
+                            .build(collection))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .bodyValue(body)
+                    .exchangeToMono(response -> response.statusCode().is2xxSuccessful()
+                            ? response.releaseBody()
+                            : statusError(response));
+        });
     }
 
     public Mono<Void> deleteByDocument(String documentId) {
