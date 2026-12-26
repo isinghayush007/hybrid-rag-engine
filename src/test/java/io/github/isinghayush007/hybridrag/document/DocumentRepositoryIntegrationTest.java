@@ -2,6 +2,7 @@ package io.github.isinghayush007.hybridrag.document;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.isinghayush007.hybridrag.document.DocumentModels;
 import io.github.isinghayush007.hybridrag.document.DocumentModels.DocumentRecord;
 import io.github.isinghayush007.hybridrag.document.DocumentModels.VersionRecord;
 import io.github.isinghayush007.hybridrag.support.PostgresIntegrationTestBase;
@@ -110,6 +111,32 @@ class DocumentRepositoryIntegrationTest extends PostgresIntegrationTestBase {
     }
 
     @Test
+    void usesMostRecentlyInsertedVersionWhenCreatedAtTies() {
+        DocumentRecord document = new DocumentRecord(
+                "doc-1", "test://guide", "guide.md", CONTENT_SHA256,
+                null, null, null, null, CREATED_AT, CREATED_AT);
+        VersionRecord indexing = new VersionRecord(
+                "ver-z", "doc-1", CONTENT_SHA256, "INDEXING", null, null, null,
+                "config-hash", CREATED_AT, null);
+        VersionRecord ready = new VersionRecord(
+                "ver-a", "doc-1", OTHER_CONTENT_SHA256, "READY", 7, null, null,
+                "config-hash", CREATED_AT, CREATED_AT);
+
+        Mono<Void> setup = repository.insertDocument(document)
+                .then(insertManifest("config-hash"))
+                .then(repository.insertVersion(indexing))
+                .then(repository.insertVersion(ready));
+        StepVerifier.create(setup).verifyComplete();
+
+        StepVerifier.create(repository.findById("doc-1"))
+                .assertNext(found -> {
+                    assertThat(found.status()).isEqualTo("READY");
+                    assertThat(found.chunkCount()).isEqualTo(7);
+                })
+                .verifyComplete();
+    }
+
+    @Test
     void updatesDocumentContent() {
         Instant updatedAt = CREATED_AT.plusSeconds(60);
         DocumentRecord document = new DocumentRecord(
@@ -176,20 +203,15 @@ class DocumentRepositoryIntegrationTest extends PostgresIntegrationTestBase {
     }
 
     private Mono<Void> insertManifest(String hash) {
-        return databaseClient.sql("""
-                        INSERT INTO index_manifests
-                            (index_config_hash, parser_version, chunking_strategy, max_tokens,
-                             overlap_tokens, embedding_model, embedding_dimension, qdrant_collection)
-                        VALUES (:hash, :parserVersion, :chunkingStrategy, 400,
-                                60, 'text-embedding-3-small', 1536, 'document_chunks_v1')
-                        ON CONFLICT (index_config_hash) DO NOTHING
-                        """)
-                .bind("hash", hash)
-                .bind("parserVersion", DocumentParserRegistry.PARSER_VERSION)
-                .bind("chunkingStrategy", DocumentChunker.STRATEGY)
-                .fetch()
-                .rowsUpdated()
-                .then();
+        return repository.insertManifest(new DocumentModels.IndexManifest(
+                hash,
+                DocumentParserRegistry.PARSER_VERSION,
+                DocumentChunker.STRATEGY,
+                400,
+                60,
+                "text-embedding-3-small",
+                1536,
+                "document_chunks_v1"));
     }
 
     private Mono<Void> execute(String sql) {

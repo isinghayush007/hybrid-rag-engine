@@ -22,6 +22,7 @@ CREATE TABLE documents (
 
 CREATE TABLE document_versions (
     version_id VARCHAR(64) PRIMARY KEY,
+    version_seq BIGINT GENERATED ALWAYS AS IDENTITY,
     document_id VARCHAR(64) NOT NULL REFERENCES documents(document_id),
     content_sha256 VARCHAR(64) NOT NULL,
     status VARCHAR(32) NOT NULL,

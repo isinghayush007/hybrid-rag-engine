@@ -27,7 +27,7 @@ public class DocumentRepository {
                 d.active_version_id,
                 (SELECT latest.version_id FROM document_versions latest
                  WHERE latest.document_id = d.document_id
-                 ORDER BY latest.created_at DESC, latest.version_id DESC
+                 ORDER BY latest.created_at DESC, latest.version_seq DESC
                  LIMIT 1))
             """;
 
@@ -71,10 +71,33 @@ public class DocumentRepository {
     }
 
     public Flux<VersionRecord> findVersions(String documentId) {
-        return databaseClient.sql(VERSION_SELECT + "WHERE document_id = :documentId ORDER BY created_at DESC, version_id")
+        return databaseClient.sql(VERSION_SELECT
+                        + "WHERE document_id = :documentId ORDER BY created_at DESC, version_seq DESC")
                 .bind("documentId", documentId)
                 .map(this::mapVersion)
                 .all();
+    }
+
+    public Mono<Void> insertManifest(DocumentModels.IndexManifest manifest) {
+        return databaseClient.sql("""
+                        INSERT INTO index_manifests
+                            (index_config_hash, parser_version, chunking_strategy, max_tokens,
+                             overlap_tokens, embedding_model, embedding_dimension, qdrant_collection)
+                        VALUES (:indexConfigHash, :parserVersion, :chunkingStrategy, :maxTokens,
+                                :overlapTokens, :embeddingModel, :embeddingDimension, :qdrantCollection)
+                        ON CONFLICT (index_config_hash) DO NOTHING
+                        """)
+                .bind("indexConfigHash", manifest.indexConfigHash())
+                .bind("parserVersion", manifest.parserVersion())
+                .bind("chunkingStrategy", manifest.chunkingStrategy())
+                .bind("maxTokens", manifest.maxTokens())
+                .bind("overlapTokens", manifest.overlapTokens())
+                .bind("embeddingModel", manifest.embeddingModel())
+                .bind("embeddingDimension", manifest.embeddingDimension())
+                .bind("qdrantCollection", manifest.qdrantCollection())
+                .fetch()
+                .rowsUpdated()
+                .then();
     }
 
     public Mono<Void> insertDocument(DocumentRecord document) {

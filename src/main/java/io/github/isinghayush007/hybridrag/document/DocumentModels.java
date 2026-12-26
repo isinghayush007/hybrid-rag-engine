@@ -32,4 +32,15 @@ public final class DocumentModels {
             Instant createdAt,
             Instant readyAt) {
     }
+
+    public record IndexManifest(
+            String indexConfigHash,
+            String parserVersion,
+            String chunkingStrategy,
+            int maxTokens,
+            int overlapTokens,
+            String embeddingModel,
+            int embeddingDimension,
+            String qdrantCollection) {
+    }
 }
