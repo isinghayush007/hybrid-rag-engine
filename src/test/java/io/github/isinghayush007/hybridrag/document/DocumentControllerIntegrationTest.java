@@ -6,6 +6,7 @@ import io.github.isinghayush007.hybridrag.document.DocumentModels.DocumentView;
 import io.github.isinghayush007.hybridrag.document.DocumentModels.IngestionResponse;
 import io.github.isinghayush007.hybridrag.support.PostgresIntegrationTestBase;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -86,6 +87,38 @@ class DocumentControllerIntegrationTest extends PostgresIntegrationTestBase {
                 .returnResult().getResponseBody();
 
         assertThat(duplicate).isEqualTo(created);
+    }
+
+    @Test
+    void deletesDocumentsAndUnreferencedRawFiles() {
+        byte[] content = "# Guide\nShared.".getBytes(StandardCharsets.UTF_8);
+
+        IngestionResponse first = upload(content, "first.md", "test://first")
+                .expectStatus().isAccepted()
+                .expectBody(IngestionResponse.class)
+                .returnResult().getResponseBody();
+        IngestionResponse second = upload(content, "second.md", "test://second")
+                .expectStatus().isAccepted()
+                .expectBody(IngestionResponse.class)
+                .returnResult().getResponseBody();
+
+        assertThat(first).isNotNull();
+        assertThat(second).isNotNull();
+        Path rawFile = storage.resolve(Hashing.sha256(content) + ".bin");
+        assertThat(Files.exists(rawFile)).isTrue();
+
+        webTestClient.delete().uri("/v1/documents/{id}", first.documentId()).exchange()
+                .expectStatus().isNoContent();
+        assertThat(Files.exists(rawFile)).isTrue();
+
+        webTestClient.delete().uri("/v1/documents/{id}", second.documentId()).exchange()
+                .expectStatus().isNoContent();
+        assertThat(Files.exists(rawFile)).isFalse();
+
+        webTestClient.get().uri("/v1/documents/{id}", first.documentId()).exchange()
+                .expectStatus().isNotFound();
+        webTestClient.delete().uri("/v1/documents/{id}", first.documentId()).exchange()
+                .expectStatus().isNoContent();
     }
 
     @Test

@@ -175,6 +175,62 @@ public class DocumentRepository {
                 .then();
     }
 
+    public Mono<Void> clearActiveVersion(String documentId) {
+        return databaseClient.sql("UPDATE documents SET active_version_id = NULL WHERE document_id = :documentId")
+                .bind("documentId", documentId)
+                .fetch()
+                .rowsUpdated()
+                .then();
+    }
+
+    public Mono<Void> deleteIngestionRuns(String documentId) {
+        return databaseClient.sql("""
+                        DELETE FROM ingestion_runs
+                        WHERE version_id IN (
+                            SELECT version_id FROM document_versions WHERE document_id = :documentId)
+                        """)
+                .bind("documentId", documentId)
+                .fetch()
+                .rowsUpdated()
+                .then();
+    }
+
+    public Mono<Void> deleteVersions(String documentId) {
+        return databaseClient.sql("DELETE FROM document_versions WHERE document_id = :documentId")
+                .bind("documentId", documentId)
+                .fetch()
+                .rowsUpdated()
+                .then();
+    }
+
+    public Mono<Long> deleteDocument(String documentId) {
+        return databaseClient.sql("DELETE FROM documents WHERE document_id = :documentId")
+                .bind("documentId", documentId)
+                .fetch()
+                .rowsUpdated();
+    }
+
+    public Flux<String> findContentHashes(String documentId) {
+        return databaseClient.sql("""
+                        SELECT DISTINCT content_sha256 FROM document_versions
+                        WHERE document_id = :documentId
+                        """)
+                .bind("documentId", documentId)
+                .map(row -> row.get("content_sha256", String.class))
+                .all();
+    }
+
+    public Mono<Boolean> isContentReferenced(String contentSha256) {
+        return databaseClient.sql("""
+                        SELECT COUNT(*) AS count FROM document_versions
+                        WHERE content_sha256 = :contentSha256
+                        """)
+                .bind("contentSha256", contentSha256)
+                .map(row -> row.get("count", Long.class))
+                .one()
+                .map(count -> count > 0);
+    }
+
     private DocumentRecord mapDocument(Row row, RowMetadata metadata) {
         return new DocumentRecord(
                 row.get("document_id", String.class),
