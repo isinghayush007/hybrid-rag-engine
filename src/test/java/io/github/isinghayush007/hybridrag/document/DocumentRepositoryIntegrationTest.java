@@ -113,17 +113,18 @@ class DocumentRepositoryIntegrationTest extends PostgresIntegrationTestBase {
     @Test
     void usesMostRecentlyInsertedVersionWhenCreatedAtTies() {
         DocumentRecord document = new DocumentRecord(
-                "doc-1", "test://guide", "guide.md", CONTENT_SHA256,
+                "doc-1", "test://guide", "guide.md", OTHER_CONTENT_SHA256,
                 null, null, null, null, CREATED_AT, CREATED_AT);
         VersionRecord indexing = new VersionRecord(
-                "ver-z", "doc-1", CONTENT_SHA256, "INDEXING", null, null, null,
+                "ver-z", "doc-1", OTHER_CONTENT_SHA256, "INDEXING", null, null, null,
                 "config-hash", CREATED_AT, null);
         VersionRecord ready = new VersionRecord(
                 "ver-a", "doc-1", OTHER_CONTENT_SHA256, "READY", 7, null, null,
-                "config-hash", CREATED_AT, CREATED_AT);
+                "other-config", CREATED_AT, CREATED_AT);
 
         Mono<Void> setup = repository.insertDocument(document)
                 .then(insertManifest("config-hash"))
+                .then(insertManifest("other-config"))
                 .then(repository.insertVersion(indexing))
                 .then(repository.insertVersion(ready));
         StepVerifier.create(setup).verifyComplete();

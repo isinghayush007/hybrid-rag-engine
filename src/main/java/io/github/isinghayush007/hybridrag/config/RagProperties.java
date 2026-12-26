@@ -1,0 +1,43 @@
+package io.github.isinghayush007.hybridrag.config;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.bind.DefaultValue;
+
+@ConfigurationProperties("rag")
+public record RagProperties(
+        @DefaultValue Storage storage,
+        @DefaultValue Chunking chunking,
+        @DefaultValue Embedding embedding,
+        @DefaultValue Qdrant qdrant) {
+
+    public RagProperties {
+        if (storage.path() == null || storage.path().isBlank()) {
+            throw new IllegalArgumentException("Storage path must not be blank");
+        }
+        if (chunking.maxTokens() < 1 || chunking.overlapTokens() < 0
+                || chunking.overlapTokens() >= chunking.maxTokens()) {
+            throw new IllegalArgumentException("Invalid chunking configuration");
+        }
+        if (embedding.dimensions() < 1) {
+            throw new IllegalArgumentException("Embedding dimensions must be positive");
+        }
+    }
+
+    public record Storage(@DefaultValue("./data/documents") String path) {
+    }
+
+    public record Chunking(
+            @DefaultValue("400") int maxTokens,
+            @DefaultValue("60") int overlapTokens) {
+    }
+
+    public record Embedding(
+            @DefaultValue("text-embedding-3-small") String model,
+            @DefaultValue("1536") int dimensions) {
+    }
+
+    public record Qdrant(
+            @DefaultValue("http://localhost:6333") String url,
+            @DefaultValue("document_chunks_v1") String collection) {
+    }
+}

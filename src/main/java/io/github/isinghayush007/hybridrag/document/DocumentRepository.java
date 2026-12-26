@@ -27,6 +27,7 @@ public class DocumentRepository {
                 d.active_version_id,
                 (SELECT latest.version_id FROM document_versions latest
                  WHERE latest.document_id = d.document_id
+                   AND latest.content_sha256 = d.content_sha256
                  ORDER BY latest.created_at DESC, latest.version_seq DESC
                  LIMIT 1))
             """;
