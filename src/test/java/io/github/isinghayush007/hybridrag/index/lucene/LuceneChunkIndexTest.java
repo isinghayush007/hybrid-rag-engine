@@ -95,6 +95,39 @@ class LuceneChunkIndexTest {
     }
 
     @Test
+    void filtersSearchResultsByVersion() {
+        try (LuceneChunkIndex index = newIndex()) {
+            index.indexChunks(List.of(
+                    chunk("chunk-1", "doc-1", "version-1", 0, "Lucene provides BM25 search ranking."),
+                    chunk("chunk-2", "doc-1", "version-2", 1, "Lucene vectors for another version."),
+                    chunk("chunk-3", "doc-2", "version-1", 0, "Lucene BM25 ranking details.")))
+                    .block();
+
+            assertThat(index.search("Lucene", 10, List.of("version-1")).block())
+                    .extracting(ChunkHit::chunkId)
+                    .containsExactlyInAnyOrder("chunk-1", "chunk-3");
+            assertThat(index.search("Lucene", 10, List.of("version-2")).block())
+                    .extracting(ChunkHit::chunkId)
+                    .containsExactly("chunk-2");
+            assertThat(index.search("Lucene", 10, List.of("version-1", "version-2")).block())
+                    .extracting(ChunkHit::chunkId)
+                    .containsExactlyInAnyOrder("chunk-1", "chunk-2", "chunk-3");
+        }
+    }
+
+    @Test
+    void filteredSearchWithoutVersionIdsReturnsNoHits() {
+        try (LuceneChunkIndex index = newIndex()) {
+            index.indexChunks(List.of(
+                    chunk("chunk-1", "doc-1", "version-1", 0, "Lucene provides BM25 search ranking.")))
+                    .block();
+
+            assertThat(index.search("Lucene", 10, List.of()).block()).isEmpty();
+            assertThat(index.search("Lucene", 10, null).block()).isEmpty();
+        }
+    }
+
+    @Test
     void emptyIndexReturnsNoHits() {
         try (LuceneChunkIndex index = newIndex()) {
             assertThat(index.search("anything", 10).block()).isEmpty();
