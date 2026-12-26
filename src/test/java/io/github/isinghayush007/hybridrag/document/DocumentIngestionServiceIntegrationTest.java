@@ -123,6 +123,46 @@ class DocumentIngestionServiceIntegrationTest extends PostgresIntegrationTestBas
         DocumentRecord document = repository.findById(registration.response().documentId()).block();
         assertThat(document).isNotNull();
         assertThat(document.activeVersionId()).isNull();
+        verify(luceneIndex).deleteByVersion(versionId);
+        verify(qdrantIndex).deleteByVersion(versionId);
+    }
+
+    @Test
+    void doesNotActivateOlderVersionAfterNewerIsActive() {
+        byte[] first = "# Guide\nFirst.".getBytes(StandardCharsets.UTF_8);
+        byte[] second = "# Guide\nSecond.".getBytes(StandardCharsets.UTF_8);
+        RegistrationResult versionA = documentService.register(
+                "guide.md", "text/markdown", first, "test://guide").block();
+        RegistrationResult versionB = documentService.register(
+                "guide.md", "text/markdown", second, "test://guide").block();
+
+        ingestionService.ingest(versionB.response().versionId()).block();
+        ingestionService.ingest(versionA.response().versionId()).block();
+
+        DocumentRecord document = repository.findById(versionA.response().documentId()).block();
+        assertThat(document).isNotNull();
+        assertThat(document.activeVersionId()).isEqualTo(versionB.response().versionId());
+        assertThat(repository.findVersion(versionA.response().versionId()).block().status())
+                .isEqualTo(DocumentService.READY);
+    }
+
+    @Test
+    void keepsSourceNameFromRegistrationTime() {
+        RegistrationResult registration = documentService.register(
+                        "guide.md",
+                        "text/markdown",
+                        "# Guide\nContent.".getBytes(StandardCharsets.UTF_8),
+                        "test://guide")
+                .block();
+        documentService.register(
+                        "guide.pdf",
+                        "application/pdf",
+                        new byte[] {1, 2, 3},
+                        "test://guide")
+                .block();
+
+        assertThat(repository.findVersionSourceName(registration.response().versionId()).block())
+                .isEqualTo("guide.md");
     }
 
     @Test

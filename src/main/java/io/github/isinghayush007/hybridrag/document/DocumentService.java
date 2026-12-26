@@ -5,6 +5,8 @@ import io.github.isinghayush007.hybridrag.document.DocumentModels.DocumentView;
 import io.github.isinghayush007.hybridrag.document.DocumentModels.IngestionResponse;
 import io.github.isinghayush007.hybridrag.document.DocumentModels.VersionRecord;
 import io.github.isinghayush007.hybridrag.document.DocumentModels.VersionView;
+import io.github.isinghayush007.hybridrag.index.lucene.LuceneChunkIndex;
+import io.github.isinghayush007.hybridrag.index.qdrant.QdrantChunkIndex;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
@@ -41,13 +43,16 @@ public class DocumentService {
     private final Clock clock;
     private final TransactionalOperator transactionalOperator;
     private final Scheduler contentLockScheduler;
+    private final LuceneChunkIndex luceneIndex;
+    private final QdrantChunkIndex qdrantIndex;
     private final Semaphore[] contentLocks = IntStream.range(0, LOCK_STRIPES)
             .mapToObj(index -> new Semaphore(1))
             .toArray(Semaphore[]::new);
 
     public DocumentService(DocumentRepository repository, RawDocumentStore rawDocumentStore,
                            DocumentParserRegistry parserRegistry, IndexConfig indexConfig, Clock clock,
-                           TransactionalOperator transactionalOperator, Scheduler contentLockScheduler) {
+                           TransactionalOperator transactionalOperator, Scheduler contentLockScheduler,
+                           LuceneChunkIndex luceneIndex, QdrantChunkIndex qdrantIndex) {
         this.repository = repository;
         this.rawDocumentStore = rawDocumentStore;
         this.parserRegistry = parserRegistry;
@@ -55,6 +60,8 @@ public class DocumentService {
         this.clock = clock;
         this.transactionalOperator = transactionalOperator;
         this.contentLockScheduler = contentLockScheduler;
+        this.luceneIndex = luceneIndex;
+        this.qdrantIndex = qdrantIndex;
     }
 
     public Mono<RegistrationResult> register(String fileName, String contentType, byte[] content,
@@ -106,7 +113,23 @@ public class DocumentService {
                                         .then(repository.deleteIngestionRuns(documentId))
                                         .then(repository.deleteVersions(documentId))
                                         .then(repository.deleteDocument(documentId)))
+                        .then(deleteIndexes(documentId))
                         .then(deleteUnreferencedFiles(hashes)));
+    }
+
+    private Mono<Void> deleteIndexes(String documentId) {
+        return Mono.when(
+                        luceneIndex.deleteByDocument(documentId)
+                                .onErrorResume(error -> {
+                                    LOGGER.warn("Unable to delete Lucene entries for {}", documentId, error);
+                                    return Mono.empty();
+                                }),
+                        qdrantIndex.deleteByDocument(documentId)
+                                .onErrorResume(error -> {
+                                    LOGGER.warn("Unable to delete Qdrant entries for {}", documentId, error);
+                                    return Mono.empty();
+                                }))
+                .then();
     }
 
     private Mono<Void> deleteUnreferencedFiles(List<String> hashes) {
@@ -204,7 +227,7 @@ public class DocumentService {
                         null,
                         indexConfig.hash(),
                         registration.now(),
-                        null)))
+                        null), registration.sourceName()))
                 .then(repository.insertIngestionRun(
                         UUID.randomUUID().toString(),
                         registration.versionId(),
