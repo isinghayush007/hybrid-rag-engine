@@ -85,6 +85,9 @@ public class DocumentService {
     }
 
     private Mono<RegistrationResult> persist(PreparedRegistration registration) {
+        // The DB transaction commits before the raw file is durable. A failed store returns an
+        // error; retrying finds the existing version and re-stores the file. Ingestion workers
+        // must only start work for a successful registration, or verify the raw file exists.
         return transactionalOperator.transactional(writeVersion(registration))
                 .flatMap(result -> rawDocumentStore.store(
                                 registration.contentHash(), registration.content())
