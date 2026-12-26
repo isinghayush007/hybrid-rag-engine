@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class HealthControllerTest {
@@ -16,8 +17,8 @@ class HealthControllerTest {
 
     @Test
     void reportsLivenessAndReadiness() {
-        var live = restTemplate.getForEntity("/health/live", String.class);
-        var ready = restTemplate.getForEntity("/health/ready", String.class);
+        ResponseEntity<String> live = restTemplate.getForEntity("/health/live", String.class);
+        ResponseEntity<String> ready = restTemplate.getForEntity("/health/ready", String.class);
 
         assertThat(live.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(live.getBody()).contains("\"status\":\"UP\"");
