@@ -66,8 +66,8 @@ public class LuceneChunkIndex implements AutoCloseable {
             this.writer = new IndexWriter(directory, config);
             this.directory = directory;
         } catch (IOException | RuntimeException e) {
-            closeOnFailure(directory, e);
-            analyzer.close();
+            closeSuppressing(directory, e);
+            closeSuppressing(analyzer, e);
             if (e instanceof IOException ioException) {
                 throw new UncheckedIOException("Unable to open Lucene index at " + path, ioException);
             }
@@ -110,24 +110,21 @@ public class LuceneChunkIndex implements AutoCloseable {
         if (!closed.compareAndSet(false, true)) {
             return;
         }
-        IOException failure = null;
-        try {
-            writer.close();
-        } catch (IOException e) {
-            failure = e;
+        Throwable failure = null;
+        failure = closeCollecting(writer, failure);
+        failure = closeCollecting(directory, failure);
+        failure = closeCollecting(analyzer, failure);
+        if (failure instanceof IOException ioException) {
+            throw new UncheckedIOException("Failed to close Lucene index", ioException);
         }
-        try {
-            directory.close();
-        } catch (IOException e) {
-            if (failure == null) {
-                failure = e;
-            } else {
-                failure.addSuppressed(e);
-            }
+        if (failure instanceof RuntimeException runtimeException) {
+            throw runtimeException;
         }
-        analyzer.close();
+        if (failure instanceof Error error) {
+            throw error;
+        }
         if (failure != null) {
-            throw new UncheckedIOException("Failed to close Lucene index", failure);
+            throw new IllegalStateException("Failed to close Lucene index", failure);
         }
     }
 
@@ -191,13 +188,25 @@ public class LuceneChunkIndex implements AutoCloseable {
         return document;
     }
 
-    private static void closeOnFailure(Directory directory, Throwable failure) {
-        if (directory == null) {
+    private static Throwable closeCollecting(AutoCloseable resource, Throwable failure) {
+        try {
+            resource.close();
+        } catch (Throwable closeFailure) {
+            if (failure == null) {
+                return closeFailure;
+            }
+            failure.addSuppressed(closeFailure);
+        }
+        return failure;
+    }
+
+    private static void closeSuppressing(AutoCloseable resource, Throwable failure) {
+        if (resource == null) {
             return;
         }
         try {
-            directory.close();
-        } catch (IOException closeFailure) {
+            resource.close();
+        } catch (Throwable closeFailure) {
             failure.addSuppressed(closeFailure);
         }
     }

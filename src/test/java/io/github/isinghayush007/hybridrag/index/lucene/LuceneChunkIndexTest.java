@@ -3,9 +3,14 @@ package io.github.isinghayush007.hybridrag.index.lucene;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.isinghayush007.hybridrag.document.DocumentChunk;
+import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.List;
+import org.apache.lucene.document.Document;
+import org.apache.lucene.index.DirectoryReader;
+import org.apache.lucene.store.Directory;
+import org.apache.lucene.store.FSDirectory;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -60,6 +65,61 @@ class LuceneChunkIndexTest {
     void emptyIndexReturnsNoHits() {
         try (LuceneChunkIndex index = newIndex()) {
             assertThat(index.search("anything", 10).block()).isEmpty();
+        }
+    }
+
+    @Test
+    void commitsAndStoresAllChunkMetadata() throws IOException {
+        DocumentChunk chunk = chunk(
+                "chunk-1", "doc-1", "version-1", 0, "Lucene provides BM25 search ranking.");
+        try (LuceneChunkIndex index = newIndex()) {
+            index.indexChunks(List.of(chunk)).block();
+
+            try (Directory directory = FSDirectory.open(tempDir);
+                    DirectoryReader reader = DirectoryReader.open(directory)) {
+                assertThat(reader.numDocs()).isEqualTo(1);
+                Document stored = reader.storedFields().document(0);
+                assertThat(stored.get("chunk_id")).isEqualTo("chunk-1");
+                assertThat(stored.get("document_id")).isEqualTo("doc-1");
+                assertThat(stored.get("version_id")).isEqualTo("version-1");
+                assertThat(stored.get("text")).isEqualTo("Lucene provides BM25 search ranking.");
+                assertThat(stored.get("heading_path")).isEqualTo("Guide > Section");
+                assertThat(stored.get("source_uri")).isEqualTo("test://docs/doc-1");
+                assertThat(stored.get("page_number")).isEqualTo("2");
+                assertThat(stored.get("token_count")).isEqualTo("5");
+                assertThat(stored.get("content_sha256")).isEqualTo("a".repeat(64));
+                assertThat(stored.get("index_config_hash")).isEqualTo("config-hash");
+            }
+        }
+    }
+
+    @Test
+    void closeReleasesWriterAndIsIdempotent() {
+        LuceneChunkIndex index = newIndex();
+        try {
+            index.indexChunks(List.of(
+                    chunk("chunk-1", "doc-1", "version-1", 0, "Lucene provides BM25 search ranking.")))
+                    .block();
+        } finally {
+            index.close();
+        }
+        index.close();
+
+        try (LuceneChunkIndex reopened = newIndex()) {
+            assertThat(reopened.search("Lucene", 5).block())
+                    .extracting(ChunkHit::chunkId)
+                    .containsExactly("chunk-1");
+        }
+    }
+
+    @Test
+    void escapesLuceneQuerySyntax() {
+        try (LuceneChunkIndex index = newIndex()) {
+            index.indexChunks(List.of(
+                    chunk("chunk-1", "doc-1", "version-1", 0, "Lucene provides BM25 search ranking.")))
+                    .block();
+
+            assertThat(index.search("*:*", 10).block()).isEmpty();
         }
     }
 
