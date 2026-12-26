@@ -74,6 +74,8 @@ class DocumentRepositoryIntegrationTest extends PostgresIntegrationTestBase {
                 .expectNextMatches(found -> found.status().equals("READY") && found.chunkCount().equals(3))
                 .verifyComplete();
         assertThat(repository.findVersionSourceName("ver-1").block()).isEqualTo("guide.md");
+        assertThat(repository.findActiveVersionIds("config-hash").collectList().block())
+                .containsExactly("ver-1");
         StepVerifier.create(repository.findVersions("doc-1"))
                 .expectNextMatches(found -> found.versionId().equals("ver-1"))
                 .verifyComplete();
@@ -135,6 +137,33 @@ class DocumentRepositoryIntegrationTest extends PostgresIntegrationTestBase {
                     assertThat(found.status()).isEqualTo("READY");
                     assertThat(found.chunkCount()).isEqualTo(7);
                 })
+                .verifyComplete();
+    }
+
+    @Test
+    void returnsOnlyActiveVersionsWithMatchingIndexConfig() {
+        DocumentRecord document = new DocumentRecord(
+                "doc-1", "test://guide", "guide.md", CONTENT_SHA256,
+                null, null, null, null, CREATED_AT, CREATED_AT);
+        VersionRecord first = new VersionRecord(
+                "ver-1", "doc-1", CONTENT_SHA256, "READY", 1, null, null,
+                "config-hash", CREATED_AT, CREATED_AT);
+        VersionRecord second = new VersionRecord(
+                "ver-2", "doc-1", CONTENT_SHA256, "READY", 1, null, null,
+                "other-config", CREATED_AT, CREATED_AT);
+
+        Mono<Void> setup = repository.insertDocument(document)
+                .then(insertManifest("config-hash"))
+                .then(insertManifest("other-config"))
+                .then(repository.insertVersion(first, "guide.md"))
+                .then(repository.insertVersion(second, "guide.md"))
+                .then(repository.activateVersion("doc-1", "ver-2", CONTENT_SHA256, CREATED_AT));
+        StepVerifier.create(setup).verifyComplete();
+
+        StepVerifier.create(repository.findActiveVersionIds("config-hash"))
+                .verifyComplete();
+        StepVerifier.create(repository.findActiveVersionIds("other-config"))
+                .expectNext("ver-2")
                 .verifyComplete();
     }
 

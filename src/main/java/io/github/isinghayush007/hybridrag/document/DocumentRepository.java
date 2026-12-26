@@ -311,6 +311,20 @@ public class DocumentRepository {
                 .rowsUpdated();
     }
 
+    public Flux<String> findActiveVersionIds(String indexConfigHash) {
+        return databaseClient.sql("""
+                        SELECT d.active_version_id FROM documents d
+                        JOIN document_versions v ON v.version_id = d.active_version_id
+                        WHERE d.active_version_id IS NOT NULL
+                          AND v.status = 'READY'
+                          AND v.index_config_hash = :indexConfigHash
+                        ORDER BY d.document_id
+                        """)
+                .bind("indexConfigHash", indexConfigHash)
+                .map(row -> row.get("active_version_id", String.class))
+                .all();
+    }
+
     public Flux<String> findContentHashes(String documentId) {
         return databaseClient.sql("""
                         SELECT DISTINCT content_sha256 FROM document_versions
