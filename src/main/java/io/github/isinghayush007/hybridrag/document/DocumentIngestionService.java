@@ -1,5 +1,6 @@
 package io.github.isinghayush007.hybridrag.document;
 
+import io.github.isinghayush007.hybridrag.config.RagProperties;
 import io.github.isinghayush007.hybridrag.diagnostics.ErrorSanitizer;
 import io.github.isinghayush007.hybridrag.document.DocumentModels.DocumentRecord;
 import io.github.isinghayush007.hybridrag.document.DocumentModels.IndexManifest;
@@ -11,11 +12,13 @@ import io.github.isinghayush007.hybridrag.index.qdrant.QdrantChunkIndex;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.Semaphore;
 import java.util.function.Supplier;
 import java.util.stream.IntStream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.reactive.TransactionalOperator;
 import reactor.core.publisher.Mono;
@@ -38,6 +41,8 @@ public class DocumentIngestionService {
     private final TransactionalOperator transactionalOperator;
     private final Clock clock;
     private final Scheduler contentLockScheduler;
+    private final ThreadPoolTaskExecutor ingestionExecutor;
+    private final Semaphore ingestionPermits;
     private final Semaphore[] versionLocks = IntStream.range(0, LOCK_STRIPES)
             .mapToObj(index -> new Semaphore(1))
             .toArray(Semaphore[]::new);
@@ -52,7 +57,9 @@ public class DocumentIngestionService {
             QdrantChunkIndex qdrantIndex,
             TransactionalOperator transactionalOperator,
             Clock clock,
-            Scheduler contentLockScheduler) {
+            Scheduler contentLockScheduler,
+            ThreadPoolTaskExecutor ingestionExecutor,
+            RagProperties properties) {
         this.repository = repository;
         this.rawDocumentStore = rawDocumentStore;
         this.parserRegistry = parserRegistry;
@@ -63,6 +70,40 @@ public class DocumentIngestionService {
         this.transactionalOperator = transactionalOperator;
         this.clock = clock;
         this.contentLockScheduler = contentLockScheduler;
+        this.ingestionExecutor = ingestionExecutor;
+        this.ingestionPermits = new Semaphore(properties.ingestion().maxInFlight(), true);
+    }
+
+    public boolean ingestAsync(String versionId) {
+        try {
+            ingestionExecutor.execute(() -> runWithPermit(versionId));
+            return true;
+        } catch (RejectedExecutionException exception) {
+            LOGGER.warn("Ingestion queue full; version {} left for retry", versionId);
+            return false;
+        }
+    }
+
+    private void runWithPermit(String versionId) {
+        try {
+            ingestionPermits.acquire();
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            LOGGER.warn("Interrupted waiting to ingest version {}", versionId);
+            return;
+        }
+        try {
+            ingest(versionId).subscribe(
+                    null,
+                    error -> {
+                        ingestionPermits.release();
+                        LOGGER.warn("Async ingestion failed for version {}", versionId, error);
+                    },
+                    ingestionPermits::release);
+        } catch (RuntimeException exception) {
+            ingestionPermits.release();
+            LOGGER.warn("Async ingestion failed for version {}", versionId, exception);
+        }
     }
 
     public Mono<Void> ingest(String versionId) {

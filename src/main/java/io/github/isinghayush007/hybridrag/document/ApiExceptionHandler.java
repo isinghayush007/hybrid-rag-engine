@@ -44,6 +44,11 @@ public class ApiExceptionHandler {
         return problem(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Malformed request body");
     }
 
+    @ExceptionHandler(IngestionCapacityException.class)
+    ResponseEntity<ProblemDetail> capacity(IngestionCapacityException exception) {
+        return problem(HttpStatus.SERVICE_UNAVAILABLE, "INGESTION_CAPACITY_EXCEEDED", exception.getMessage());
+    }
+
     @ExceptionHandler({MaxUploadSizeExceededException.class, DataBufferLimitException.class})
     ResponseEntity<ProblemDetail> frameworkLimit(Exception exception) {
         return problem(HttpStatus.PAYLOAD_TOO_LARGE, "DOCUMENT_TOO_LARGE",
