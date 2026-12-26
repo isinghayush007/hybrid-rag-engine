@@ -5,7 +5,7 @@ A Java 21 and Spring Boot service for hybrid retrieval-augmented generation over
 ## Current foundation
 
 - Spring Boot 3.4 modular-monolith skeleton
-- Java 21 virtual threads
+- Reactive WebFlux runtime on Netty
 - Liveness and readiness endpoints
 - Maven tests and GitHub Actions CI
 
