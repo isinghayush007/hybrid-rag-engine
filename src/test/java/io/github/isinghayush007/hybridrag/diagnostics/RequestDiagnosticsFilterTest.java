@@ -1,63 +1,71 @@
 package io.github.isinghayush007.hybridrag.diagnostics;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
-import org.springframework.mock.web.MockHttpServletRequest;
-import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.http.HttpStatus;
+import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
+import org.springframework.mock.web.server.MockServerWebExchange;
+import org.springframework.web.server.WebFilterChain;
+import reactor.core.publisher.Mono;
+import reactor.test.StepVerifier;
 
 class RequestDiagnosticsFilterTest {
 
     private final RequestDiagnosticsFilter filter = new RequestDiagnosticsFilter();
 
     @Test
-    void setsRequestScopedContextAndClearsTheThread() throws Exception {
+    void setsRequestScopedContextOnExchange() {
         AtomicReference<DiagnosticContext> captured = new AtomicReference<>();
-        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/v1/ask");
-        MockHttpServletResponse response = new MockHttpServletResponse();
+        MockServerWebExchange exchange = MockServerWebExchange.from(
+                MockServerHttpRequest.get("/v1/ask"));
+        WebFilterChain chain = current -> {
+            captured.set(current.getAttribute(RequestDiagnosticsFilter.DIAGNOSTIC_CONTEXT_ATTRIBUTE));
+            current.getResponse().setStatusCode(HttpStatus.OK);
+            return Mono.empty();
+        };
 
-        filter.doFilter(request, response, (req, res) -> {
-            captured.set(DiagnosticContextHolder.current());
-            ((MockHttpServletResponse) res).setStatus(200);
-        });
+        StepVerifier.create(filter.filter(exchange, chain)).verifyComplete();
 
         assertThat(captured.get()).isNotNull();
-        assertThat(request.getAttribute(RequestDiagnosticsFilter.DIAGNOSTIC_CONTEXT_ATTRIBUTE))
-                .isSameAs(captured.get());
         assertThat(captured.get().snapshot()).containsEntry("status", DiagnosticContext.SUCCESS);
-        assertThat(DiagnosticContextHolder.current()).isNull();
     }
 
     @Test
-    void doesNotOverwriteAnExplicitPartialSuccess() throws Exception {
+    void doesNotOverwriteAnExplicitPartialSuccess() {
         AtomicReference<DiagnosticContext> captured = new AtomicReference<>();
-        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/v1/documents");
-        MockHttpServletResponse response = new MockHttpServletResponse();
-
-        filter.doFilter(request, response, (req, res) -> {
-            captured.set(DiagnosticContextHolder.current());
+        MockServerWebExchange exchange = MockServerWebExchange.from(
+                MockServerHttpRequest.post("/v1/documents"));
+        WebFilterChain chain = current -> {
+            captured.set(current.getAttribute(RequestDiagnosticsFilter.DIAGNOSTIC_CONTEXT_ATTRIBUTE));
             captured.get().status(DiagnosticContext.PARTIAL_SUCCESS);
-        });
+            current.getResponse().setStatusCode(HttpStatus.OK);
+            return Mono.empty();
+        };
 
-        assertThat(captured.get().snapshot()).containsEntry("status", DiagnosticContext.PARTIAL_SUCCESS);
+        StepVerifier.create(filter.filter(exchange, chain)).verifyComplete();
+
+        assertThat(captured.get().snapshot())
+                .containsEntry("status", DiagnosticContext.PARTIAL_SUCCESS);
     }
 
     @Test
-    void recordsFailureAndClearsTheThreadWhenTheChainThrows() {
+    void recordsFailureWhenTheChainErrors() {
         AtomicReference<DiagnosticContext> captured = new AtomicReference<>();
-        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/v1/ask");
-        MockHttpServletResponse response = new MockHttpServletResponse();
+        MockServerWebExchange exchange = MockServerWebExchange.from(
+                MockServerHttpRequest.get("/v1/ask"));
+        WebFilterChain chain = current -> {
+            captured.set(current.getAttribute(RequestDiagnosticsFilter.DIAGNOSTIC_CONTEXT_ATTRIBUTE));
+            return Mono.error(new IllegalStateException("boom"));
+        };
 
-        assertThatThrownBy(() -> filter.doFilter(request, response, (req, res) -> {
-            captured.set(DiagnosticContextHolder.current());
-            throw new IllegalStateException("boom");
-        })).isInstanceOf(IllegalStateException.class);
+        StepVerifier.create(filter.filter(exchange, chain))
+                .expectError(IllegalStateException.class)
+                .verify();
 
         assertThat(captured.get().snapshot())
                 .containsEntry("status", DiagnosticContext.FAILURE)
                 .containsEntry("error", "IllegalStateException: boom");
-        assertThat(DiagnosticContextHolder.current()).isNull();
     }
 }

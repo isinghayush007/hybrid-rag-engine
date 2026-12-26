@@ -1,17 +1,17 @@
 package io.github.isinghayush007.hybridrag.diagnostics;
 
-import jakarta.servlet.FilterChain;
-import jakarta.servlet.ServletException;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
-import java.io.IOException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.stereotype.Component;
-import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.server.ServerWebExchange;
+import org.springframework.web.server.WebFilter;
+import org.springframework.web.server.WebFilterChain;
+import reactor.core.publisher.Mono;
+import reactor.core.publisher.SignalType;
 
 @Component
-public class RequestDiagnosticsFilter extends OncePerRequestFilter {
+public class RequestDiagnosticsFilter implements WebFilter {
 
     public static final String DIAGNOSTIC_CONTEXT_ATTRIBUTE =
             RequestDiagnosticsFilter.class.getName() + ".diagnosticContext";
@@ -19,34 +19,40 @@ public class RequestDiagnosticsFilter extends OncePerRequestFilter {
     private static final Logger LOGGER = LoggerFactory.getLogger(RequestDiagnosticsFilter.class);
 
     @Override
-    protected void doFilterInternal(
-            HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
-            throws ServletException, IOException {
+    public Mono<Void> filter(ServerWebExchange exchange, WebFilterChain chain) {
         DiagnosticContext diagnostics = new DiagnosticContext();
-        DiagnosticContextHolder.set(diagnostics);
-        request.setAttribute(DIAGNOSTIC_CONTEXT_ATTRIBUTE, diagnostics);
+        exchange.getAttributes().put(DIAGNOSTIC_CONTEXT_ATTRIBUTE, diagnostics);
+        return Mono.defer(() -> chain.filter(exchange))
+                .doOnError(exception -> {
+                    diagnostics.status(DiagnosticContext.FAILURE);
+                    diagnostics.error(ErrorSanitizer.rootCauseMessage(exception));
+                })
+                .doFinally(signal -> logDiagnostics(exchange, diagnostics, signal));
+    }
+
+    private void logDiagnostics(
+            ServerWebExchange exchange, DiagnosticContext diagnostics, SignalType signal) {
         try {
-            filterChain.doFilter(request, response);
-            if (response.getStatus() >= 400) {
+            int statusCode = statusCode(exchange, signal);
+            if (statusCode >= 400) {
                 diagnostics.statusIfAbsent(DiagnosticContext.FAILURE);
-                diagnostics.error("HTTP " + response.getStatus());
+                diagnostics.error("HTTP " + statusCode);
             } else {
                 diagnostics.statusIfAbsent(DiagnosticContext.SUCCESS);
             }
-        } catch (IOException | ServletException | RuntimeException exception) {
-            diagnostics.status(DiagnosticContext.FAILURE);
-            diagnostics.error(ErrorSanitizer.rootCauseMessage(exception));
-            throw exception;
-        } finally {
-            try {
-                diagnostics.add("http-method", request.getMethod());
-                diagnostics.add("http-status", response.getStatus());
-                LOGGER.info("request-diagnostics {}", diagnostics.snapshot());
-            } catch (RuntimeException loggingFailure) {
-                LOGGER.warn("Unable to write request diagnostics", loggingFailure);
-            } finally {
-                DiagnosticContextHolder.clear();
-            }
+            diagnostics.add("http-method", exchange.getRequest().getMethod());
+            diagnostics.add("http-status", statusCode);
+            LOGGER.info("request-diagnostics {}", diagnostics.snapshot());
+        } catch (RuntimeException loggingFailure) {
+            LOGGER.warn("Unable to write request diagnostics", loggingFailure);
         }
+    }
+
+    private static int statusCode(ServerWebExchange exchange, SignalType signal) {
+        HttpStatusCode statusCode = exchange.getResponse().getStatusCode();
+        if (statusCode != null) {
+            return statusCode.value();
+        }
+        return signal == SignalType.ON_COMPLETE ? 200 : 500;
     }
 }

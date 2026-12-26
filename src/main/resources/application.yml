@@ -1,9 +1,6 @@
 spring:
   application:
     name: hybrid-rag-engine
-  threads:
-    virtual:
-      enabled: true
   r2dbc:
     url: ${R2DBC_URL:r2dbc:postgresql://localhost:5432/hybrid_rag}
     username: ${DATABASE_USERNAME:hybrid_rag}
