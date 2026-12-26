@@ -134,7 +134,8 @@ class OpenAiEmbeddingClientTest {
                         new RagProperties.Chunking(400, 60),
                         new RagProperties.Embedding("text-embedding-3-small", 1536),
                         new RagProperties.Qdrant("http://localhost:6333", "document_chunks_v1"),
-                        new RagProperties.Upload(26214400)),
+                        new RagProperties.Upload(26214400),
+                        new RagProperties.Ingestion(4, 100)),
                 new OpenAiProperties(apiKey, baseUrl() + "/v1"));
     }
 

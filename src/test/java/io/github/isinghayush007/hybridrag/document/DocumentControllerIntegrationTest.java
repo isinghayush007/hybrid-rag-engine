@@ -64,6 +64,7 @@ class DocumentControllerIntegrationTest extends PostgresIntegrationTestBase {
     void prepare() {
         when(luceneIndex.deleteByDocument(anyString())).thenReturn(Mono.empty());
         when(qdrantIndex.deleteByDocument(anyString())).thenReturn(Mono.empty());
+        when(ingestionService.ingestAsync(anyString())).thenReturn(true);
         execute("UPDATE documents SET active_version_id = NULL")
                 .then(execute("DELETE FROM ingestion_runs"))
                 .then(execute("DELETE FROM document_versions"))
@@ -137,6 +138,18 @@ class DocumentControllerIntegrationTest extends PostgresIntegrationTestBase {
                 .expectStatus().isNotFound();
         webTestClient.delete().uri("/v1/documents/{id}", first.documentId()).exchange()
                 .expectStatus().isNoContent();
+    }
+
+    @Test
+    void returnsServiceUnavailableWhenIngestionIsSaturated() {
+        when(ingestionService.ingestAsync(anyString())).thenReturn(false);
+        byte[] content = "# Guide\nCapacity.".getBytes(StandardCharsets.UTF_8);
+
+        upload(content, "guide.md", "test://capacity")
+                .expectStatus().isEqualTo(HttpStatus.SERVICE_UNAVAILABLE)
+                .expectBody(ProblemDetail.class)
+                .value(problem -> assertThat(problem.getTitle())
+                        .isEqualTo("INGESTION_CAPACITY_EXCEEDED"));
     }
 
     @Test

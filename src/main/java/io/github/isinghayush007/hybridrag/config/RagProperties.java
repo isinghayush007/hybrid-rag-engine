@@ -9,7 +9,8 @@ public record RagProperties(
         @DefaultValue Chunking chunking,
         @DefaultValue Embedding embedding,
         @DefaultValue Qdrant qdrant,
-        @DefaultValue Upload upload) {
+        @DefaultValue Upload upload,
+        @DefaultValue Ingestion ingestion) {
 
     public RagProperties {
         if (storage.path() == null || storage.path().isBlank()) {
@@ -24,6 +25,9 @@ public record RagProperties(
         }
         if (upload.maxBytes() < 1) {
             throw new IllegalArgumentException("Maximum upload size must be positive");
+        }
+        if (ingestion.maxInFlight() < 1 || ingestion.queueCapacity() < 0) {
+            throw new IllegalArgumentException("Invalid ingestion capacity configuration");
         }
     }
 
@@ -46,5 +50,10 @@ public record RagProperties(
     }
 
     public record Upload(@DefaultValue("26214400") long maxBytes) {
+    }
+
+    public record Ingestion(
+            @DefaultValue("4") int maxInFlight,
+            @DefaultValue("100") int queueCapacity) {
     }
 }

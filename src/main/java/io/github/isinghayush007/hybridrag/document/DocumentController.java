@@ -43,7 +43,9 @@ public class DocumentController {
                 .flatMap(content -> documentService.register(
                         file.filename(), contentType(file), content, sourceUri))
                 .map(result -> {
-                    ingestionService.ingestAsync(result.response().versionId());
+                    if (!ingestionService.ingestAsync(result.response().versionId())) {
+                        throw new IngestionCapacityException();
+                    }
                     return ResponseEntity
                             .status(result.created() ? HttpStatus.ACCEPTED : HttpStatus.OK)
                             .body(result.response());

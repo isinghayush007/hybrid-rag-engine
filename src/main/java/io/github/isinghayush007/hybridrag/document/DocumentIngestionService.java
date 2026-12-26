@@ -1,5 +1,6 @@
 package io.github.isinghayush007.hybridrag.document;
 
+import io.github.isinghayush007.hybridrag.config.RagProperties;
 import io.github.isinghayush007.hybridrag.diagnostics.ErrorSanitizer;
 import io.github.isinghayush007.hybridrag.document.DocumentModels.DocumentRecord;
 import io.github.isinghayush007.hybridrag.document.DocumentModels.IndexManifest;
@@ -41,6 +42,7 @@ public class DocumentIngestionService {
     private final Clock clock;
     private final Scheduler contentLockScheduler;
     private final ThreadPoolTaskExecutor ingestionExecutor;
+    private final Semaphore ingestionPermits;
     private final Semaphore[] versionLocks = IntStream.range(0, LOCK_STRIPES)
             .mapToObj(index -> new Semaphore(1))
             .toArray(Semaphore[]::new);
@@ -56,7 +58,8 @@ public class DocumentIngestionService {
             TransactionalOperator transactionalOperator,
             Clock clock,
             Scheduler contentLockScheduler,
-            ThreadPoolTaskExecutor ingestionExecutor) {
+            ThreadPoolTaskExecutor ingestionExecutor,
+            RagProperties properties) {
         this.repository = repository;
         this.rawDocumentStore = rawDocumentStore;
         this.parserRegistry = parserRegistry;
@@ -68,15 +71,38 @@ public class DocumentIngestionService {
         this.clock = clock;
         this.contentLockScheduler = contentLockScheduler;
         this.ingestionExecutor = ingestionExecutor;
+        this.ingestionPermits = new Semaphore(properties.ingestion().maxInFlight(), true);
     }
 
-    public void ingestAsync(String versionId) {
+    public boolean ingestAsync(String versionId) {
         try {
-            ingestionExecutor.execute(() -> ingest(versionId).subscribe(
-                    null,
-                    error -> LOGGER.warn("Async ingestion failed for version {}", versionId, error)));
+            ingestionExecutor.execute(() -> runWithPermit(versionId));
+            return true;
         } catch (RejectedExecutionException exception) {
             LOGGER.warn("Ingestion queue full; version {} left for retry", versionId);
+            return false;
+        }
+    }
+
+    private void runWithPermit(String versionId) {
+        try {
+            ingestionPermits.acquire();
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            LOGGER.warn("Interrupted waiting to ingest version {}", versionId);
+            return;
+        }
+        try {
+            ingest(versionId).subscribe(
+                    null,
+                    error -> {
+                        ingestionPermits.release();
+                        LOGGER.warn("Async ingestion failed for version {}", versionId, error);
+                    },
+                    ingestionPermits::release);
+        } catch (RuntimeException exception) {
+            ingestionPermits.release();
+            LOGGER.warn("Async ingestion failed for version {}", versionId, exception);
         }
     }
 

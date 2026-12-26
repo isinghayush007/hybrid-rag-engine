@@ -202,7 +202,8 @@ class QdrantChunkIndexTest {
                 new RagProperties.Chunking(400, 60),
                 new RagProperties.Embedding("text-embedding-3-small", 3),
                 new RagProperties.Qdrant(url, COLLECTION),
-                new RagProperties.Upload(1024));
+                new RagProperties.Upload(1024),
+                new RagProperties.Ingestion(4, 100));
     }
 
     private static DocumentChunk chunk() {

@@ -1,5 +1,6 @@
 package io.github.isinghayush007.hybridrag;
 
+import io.github.isinghayush007.hybridrag.config.RagProperties;
 import java.time.Clock;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -35,11 +36,11 @@ public class HybridRagApplication {
     }
 
     @Bean(destroyMethod = "shutdown")
-    ThreadPoolTaskExecutor ingestionExecutor() {
+    ThreadPoolTaskExecutor ingestionExecutor(RagProperties properties) {
         ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
-        executor.setCorePoolSize(2);
-        executor.setMaxPoolSize(4);
-        executor.setQueueCapacity(100);
+        executor.setCorePoolSize(properties.ingestion().maxInFlight());
+        executor.setMaxPoolSize(properties.ingestion().maxInFlight());
+        executor.setQueueCapacity(properties.ingestion().queueCapacity());
         executor.setThreadNamePrefix("ingestion-");
         return executor;
     }
