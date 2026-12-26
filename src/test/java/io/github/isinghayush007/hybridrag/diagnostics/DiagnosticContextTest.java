@@ -1,7 +1,6 @@
 package io.github.isinghayush007.hybridrag.diagnostics;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
@@ -73,19 +72,6 @@ class DiagnosticContextTest {
         tracker.fail("unreadable body");
 
         assertThat(tracker.getError()).isEqualTo("HTTP 500");
-    }
-
-    @Test
-    void recordCapturesRootCauseAndRethrows() {
-        DiagnosticContext diagnostics = new DiagnosticContext();
-
-        assertThatThrownBy(() -> diagnostics.record("redis", () -> {
-            throw new IllegalStateException("outer", new IllegalArgumentException("redis down"));
-        })).isInstanceOf(IllegalStateException.class);
-
-        DownstreamCallTracker call = diagnostics.getStartedDownstreamCalls().getFirst();
-        assertThat(call.isDone()).isTrue();
-        assertThat(call.getError()).isEqualTo("IllegalArgumentException: redis down");
     }
 
     @Test

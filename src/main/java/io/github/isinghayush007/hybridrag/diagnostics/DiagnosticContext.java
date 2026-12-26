@@ -8,7 +8,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Queue;
 import java.util.UUID;
-import java.util.concurrent.Callable;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicReference;
@@ -87,19 +86,6 @@ public class DiagnosticContext {
         return downstreamCalls.stream()
                 .filter(DownstreamCallTracker::isStarted)
                 .collect(Collectors.toList());
-    }
-
-    public <T> T record(String name, Callable<T> call) throws Exception {
-        DownstreamCallTracker tracker = downstreamCall(name);
-        tracker.start();
-        try {
-            return call.call();
-        } catch (Exception exception) {
-            tracker.fail(ErrorSanitizer.rootCauseMessage(exception));
-            throw exception;
-        } finally {
-            tracker.end();
-        }
     }
 
     public Map<String, String> snapshot() {
