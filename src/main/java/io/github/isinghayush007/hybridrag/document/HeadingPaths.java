@@ -14,9 +14,6 @@ final class HeadingPaths {
         if (trimmed.isEmpty()) {
             return current;
         }
-        if (current.isEmpty()) {
-            return List.of(trimmed);
-        }
         ArrayList<String> updated = new ArrayList<>(current);
         IntStream.range(updated.size(), level).forEach(index -> updated.add(""));
         updated.set(level - 1, trimmed);

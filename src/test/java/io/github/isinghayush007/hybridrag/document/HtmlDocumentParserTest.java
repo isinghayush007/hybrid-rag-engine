@@ -74,10 +74,41 @@ class HtmlDocumentParserTest {
                 html.getBytes(StandardCharsets.UTF_8), "https://example.test/edge-cases");
 
         assertThat(document.sections())
-                .anySatisfy(section ->
-                        assertThat(section.headingPath()).containsExactly("Hello World"))
+                .anySatisfy(section -> {
+                    assertThat(section.headingPath()).containsExactly("", "Hello World");
+                    assertThat(HeadingPaths.displayPath(section.headingPath()))
+                            .containsExactly("Hello World");
+                })
                 .anySatisfy(section -> assertThat(section.text()).isEqualTo("Before"))
                 .anySatisfy(section -> assertThat(section.text()).contains("line1").contains("line2"));
+    }
+
+    @Test
+    void keepsSameLevelHeadingsAsSiblingsWhenDocumentStartsAtH2() throws Exception {
+        String html = """
+                <html>
+                <body>
+                  <h2>First</h2>
+                  <p>alpha</p>
+                  <h2>Second</h2>
+                  <p>beta</p>
+                </body>
+                </html>
+                """;
+
+        ParsedDocument document = parser.parse(
+                html.getBytes(StandardCharsets.UTF_8), "https://example.test/siblings");
+
+        assertThat(document.sections())
+                .extracting(ParsedDocument.Section::headingPath)
+                .containsExactly(
+                        java.util.List.of("", "First"),
+                        java.util.List.of("", "Second"));
+        assertThat(document.sections())
+                .extracting(section -> HeadingPaths.displayPath(section.headingPath()))
+                .containsExactly(
+                        java.util.List.of("First"),
+                        java.util.List.of("Second"));
     }
 
     @Test

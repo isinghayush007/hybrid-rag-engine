@@ -60,6 +60,30 @@ class MarkdownDocumentParserTest {
     }
 
     @Test
+    void keepsSameLevelHeadingsAsSiblingsWhenDocumentStartsAtH2() {
+        String markdown = """
+                ## First
+                alpha
+
+                ## Second
+                beta
+                """;
+
+        ParsedDocument document = parser.parse(markdown.getBytes(StandardCharsets.UTF_8), "guide.md");
+
+        assertThat(document.sections())
+                .extracting(ParsedDocument.Section::headingPath)
+                .containsExactly(
+                        java.util.List.of("", "First"),
+                        java.util.List.of("", "Second"));
+        assertThat(document.sections())
+                .extracting(section -> HeadingPaths.displayPath(section.headingPath()))
+                .containsExactly(
+                        java.util.List.of("First"),
+                        java.util.List.of("Second"));
+    }
+
+    @Test
     void acceptsMediaTypeParameters() {
         assertThat(parser.supports("README", "text/markdown; charset=UTF-8")).isTrue();
     }
