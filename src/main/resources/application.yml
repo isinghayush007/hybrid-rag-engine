@@ -28,6 +28,12 @@ rag:
   openai:
     api-key: ${OPENAI_API_KEY:}
     base-url: https://api.openai.com/v1
+  cohere:
+    api-key: ${COHERE_API_KEY:}
+    base-url: ${COHERE_BASE_URL:https://api.cohere.com/v2}
+    model: ${COHERE_MODEL:rerank-v3.5}
+    top-n: ${COHERE_TOP_N:5}
+    timeout-millis: ${COHERE_TIMEOUT_MILLIS:4000}
   qdrant:
     url: ${QDRANT_URL:http://localhost:6333}
     collection: document_chunks_v1
