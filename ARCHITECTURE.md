@@ -11,8 +11,26 @@ is tied back to evidence.
 The code is Java 21 and Spring Boot. The concepts are not Java-specific.
 
 > **The central idea:** retrieval finds candidate evidence; reranking improves
-> its order; the language model turns the best evidence into an answer; citation
-> checks decide whether that answer is safe to return.
+> its order; the language model drafts an answer; evidence gates and citation
+> checks decide whether to return that answer or abstain.
+
+---
+
+## Contents
+
+1. [The problem RAG solves](#1-the-problem-rag-solves)
+2. [Architecture at a glance](#2-architecture-at-a-glance)
+3. [The indexing path](#3-the-indexing-path-from-document-to-evidence)
+4. [Retrieval: finding the right evidence](#4-retrieval-finding-the-right-evidence)
+5. [Reranking: from related to useful](#5-reranking-from-related-to-useful)
+6. [Grounded generation and citation checks](#6-grounded-generation-and-citation-checks)
+7. [One question, end to end](#7-one-question-end-to-end)
+8. [Failure behavior](#8-failure-behavior-is-part-of-the-architecture)
+9. [Evaluation](#9-evaluation-how-we-know-the-design-works)
+10. [Knobs and fixed limits](#10-the-knobs-and-fixed-limits-that-matter)
+11. [Concept-to-code map](#11-a-map-from-concepts-to-code)
+12. [What to remember](#12-what-to-remember)
+13. [Further reading](#further-reading)
 
 ---
 
@@ -34,10 +52,13 @@ flowchart LR
     I --> R
     R --> A["Add passages to the prompt"]
     A --> G["Generate an answer"]
-    G --> V{"Evidence and citations valid?"}
+    G --> V{"Evidence gate and citation contract passed?"}
     V -->|"Yes"| Answer["Answer with citations"]
     V -->|"No"| Abstain["Abstain or report insufficient evidence"]
 ```
+
+Passing those checks does not prove that every claim is true. It means the
+service's configured evidence and citation rules were satisfied.
 
 RAG does **not** retrain the model. It changes the information available to the
 model at request time. That makes knowledge easier to update, answers easier
@@ -151,8 +172,8 @@ It also prevents a half-indexed version from becoming the active answer source.
 
 ### 3.1 Parsing preserves more than plain text
 
-The parsers support Markdown, HTML, and PDFs with extractable text. While
-parsing, the service records a **heading path** such as:
+The parsers support Markdown, HTML, and PDFs with extractable text. Markdown
+and HTML parsing records a **heading path** such as:
 
 ```text
 Orbit Handbook > Password reset
@@ -161,6 +182,11 @@ Orbit Handbook > Password reset
 That path is context. A paragraph saying "Links expire after 20 minutes" is
 much more useful when we know it belongs to "Password reset" rather than
 "Session timeout".
+
+The current PDF parser is simpler: it emits text blocks per page with the page
+number and an empty heading path. PDF chunks therefore use page-based groups,
+not heading-based groups. The same chunking pipeline can handle both because
+the grouping key contains the heading path and page number.
 
 ### 3.2 Why chunk at all?
 
@@ -195,8 +221,9 @@ keeps a fixed-size chunker only as an evaluation baseline.
 
 The strategy is named `heading-aware-packed-token-window-v2`.
 
-1. Parse the document into sections with heading paths and page numbers.
+1. Parse the document into sections with heading paths and/or page numbers.
 2. Group adjacent sections when they share the same heading path and page.
+   For PDFs, the empty heading path makes the page the effective boundary.
 3. Join the group's text with blank lines.
 4. If the group fits, keep it as one chunk.
 5. If it does not fit, split it into windows of at most **400 tokens**.
@@ -235,8 +262,9 @@ There are two different ideas that are easy to conflate:
 
 In this implementation, the embedding input is the **chunk text**. The heading
 path is stored as metadata; it is not prepended to the text sent to the
-embedding model. Lucene indexes the chunk text and stores the heading path.
-Qdrant stores the vector plus a payload containing the text and heading path.
+embedding model. Lucene queries the chunk text and returns the heading path as
+stored metadata; the query parser does not search the heading field. Qdrant
+stores the vector plus a payload containing the text and heading path.
 
 An alternative design is to embed `heading path + chunk text`, or to add a
 short document summary to every chunk. That can help when chunks are ambiguous,
@@ -393,8 +421,10 @@ RRF(chunk) = sum over each ranking in which the chunk appears of
 ```
 
 Ranks start at 1. This implementation uses `k = 60`. A chunk found by both
-retrievers receives two contributions. A chunk found by only one still remains
-in the fused list.
+retrievers receives two contributions; a chunk found by only one receives one.
+RRF scores the union and then keeps the requested limit. Two 20-item rankings
+can produce a 40-item union, so a single-retriever chunk is **not** guaranteed
+to survive the production top-20 cutoff.
 
 For example:
 
@@ -501,10 +531,12 @@ flowchart TD
     A["Up to 20 fused candidates"] --> B{"Any candidates?"}
     B -->|"No"| Z["Abstain: INSUFFICIENT_EVIDENCE"]
     B -->|"Yes"| C["Send question + candidate texts to Cohere"]
-    C --> D{"Rerank succeeded?"}
-    D -->|"Yes"| E["Order by relevance score"]
+    C --> D{"Rerank call succeeded?"}
     D -->|"No"| F["Keep RRF order<br/>degraded = rerank"]
-    E --> G{"Top score below evidence threshold?"}
+    D -->|"Yes"| E{"Any rerank results?"}
+    E -->|"No"| Z
+    E -->|"Yes"| S["Order by relevance score"]
+    S --> G{"Top score below evidence threshold?"}
     G -->|"Yes"| Z
     G -->|"No"| H["Take top 5 for generation"]
     F --> H
@@ -516,10 +548,14 @@ passages (`top_n = 5`). The reranker returns relevance scores and original
 candidate indexes; the service uses those indexes to recover the full chunk
 metadata.
 
-If reranking fails, the service falls back to RRF order and adds `rerank` to
-the degraded list. This is a deliberate availability trade-off: an answer from
-somewhat weaker ordering can be better than no answer, provided the degradation
-is visible.
+If the rerank call fails, the service falls back to RRF order and adds `rerank`
+to the degraded list. This is a deliberate availability trade-off: an answer
+from somewhat weaker ordering can be better than no answer, provided the
+degradation is visible.
+
+A successful HTTP response with an empty `results` list is a different case.
+The service abstains with `INSUFFICIENT_EVIDENCE`; it does not fall back to
+RRF order and does not add a rerank degradation flag.
 
 The default evidence threshold is `0.0`. The threshold is applied to the top
 reranker score when one exists. In RRF fallback mode there is no reranker
@@ -570,9 +606,11 @@ flowchart TD
     E -->|"Yes"| F{"Citation coverage meets threshold?"}
     F -->|"Yes"| G["ANSWERED with citation metadata"]
     F -->|"No"| R
-    R --> H{"Repaired answer valid?"}
-    H -->|"Yes"| G
-    H -->|"No"| I["ABSTAINED: INVALID_CITATIONS"]
+    R --> H{"Repaired model abstained?"}
+    H -->|"Yes"| Z
+    H -->|"No"| I{"Repaired citations valid?"}
+    I -->|"Yes"| G
+    I -->|"No"| J["ABSTAINED: INVALID_CITATIONS"]
 ```
 
 The validator checks two things:
@@ -583,8 +621,10 @@ The validator checks two things:
    a citation must meet the configured threshold. The default is `1.0`.
 
 If validation fails, the service makes one repair attempt with the validation
-error and the original prompt. If the repaired answer still fails, the service
-abstains with `INVALID_CITATIONS` rather than returning an ungrounded answer.
+error and the original prompt. If the repaired model abstains, the service
+returns `INSUFFICIENT_EVIDENCE`. If a non-abstaining repaired answer still
+fails validation, the service abstains with `INVALID_CITATIONS` rather than
+returning an ungrounded answer.
 
 The model can also abstain on its own. Empty retrieval and a low top rerank
 score are additional abstention paths.
@@ -595,7 +635,8 @@ An `ANSWERED` response contains:
 
 - The answer text.
 - Citation metadata: chunk ID, document/version, source URI, heading path,
-  page, rank, retrieval score, and rerank score.
+  page, final context rank, retrieval score, and rerank score. In production,
+  `retrievalScore` is the fused RRF score, not the raw BM25 or cosine score.
 - Any degraded stages.
 - The embedding, rerank, and answer model IDs.
 - A trace ID.
@@ -665,11 +706,12 @@ them visible in the response instead of hiding them in logs.
 | Dense branch unavailable | Use BM25 and report `degraded=["dense"]` |
 | Sparse branch unavailable | Use dense retrieval and report `degraded=["sparse"]` |
 | Both branches unavailable | Return `RETRIEVAL_UNAVAILABLE` |
-| Reranker unavailable | Use RRF order and report `degraded=["rerank"]` |
+| Reranker call fails | Use RRF order and report `degraded=["rerank"]` |
+| Reranker returns an empty result list | Abstain with `INSUFFICIENT_EVIDENCE`; no RRF fallback or rerank flag |
 | No candidates | Abstain without calling the answer model |
 | Top rerank score below threshold | Abstain without calling the answer model |
-| Model reports insufficient evidence | Return `ABSTAINED` |
-| Citations remain invalid after one repair | Return `ABSTAINED` with `INVALID_CITATIONS` |
+| Model reports insufficient evidence, including during repair | Return `ABSTAINED` with `INSUFFICIENT_EVIDENCE` |
+| Non-abstaining answer still has invalid citations after one repair | Return `ABSTAINED` with `INVALID_CITATIONS` |
 
 Request diagnostics track latency, downstream calls, failures, and errors. A
 trace ID connects the response to that diagnostic record. These details make
@@ -711,17 +753,21 @@ metric definitions, and baseline results.
 
 ---
 
-## 10. The knobs that matter
+## 10. The knobs and fixed limits that matter
 
-| Decision | Default here | What it controls | Main trade-off |
-|---|---:|---|---|
-| Maximum chunk size | 400 tokens | Retrieval granularity and prompt cost | Larger chunks preserve context but dilute precision |
-| Chunk overlap | 60 tokens | Continuity across split windows | More overlap improves continuity but duplicates content |
-| Candidates per retriever | 20 | First-stage recall | More candidates cost more to fuse and rerank |
-| RRF `k` | 60 | How quickly rank contributions decay | Smaller values emphasize top ranks more strongly |
-| Reranked context | 5 passages | Evidence supplied to generation | More passages add recall but consume prompt budget |
-| Evidence threshold | 0.0 | When a low top rerank score causes abstention | Higher values reduce unsupported answers but can reject valid ones |
-| Citation coverage | 1.0 | Fraction of claim sentences requiring citations | Lower values are permissive; higher values demand more grounding |
+Not every value is externally configurable. Candidate depth and RRF `k` are
+currently compile-time constants; the other values below are application
+properties.
+
+| Decision | Value | How it is set | What it controls | Main trade-off |
+|---|---:|---|---|---|
+| Maximum chunk size | 400 tokens | `rag.chunking.max-tokens` | Retrieval granularity and prompt cost | Larger chunks preserve context but dilute precision |
+| Chunk overlap | 60 tokens | `rag.chunking.overlap-tokens` | Continuity across split windows | More overlap improves continuity but duplicates content |
+| Candidates per retriever | 20 | Compile-time constant | First-stage recall | More candidates cost more to fuse and rerank |
+| RRF `k` | 60 | Compile-time constant | How quickly rank contributions decay | Smaller values emphasize top ranks more strongly |
+| Reranked context | 5 passages | `rag.cohere.top-n` | Evidence supplied to generation | More passages add recall but consume prompt budget |
+| Evidence threshold | 0.0 | `rag.answer.evidence-threshold` | When a low top rerank score causes abstention | Higher values reduce unsupported answers but can reject valid ones |
+| Citation coverage | 1.0 | `rag.answer.citation-coverage-threshold` | Fraction of claim sentences requiring citations | Lower values are permissive; higher values demand more grounding |
 
 These values are starting points, not universal best practices. The right
 settings depend on document structure, question type, model behavior, latency
