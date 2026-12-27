@@ -1,0 +1,27 @@
+{
+  "datasetVersion" : "v1",
+  "corpusManifestSha256" : "0536e285ed5e2b975cc9e19332f0f67a2c26f2b6ed87021fa523ed2835176045",
+  "questionCount" : 100,
+  "heading" : {
+    "file" : "golden-heading.jsonl",
+    "sha256" : "6035ebcfb36105eb6fb1ea087f32a8a47d3e2989570d6fd7116c24e758044c9f",
+    "parserVersion" : "1",
+    "chunkingStrategy" : "heading-aware-packed-token-window-v2",
+    "maxTokens" : 400,
+    "overlapTokens" : 60,
+    "indexConfigHash" : "79a2c8c52a7ad4356037034a9ddfb586a4ed8f654e7c62860499b99fdd446a1b",
+    "configSha256" : "67c0c4000c7d71bf4e161ae4a23517ddb8f60adc622700875ee4a3107a11d2a0",
+    "chunkCount" : 5485
+  },
+  "fixed" : {
+    "file" : "golden-fixed.jsonl",
+    "sha256" : "06072de88ff7312762c8777f1ebcfb1f97787c46b25b748ec8bfff8e5adf0fde",
+    "parserVersion" : "1",
+    "chunkingStrategy" : "fixed-size-token-window-v1",
+    "maxTokens" : 400,
+    "overlapTokens" : 60,
+    "indexConfigHash" : "8b154872c9d039feb63821fd79f43135ecdf8f8ce24aabb893765b90b39ec31f",
+    "configSha256" : "0f8cc154fb3806afe10c3708384047b5d821bbdd021776977dc772205d8391d5",
+    "chunkCount" : 3884
+  }
+}
