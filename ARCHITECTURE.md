@@ -28,7 +28,7 @@ examples below are written around the general design problem.
 ## Contents
 
 1. [RAG as an open-book system](#1-rag-as-an-open-book-system)
-2. [A reference architecture](#2-a-reference-architecture)
+2. [General architecture](#2-general-architecture)
 3. [Preparing documents for retrieval](#3-preparing-documents-for-retrieval)
 4. [Retrieval: sparse, dense, and hybrid](#4-retrieval-sparse-dense-and-hybrid)
 5. [Reranking: from related to useful](#5-reranking-from-related-to-useful)
@@ -99,40 +99,63 @@ system's configured evidence and citation rules were satisfied.
 
 ---
 
-## 2. A reference architecture
+## 2. General architecture
 
-Most RAG systems have two paths. The **indexing path** prepares knowledge ahead
-of time. The **question path** uses that knowledge to answer a request.
+The diagram below is a component view of a hybrid RAG system. It shows what
+the system is made of and how the parts depend on one another. Later diagrams
+show the request-level flow.
 
 ```mermaid
 flowchart TB
-    subgraph Indexing["Indexing path"]
-        Docs["Source documents"] --> Parse["Parse and preserve structure"]
-        Parse --> Chunk["Split into retrievable chunks"]
-        Chunk --> Sparse[("Sparse index")]
-        Chunk --> Embed["Embedding model"]
-        Embed --> Vector[("Vector index")]
-        Chunk --> Meta[("Document and version metadata")]
+    Client["User / client application"]
+
+    subgraph Application["RAG application"]
+        API["API layer"]
+        Ingestion["Document ingestion"]
+        Retrieval["Hybrid retrieval"]
+        Reranking["Reranking"]
+        Answering["Grounded answer generation"]
+        Checks["Evidence and citation checks"]
     end
 
-    subgraph Answering["Question path"]
-        Question["Question"] --> SparseQuery["Sparse retrieval"]
-        Question --> QueryEmbed["Embed question"]
-        QueryEmbed --> DenseQuery["Dense retrieval"]
-        SparseQuery --> Fusion["Rank fusion"]
-        DenseQuery --> Fusion
-        Fusion --> Rerank["Rerank candidates (optional)"]
-        Rerank --> Prompt["Assemble grounded prompt"]
-        Prompt --> LLM["Generate answer"]
-        LLM --> Verify["Validate citations and evidence policy (optional)"]
-        Verify --> Response["Answer or abstain"]
+    subgraph Stores["Knowledge and metadata stores"]
+        Raw[("Raw documents")]
+        Registry[("Document and version registry")]
+        Sparse[("Sparse index")]
+        Vector[("Vector index")]
     end
 
-    Sparse -.-> SparseQuery
-    Vector -.-> DenseQuery
-    Meta -.->|"active versions"| SparseQuery
-    Meta -.->|"active versions"| DenseQuery
+    subgraph Models["Model services — hosted or self-hosted"]
+        Embedding["Embedding model"]
+        RerankModel["Reranking model"]
+        LLM["Answer model"]
+    end
+
+    Client -->|"upload documents"| API
+    Client -->|"ask a question"| API
+    API --> Ingestion
+    API --> Retrieval
+
+    Ingestion --> Raw
+    Ingestion --> Registry
+    Ingestion --> Sparse
+    Ingestion -->|"embed chunks"| Embedding
+    Embedding -->|"chunk vectors"| Vector
+
+    Retrieval --> Registry
+    Retrieval --> Sparse
+    Retrieval -->|"embed question"| Embedding
+    Embedding -->|"query vector"| Retrieval
+    Retrieval --> Vector
+    Retrieval --> Reranking
+    Reranking --> RerankModel
+    Reranking --> Answering
+    Answering --> LLM
+    LLM --> Checks
+    Checks -->|"cited answer or abstention"| Client
 ```
+
+*Figure 1. General architecture of a hybrid RAG system.*
 
 The two indexes are different views of the **same chunks**:
 
