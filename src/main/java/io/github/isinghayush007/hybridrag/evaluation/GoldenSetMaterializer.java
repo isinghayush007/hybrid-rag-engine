@@ -5,6 +5,7 @@ import io.github.isinghayush007.hybridrag.document.ChunkContext;
 import io.github.isinghayush007.hybridrag.document.ChunkingConfig;
 import io.github.isinghayush007.hybridrag.document.DocumentChunk;
 import io.github.isinghayush007.hybridrag.document.DocumentChunker;
+import io.github.isinghayush007.hybridrag.document.DocumentChunkSpan;
 import io.github.isinghayush007.hybridrag.document.DocumentIdentity;
 import io.github.isinghayush007.hybridrag.document.DocumentParserRegistry;
 import io.github.isinghayush007.hybridrag.document.Hashing;
@@ -14,6 +15,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -21,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Materializes authored {@link GoldenSeed} records into the heading-aware and fixed-size golden
@@ -254,19 +257,54 @@ public final class GoldenSetMaterializer {
                         documentId, actualSha256, config.headingIndexConfigHash());
                 String fixedVersionId = DocumentIdentity.versionId(
                         documentId, actualSha256, config.fixedIndexConfigHash());
-                List<DocumentChunk> headingChunks = new DocumentChunker(config.headingChunking())
-                        .chunk(parsed, new ChunkContext(
-                                documentId,
-                                headingVersionId,
-                                page.url(),
-                                config.headingIndexConfigHash()));
-                List<DocumentChunk> fixedChunks = new FixedSizeDocumentChunker(config.fixedChunking())
-                        .chunk(parsed, new ChunkContext(
-                                documentId,
-                                fixedVersionId,
-                                page.url(),
-                                config.fixedIndexConfigHash()));
-                PageText pageText = buildPageText(parsed, headingChunks, fixedChunks);
+                RawText rawText = buildRawText(parsed);
+                NormalizedText normalized = normalizeWithMap(rawText.text(), page.url());
+
+                List<DocumentChunkSpan> fixedSpans = new FixedSizeDocumentChunker(
+                        config.fixedChunking()).chunkSpans(
+                                rawText.text(),
+                                new ChunkContext(
+                                        documentId,
+                                        fixedVersionId,
+                                        page.url(),
+                                        config.fixedIndexConfigHash()));
+                List<DocumentChunk> fixedChunks = fixedSpans.stream()
+                        .map(DocumentChunkSpan::chunk)
+                        .toList();
+                List<TextRange> fixedRanges = fixedSpans.stream()
+                        .map(span -> normalized.canonicalRange(span.start(), span.end()))
+                        .toList();
+
+                List<DocumentChunk> headingChunks = new ArrayList<>();
+                List<TextRange> headingRanges = new ArrayList<>();
+                DocumentChunker headingChunker = new DocumentChunker(config.headingChunking());
+                ChunkContext headingContext = new ChunkContext(
+                        documentId,
+                        headingVersionId,
+                        page.url(),
+                        config.headingIndexConfigHash());
+                int headingChunkIndex = 0;
+                for (RawSectionGroup group : rawText.groups()) {
+                    if (group.rawOffset() < 0) {
+                        continue;
+                    }
+                    List<DocumentChunkSpan> groupSpans = headingChunker.chunkSpans(
+                            new ParsedDocument(parsed.title(), group.sections()),
+                            headingContext,
+                            headingChunkIndex);
+                    for (DocumentChunkSpan span : groupSpans) {
+                        headingChunks.add(span.chunk());
+                        headingRanges.add(normalized.canonicalRange(
+                                group.rawOffset() + span.start(),
+                                group.rawOffset() + span.end()));
+                    }
+                    headingChunkIndex += groupSpans.size();
+                }
+                PageText pageText = new PageText(
+                        normalized,
+                        rawText.sections(),
+                        headingRanges,
+                        fixedRanges);
                 pages.add(new PageChunks(page.url(), headingChunks, fixedChunks, pageText));
             }
         }
@@ -367,7 +405,7 @@ public final class GoldenSetMaterializer {
         for (int index : ordered) {
             TextRange range = chunkRanges.get(index);
             if (range.start() > coveredUntil) {
-                if (!isIgnorableGap(text.fullText(), coveredUntil, range.start())) {
+                if (!isIgnorableGap(text.canonicalText(), coveredUntil, range.start())) {
                     throw coverageGap(anchor, occurrence, projection, coveredUntil, range.start());
                 }
                 coveredUntil = range.start();
@@ -380,7 +418,7 @@ public final class GoldenSetMaterializer {
             }
         }
         if (coveredUntil < occurrence.end()
-                && !isIgnorableGap(text.fullText(), coveredUntil, occurrence.end())) {
+                && !isIgnorableGap(text.canonicalText(), coveredUntil, occurrence.end())) {
             throw coverageGap(anchor, occurrence, projection, coveredUntil, occurrence.end());
         }
     }
@@ -411,7 +449,7 @@ public final class GoldenSetMaterializer {
         for (TextRange range : scopedRanges(anchor, text)) {
             int from = range.start();
             while (from <= range.end() - evidence.length()) {
-                int found = text.fullText().indexOf(evidence, from);
+                int found = text.canonicalText().indexOf(evidence, from);
                 if (found < 0 || found + evidence.length() > range.end()) {
                     break;
                 }
@@ -435,9 +473,11 @@ public final class GoldenSetMaterializer {
                 }
                 continue;
             }
+            TextRange sectionRange = text.canonicalRange(
+                    section.range().start(), section.range().end());
             current = current == null
-                    ? section.range()
-                    : new TextRange(current.start(), section.range().end());
+                    ? sectionRange
+                    : new TextRange(current.start(), sectionRange.end());
         }
         if (current != null) {
             ranges.add(current);
@@ -496,118 +536,115 @@ public final class GoldenSetMaterializer {
         Files.writeString(path, content, StandardCharsets.UTF_8);
     }
 
-    private static PageText buildPageText(
-            ParsedDocument document,
-            List<DocumentChunk> headingChunks,
-            List<DocumentChunk> fixedChunks) {
-        StringBuilder fullText = new StringBuilder();
+    private static RawText buildRawText(ParsedDocument document) {
+        StringBuilder raw = new StringBuilder();
         List<SectionSpan> sections = new ArrayList<>();
+        List<RawSectionGroup> groups = new ArrayList<>();
+        GroupKey currentKey = null;
+        List<ParsedDocument.Section> groupSections = new ArrayList<>();
+        int groupOffset = -1;
         for (ParsedDocument.Section section : document.sections()) {
-            if (section.text() == null || section.text().isBlank()) {
-                continue;
+            GroupKey key = GroupKey.of(section);
+            if (currentKey != null && !currentKey.equals(key)) {
+                groups.add(new RawSectionGroup(currentKey, List.copyOf(groupSections), groupOffset));
+                groupSections = new ArrayList<>();
+                groupOffset = -1;
             }
-            String normalized = EvidenceText.normalize(section.text());
-            if (normalized.isEmpty()) {
-                continue;
+            currentKey = key;
+            groupSections.add(section);
+            if (section.text() != null && !section.text().isBlank()) {
+                String stripped = section.text().strip();
+                if (!raw.isEmpty()) {
+                    raw.append("\n\n");
+                }
+                int start = raw.length();
+                raw.append(stripped);
+                sections.add(new SectionSpan(section, new TextRange(start, raw.length())));
+                if (groupOffset < 0) {
+                    groupOffset = start;
+                }
             }
-            if (!fullText.isEmpty()) {
-                fullText.append(' ');
-            }
-            int start = fullText.length();
-            fullText.append(normalized);
-            sections.add(new SectionSpan(section, new TextRange(start, fullText.length())));
         }
-        String full = fullText.toString();
-        return new PageText(
-                full,
-                List.copyOf(sections),
-                locateHeadingChunks(full, sections, headingChunks),
-                alignChunks(full, fixedChunks, 0));
-    }
-
-    /** Aligns heading chunks within their heading/page groups, then shifts to global offsets. */
-    private static List<TextRange> locateHeadingChunks(
-            String fullText, List<SectionSpan> sections, List<DocumentChunk> chunks) {
-        List<TextRange> ranges = new ArrayList<>();
-        int sectionIndex = 0;
-        int chunkIndex = 0;
-        while (sectionIndex < sections.size()) {
-            GroupKey key = GroupKey.of(sections.get(sectionIndex).section());
-            int groupEnd = sectionIndex + 1;
-            while (groupEnd < sections.size()
-                    && key.equals(GroupKey.of(sections.get(groupEnd).section()))) {
-                groupEnd++;
-            }
-            List<DocumentChunk> groupChunks = new ArrayList<>();
-            while (chunkIndex < chunks.size()
-                    && key.equals(GroupKey.of(chunks.get(chunkIndex)))) {
-                groupChunks.add(chunks.get(chunkIndex));
-                chunkIndex++;
-            }
-            if (!groupChunks.isEmpty()) {
-                int groupStart = sections.get(sectionIndex).range().start();
-                int groupEndOffset = sections.get(groupEnd - 1).range().end();
-                ranges.addAll(alignChunks(
-                        fullText.substring(groupStart, groupEndOffset),
-                        groupChunks,
-                        groupStart));
-            }
-            sectionIndex = groupEnd;
+        if (currentKey != null) {
+            groups.add(new RawSectionGroup(currentKey, List.copyOf(groupSections), groupOffset));
         }
-        if (chunkIndex != chunks.size()) {
-            throw new GoldenSetMaterializationException(
-                    "could not align heading chunks with section groups for '"
-                            + chunks.getFirst().sourceUri() + "'");
-        }
-        return List.copyOf(ranges);
+        return new RawText(raw.toString(), List.copyOf(sections), List.copyOf(groups));
     }
 
     /**
-     * Deterministic sequence alignment: true overlaps come from suffix/prefix matches, while a
-     * non-overlapping next chunk is found only after the previous chunk's end.
+     * Builds the canonical text with an explicit raw-offset map. The canonical form is verified
+     * against EvidenceText.normalize; an unsafe map fails instead of silently mislabeling.
      */
-    private static List<TextRange> alignChunks(
-            String baseText, List<DocumentChunk> chunks, int globalOffset) {
-        List<TextRange> ranges = new ArrayList<>();
-        String previousText = null;
-        int previousStart = -1;
-        for (DocumentChunk chunk : chunks) {
-            String currentText = EvidenceText.normalize(chunk.text());
-            if (currentText.isEmpty()) {
-                throw new GoldenSetMaterializationException(
-                        "chunk '" + chunk.chunkId() + "' has empty normalized text for '"
-                                + chunk.sourceUri() + "'");
+    private static NormalizedText normalizeWithMap(String raw, String sourceUri) {
+        int[] collapsedOffsets = new int[raw.length() + 1];
+        StringBuilder collapsed = new StringBuilder();
+        boolean alreadyNormalized = Normalizer.isNormalized(raw, Normalizer.Form.NFKC);
+        boolean whitespace = false;
+        for (int index = 0; index < raw.length(); index++) {
+            String normalizedChar = alreadyNormalized
+                    ? String.valueOf(raw.charAt(index))
+                    : Normalizer.normalize(String.valueOf(raw.charAt(index)), Normalizer.Form.NFKC);
+            for (int offset = 0; offset < normalizedChar.length(); offset++) {
+                char character = normalizedChar.charAt(offset);
+                if (isJavaWhitespace(character)) {
+                    if (!whitespace) {
+                        collapsed.append(' ');
+                        whitespace = true;
+                    }
+                } else {
+                    collapsed.append(character);
+                    whitespace = false;
+                }
             }
-            int start;
-            if (previousText == null) {
-                start = baseText.indexOf(currentText);
-            } else {
-                int overlap = longestSuffixPrefix(previousText, currentText);
-                start = overlap > 0
-                        ? previousStart + previousText.length() - overlap
-                        : baseText.indexOf(currentText, previousStart + previousText.length());
-            }
-            if (start < 0 || !baseText.startsWith(currentText, start)) {
-                throw new GoldenSetMaterializationException(
-                        "could not align chunk '" + chunk.chunkId()
-                                + "' in normalized source text for '" + chunk.sourceUri() + "'");
-            }
-            ranges.add(new TextRange(
-                    globalOffset + start, globalOffset + start + currentText.length()));
-            previousText = currentText;
-            previousStart = start;
+            collapsedOffsets[index + 1] = collapsed.length();
         }
-        return List.copyOf(ranges);
+        int start = 0;
+        int end = collapsed.length();
+        while (start < end && collapsed.charAt(start) <= ' ') {
+            start++;
+        }
+        while (end > start && collapsed.charAt(end - 1) <= ' ') {
+            end--;
+        }
+        String canonical = collapsed.substring(start, end);
+        if (!canonical.equals(EvidenceText.normalize(raw))) {
+            throw new GoldenSetMaterializationException(
+                    "could not build a safe normalization offset map for '" + sourceUri + "'");
+        }
+        int[] rawToCanonical = new int[raw.length() + 1];
+        for (int index = 0; index <= raw.length(); index++) {
+            int mapped = collapsedOffsets[index] - start;
+            rawToCanonical[index] = Math.max(0, Math.min(canonical.length(), mapped));
+        }
+        return new NormalizedText(canonical, rawToCanonical);
     }
 
-    private static int longestSuffixPrefix(String previous, String current) {
-        int max = Math.min(previous.length(), current.length());
-        for (int length = max; length > 0; length--) {
-            if (previous.regionMatches(previous.length() - length, current, 0, length)) {
-                return length;
+    /** Matches the default Java regex \s class used by EvidenceText.normalize. */
+    private static boolean isJavaWhitespace(char character) {
+        return character == ' ' || character == '\t' || character == '\n'
+                || character == '\u000B' || character == '\f' || character == '\r';
+    }
+
+    private record RawSectionGroup(
+            GroupKey key, List<ParsedDocument.Section> sections, int rawOffset) {
+    }
+
+    private record RawText(
+            String text,
+            List<SectionSpan> sections,
+            List<RawSectionGroup> groups) {
+    }
+
+    private record NormalizedText(String text, int[] rawToCanonical) {
+
+        TextRange canonicalRange(int rawStart, int rawEnd) {
+            if (rawStart < 0 || rawEnd < rawStart || rawEnd >= rawToCanonical.length) {
+                throw new GoldenSetMaterializationException(
+                        "chunk span [" + rawStart + "," + rawEnd
+                                + ") is outside the normalized source text");
             }
+            return new TextRange(rawToCanonical[rawStart], rawToCanonical[rawEnd]);
         }
-        return 0;
     }
 
     private record GroupKey(List<String> headingPath, Integer pageNumber) {
@@ -615,26 +652,27 @@ public final class GoldenSetMaterializer {
         static GroupKey of(ParsedDocument.Section section) {
             return new GroupKey(section.headingPath(), section.pageNumber());
         }
-
-        static GroupKey of(DocumentChunk chunk) {
-            return new GroupKey(chunk.headingPath(), chunk.pageNumber());
-        }
     }
 
     private record TextRange(int start, int end) {
-        boolean contains(TextRange other) {
-            return start <= other.start && other.end <= end;
-        }
     }
 
     private record SectionSpan(ParsedDocument.Section section, TextRange range) {
     }
 
     private record PageText(
-            String fullText,
+            NormalizedText normalized,
             List<SectionSpan> sections,
             List<TextRange> headingChunkRanges,
             List<TextRange> fixedChunkRanges) {
+
+        String canonicalText() {
+            return normalized.text();
+        }
+
+        TextRange canonicalRange(int rawStart, int rawEnd) {
+            return normalized.canonicalRange(rawStart, rawEnd);
+        }
     }
 
     private record PageChunks(

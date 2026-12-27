@@ -199,6 +199,60 @@ class GoldenSetMaterializerTest {
     }
 
     @Test
+    void identicalAdjacentFixedChunksMapToDistinctRanges() throws IOException {
+        useCorpus("# Guide\n\n## Alpha\n\nabc abc abc\n");
+        GoldenSetMaterializer.Config chunkConfig = new GoldenSetMaterializer.Config(
+                new ChunkingConfig(1_000, 0),
+                new ChunkingConfig(1, 0),
+                "heading-config-hash",
+                "fixed-config-hash");
+        GoldenSeed seed = new GoldenSeed(
+                "Question?",
+                "answer",
+                List.of(),
+                GoldenCategories.DIRECT_FACTUAL,
+                true,
+                List.of(new GoldenSeed.EvidenceAnchor(
+                        PAGE_URL, List.of("Guide", "Alpha"), null, "abc", 3)));
+        List<DocumentChunk> fixedChunks = fixedChunksFor(chunkConfig);
+        assertThat(fixedChunks).extracting(DocumentChunk::text)
+                .containsExactly("abc", "abc", "abc");
+
+        GoldenSetMaterializer.MaterializationResult result =
+                new GoldenSetMaterializer(chunkConfig).plan(corpus, corpusRoot, List.of(seed));
+
+        assertThat(result.fixedExamples().getFirst().goldChunkIds())
+                .containsExactlyElementsOf(
+                        fixedChunks.stream().map(DocumentChunk::chunkId).toList());
+    }
+
+    @Test
+    void laterIdenticalFixedChunkResolvesWithoutBleedingFromEarlierChunk() throws IOException {
+        useCorpus("# Guide\n\n## Alpha\n\nabc\n\n## Beta\n\nabc\n");
+        GoldenSetMaterializer.Config chunkConfig = new GoldenSetMaterializer.Config(
+                new ChunkingConfig(1_000, 0),
+                new ChunkingConfig(1, 0),
+                "heading-config-hash",
+                "fixed-config-hash");
+        GoldenSeed seed = new GoldenSeed(
+                "Question?",
+                "answer",
+                List.of(),
+                GoldenCategories.DIRECT_FACTUAL,
+                true,
+                List.of(new GoldenSeed.EvidenceAnchor(
+                        PAGE_URL, List.of("Guide", "Beta"), null, "abc", 1)));
+        List<DocumentChunk> fixedChunks = fixedChunksFor(chunkConfig);
+        assertThat(fixedChunks).extracting(DocumentChunk::text).containsExactly("abc", "abc");
+
+        GoldenSetMaterializer.MaterializationResult result =
+                new GoldenSetMaterializer(chunkConfig).plan(corpus, corpusRoot, List.of(seed));
+
+        assertThat(result.fixedExamples().getFirst().goldChunkIds())
+                .containsExactly(fixedChunks.get(1).chunkId());
+    }
+
+    @Test
     void resolvesEvidenceDuplicatedByHeadingOverlapToAllGoldChunks() throws IOException {
         GoldenSetMaterializer.Config productionChunking = new GoldenSetMaterializer.Config(
                 ChunkingConfig.defaults(),

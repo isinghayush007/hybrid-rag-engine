@@ -35,9 +35,24 @@ public class DocumentChunker {
     }
 
     public List<DocumentChunk> chunk(ParsedDocument document, ChunkContext context) {
+        return chunkSpans(document, context).stream()
+                .map(DocumentChunkSpan::chunk)
+                .toList();
+    }
+
+    public List<DocumentChunkSpan> chunkSpans(ParsedDocument document, ChunkContext context) {
+        return chunkSpans(document, context, 0);
+    }
+
+    /**
+     * Chunks the document and returns exact spans in each group's text. {@code firstChunkIndex}
+     * lets callers split groups across calls while preserving the production chunk IDs.
+     */
+    public List<DocumentChunkSpan> chunkSpans(
+            ParsedDocument document, ChunkContext context, int firstChunkIndex) {
         TokenWindowSplitter splitter =
                 new TokenWindowSplitter(encoding, config.maxTokens(), config.overlapTokens());
-        List<DocumentChunk> chunks = new ArrayList<>();
+        List<DocumentChunkSpan> spans = new ArrayList<>();
         List<ParsedDocument.Section> group = new ArrayList<>();
         AtomicReference<GroupKey> groupKey = new AtomicReference<>();
         Instant createdAt = clock.instant();
@@ -45,25 +60,30 @@ public class DocumentChunker {
         document.sections().forEach(section -> {
             GroupKey sectionKey = new GroupKey(section.headingPath(), section.pageNumber());
             if (groupKey.get() != null && !groupKey.get().equals(sectionKey)) {
-                appendGroup(chunks, group, groupKey.get(), splitter, context, createdAt);
+                appendGroupSpans(
+                        spans, group, groupKey.get(), splitter, context, createdAt,
+                        firstChunkIndex + spans.size());
                 group.clear();
             }
             groupKey.set(sectionKey);
             group.add(section);
         });
         if (groupKey.get() != null) {
-            appendGroup(chunks, group, groupKey.get(), splitter, context, createdAt);
+            appendGroupSpans(
+                    spans, group, groupKey.get(), splitter, context, createdAt,
+                    firstChunkIndex + spans.size());
         }
-        return List.copyOf(chunks);
+        return List.copyOf(spans);
     }
 
-    private void appendGroup(
-            List<DocumentChunk> chunks,
+    private void appendGroupSpans(
+            List<DocumentChunkSpan> spans,
             List<ParsedDocument.Section> sections,
             GroupKey groupKey,
             TokenWindowSplitter splitter,
             ChunkContext context,
-            Instant createdAt) {
+            Instant createdAt,
+            int firstChunkIndex) {
         String groupText = sections.stream()
                 .map(ParsedDocument.Section::text)
                 .filter(text -> !text.isBlank())
@@ -73,29 +93,34 @@ public class DocumentChunker {
             return;
         }
 
-        splitter.split(groupText).forEach(text -> {
-            int chunkIndex = chunks.size();
+        int chunkIndex = firstChunkIndex;
+        for (TokenWindowSplitter.ChunkSpan window : splitter.splitSpans(groupText)) {
+            String text = window.text();
             String contentHash = Hashing.sha256(text);
             String idSource = context.documentId() + "|" + context.versionId() + "|"
                     + chunkIndex + "|" + contentHash;
             String chunkId = UUID.nameUUIDFromBytes(idSource.getBytes(StandardCharsets.UTF_8)).toString();
 
-            chunks.add(new DocumentChunk(
-                    chunkId,
-                    context.documentId(),
-                    context.versionId(),
-                    chunkIndex,
-                    context.sourceUri(),
-                    groupKey.headingPath(),
-                    groupKey.pageNumber(),
-                    text,
-                    encoding.countTokensOrdinary(text),
-                    contentHash,
-                    context.indexConfigHash(),
-                    DocumentParserRegistry.PARSER_VERSION,
-                    STRATEGY,
-                    createdAt));
-        });
+            spans.add(new DocumentChunkSpan(
+                    new DocumentChunk(
+                            chunkId,
+                            context.documentId(),
+                            context.versionId(),
+                            chunkIndex,
+                            context.sourceUri(),
+                            groupKey.headingPath(),
+                            groupKey.pageNumber(),
+                            text,
+                            encoding.countTokensOrdinary(text),
+                            contentHash,
+                            context.indexConfigHash(),
+                            DocumentParserRegistry.PARSER_VERSION,
+                            STRATEGY,
+                            createdAt),
+                    window.start(),
+                    window.end()));
+            chunkIndex++;
+        }
     }
 
     private record GroupKey(List<String> headingPath, Integer pageNumber) {

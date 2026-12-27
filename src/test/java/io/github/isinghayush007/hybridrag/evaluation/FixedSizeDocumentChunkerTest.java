@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import io.github.isinghayush007.hybridrag.document.ChunkContext;
 import io.github.isinghayush007.hybridrag.document.DocumentChunk;
 import io.github.isinghayush007.hybridrag.document.DocumentChunker;
+import io.github.isinghayush007.hybridrag.document.DocumentChunkSpan;
 import io.github.isinghayush007.hybridrag.document.ParsedDocument;
 import java.time.Clock;
 import java.time.Instant;
@@ -54,6 +55,34 @@ class FixedSizeDocumentChunkerTest {
         });
         assertThat(chunker.chunk("   ", CONTEXT)).isEmpty();
         assertThat(chunker.chunk(new ParsedDocument("Empty", List.of()), CONTEXT)).isEmpty();
+    }
+
+    @Test
+    void chunkSpansMatchChunksAndKeepExactOriginalOffsets() {
+        String text = "  " + "alpha beta gamma delta epsilon ".repeat(40) + "  ";
+
+        List<DocumentChunk> chunks = chunker.chunk(text, CONTEXT);
+        List<DocumentChunkSpan> spans = chunker.chunkSpans(text, CONTEXT);
+
+        assertThat(spans).extracting(DocumentChunkSpan::chunk).isEqualTo(chunks);
+        assertThat(spans).isNotEmpty();
+        for (DocumentChunkSpan span : spans) {
+            assertThat(text.substring(span.start(), span.end())).isEqualTo(span.chunk().text());
+        }
+    }
+
+    @Test
+    void parsedDocumentChunkSpansMatchChunks() {
+        ParsedDocument document = new ParsedDocument(
+                "Guide",
+                List.of(new ParsedDocument.Section(
+                        List.of("Guide", "Section"),
+                        "alpha beta gamma delta epsilon ".repeat(120),
+                        3)));
+
+        assertThat(chunker.chunkSpans(document, CONTEXT))
+                .extracting(DocumentChunkSpan::chunk)
+                .isEqualTo(chunker.chunk(document, CONTEXT));
     }
 
     @Test

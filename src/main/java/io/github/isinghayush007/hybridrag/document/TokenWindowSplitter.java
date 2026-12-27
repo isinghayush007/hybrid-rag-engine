@@ -18,22 +18,50 @@ public final class TokenWindowSplitter {
     }
 
     public List<String> split(String text) {
+        List<ChunkSpan> spans = splitSpans(text);
+        if (spans.isEmpty()) {
+            return List.of();
+        }
+        List<String> chunks = new ArrayList<>(spans.size());
+        for (ChunkSpan span : spans) {
+            chunks.add(span.text());
+        }
+        return chunks;
+    }
+
+    /**
+     * Splits text and returns exact spans in the original string. Each span's text equals
+     * {@code text.substring(start, end)} after the same whitespace stripping {@link #split(String)}
+     * applies.
+     */
+    public List<ChunkSpan> splitSpans(String text) {
+        int leading = text.length() - text.stripLeading().length();
         String normalized = text.strip();
         if (normalized.isEmpty()) {
             return List.of();
         }
         if (tokenCount(normalized) <= maxTokens) {
-            return List.of(normalized);
+            return List.of(new ChunkSpan(leading, leading + normalized.length(), normalized));
         }
 
-        List<String> chunks = new ArrayList<>();
+        List<ChunkSpan> chunks = new ArrayList<>();
         int start = 0;
         while (start < normalized.length()) {
             int hardEnd = largestFittingEnd(normalized, start);
             int end = naturalEnd(normalized, start, hardEnd);
-            String chunk = normalized.substring(start, end).strip();
-            if (!chunk.isEmpty()) {
-                chunks.add(chunk);
+            int spanStart = start;
+            int spanEnd = end;
+            while (spanStart < spanEnd && Character.isWhitespace(normalized.charAt(spanStart))) {
+                spanStart++;
+            }
+            while (spanEnd > spanStart && Character.isWhitespace(normalized.charAt(spanEnd - 1))) {
+                spanEnd--;
+            }
+            if (spanStart < spanEnd) {
+                chunks.add(new ChunkSpan(
+                        leading + spanStart,
+                        leading + spanEnd,
+                        normalized.substring(spanStart, spanEnd)));
             }
             if (end >= normalized.length()) {
                 break;
@@ -43,6 +71,10 @@ public final class TokenWindowSplitter {
             start = nextStart > start ? nextStart : end;
         }
         return chunks;
+    }
+
+    /** Exact span of one split window in the original text. */
+    public record ChunkSpan(int start, int end, String text) {
     }
 
     private int largestFittingEnd(String text, int start) {
