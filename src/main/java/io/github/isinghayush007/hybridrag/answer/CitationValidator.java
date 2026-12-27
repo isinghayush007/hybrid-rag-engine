@@ -8,8 +8,10 @@ import java.util.Set;
 import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import org.springframework.stereotype.Component;
 
 /** Validates that an answer cites only retrieved chunks and cites enough of its sentences. */
+@Component
 public class CitationValidator {
 
     private static final Pattern CITATION =
