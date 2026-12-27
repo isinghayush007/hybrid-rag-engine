@@ -187,4 +187,68 @@ class CitationValidatorTest {
         assertThat(result.valid()).isFalse();
         assertThat(result.coverage()).isEqualTo(0.5);
     }
+
+    @Test
+    void keepsATrailingCitationFromCoveringTheNextSentence() {
+        String answer = "Qdrant stores vectors. [" + CHUNK_ONE + "] It supports HNSW.";
+
+        CitationValidator.ValidationResult result =
+                validator.validate(answer, Set.of(CHUNK_ONE), 1.0);
+
+        assertThat(result.valid()).isFalse();
+        assertThat(result.coverage()).isEqualTo(0.5);
+    }
+
+    @Test
+    void mergesWrappedBulletContinuations() {
+        String answer = "- Lucene provides BM25 ranking\n  across sparse retrieval [" + CHUNK_ONE + "]";
+
+        CitationValidator.ValidationResult result =
+                validator.validate(answer, Set.of(CHUNK_ONE), 1.0);
+
+        assertThat(result.valid()).isTrue();
+        assertThat(result.coverage()).isEqualTo(1.0);
+    }
+
+    @Test
+    void mergesIndentedUppercaseBulletContinuations() {
+        String answer = "- Lucene provides BM25 ranking\n  Qdrant integration [" + CHUNK_ONE + "]";
+
+        CitationValidator.ValidationResult result =
+                validator.validate(answer, Set.of(CHUNK_ONE), 1.0);
+
+        assertThat(result.valid()).isTrue();
+        assertThat(result.coverage()).isEqualTo(1.0);
+    }
+
+    @Test
+    void ignoresBoldAndPlainTextHeadings() {
+        String boldHeading = "**Summary**\nLucene provides BM25 [" + CHUNK_ONE + "].";
+        String plainHeading = "Summary\nLucene provides BM25 [" + CHUNK_ONE + "].";
+
+        assertThat(validator.validate(boldHeading, Set.of(CHUNK_ONE), 1.0).valid()).isTrue();
+        assertThat(validator.validate(plainHeading, Set.of(CHUNK_ONE), 1.0).valid()).isTrue();
+    }
+
+    @Test
+    void splitsAfterSentenceFinalAbbreviations() {
+        String us = "The company is based in the U.S. It uses Lucene [" + CHUNK_ONE + "].";
+        String am = "The job runs at 2 a.m. It uses Lucene [" + CHUNK_ONE + "].";
+        String no = "The answer is No. It uses Lucene [" + CHUNK_ONE + "].";
+
+        assertThat(validator.validate(us, Set.of(CHUNK_ONE), 1.0).coverage()).isEqualTo(0.5);
+        assertThat(validator.validate(am, Set.of(CHUNK_ONE), 1.0).coverage()).isEqualTo(0.5);
+        assertThat(validator.validate(no, Set.of(CHUNK_ONE), 1.0).coverage()).isEqualTo(0.5);
+    }
+
+    @Test
+    void doesNotSplitBeforeAnAllCapsContinuation() {
+        String answer = "The U.S. GDP uses Lucene [" + CHUNK_ONE + "].";
+
+        CitationValidator.ValidationResult result =
+                validator.validate(answer, Set.of(CHUNK_ONE), 1.0);
+
+        assertThat(result.valid()).isTrue();
+        assertThat(result.coverage()).isEqualTo(1.0);
+    }
 }
