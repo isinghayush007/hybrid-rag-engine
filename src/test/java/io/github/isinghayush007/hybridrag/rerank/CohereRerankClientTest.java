@@ -91,6 +91,18 @@ class CohereRerankClientTest {
     }
 
     @Test
+    void depthOverloadRequestsExplicitTopN() {
+        CohereRerankClient client = client("sk-test-secret");
+
+        StepVerifier.create(client.rerank(
+                        "capital of France", List.of("doc-0", "doc-1", "doc-2"), 2))
+                .assertNext(results -> assertThat(results).hasSize(3))
+                .verifyComplete();
+
+        assertThat(json(requests.getFirst().body()).get("top_n").asInt()).isEqualTo(2);
+    }
+
+    @Test
     void capsTopNAtDocumentCount() {
         CohereRerankClient client = client("", 2, 4000);
 

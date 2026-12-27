@@ -43,6 +43,11 @@ rag:
     model: ${ANTHROPIC_MODEL:claude-sonnet-5-6}
     max-tokens: ${ANTHROPIC_MAX_TOKENS:1200}
     timeout-millis: ${ANTHROPIC_TIMEOUT_MILLIS:30000}
+  evaluation:
+    judge:
+      model: ${RAG_EVALUATION_JUDGE_MODEL:claude-sonnet-5-6}
+      max-tokens: ${RAG_EVALUATION_JUDGE_MAX_TOKENS:600}
+      prompt-resource: ${RAG_EVALUATION_JUDGE_PROMPT_RESOURCE:evaluation/judge-prompt-v1.txt}
   qdrant:
     url: ${QDRANT_URL:http://localhost:6333}
     collection: document_chunks_v1

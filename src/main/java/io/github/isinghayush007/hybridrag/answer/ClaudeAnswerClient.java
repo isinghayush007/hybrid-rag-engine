@@ -36,24 +36,36 @@ public class ClaudeAnswerClient implements AutoCloseable {
     }
 
     public Mono<GeneratedAnswer> generate(String systemPrompt, String userPrompt) {
+        return generate(model, maxTokens, systemPrompt, userPrompt);
+    }
+
+    /**
+     * Generates with caller-pinned model and token budget. Used by offline evaluation so the
+     * judge can be pinned independently of the production answer configuration.
+     */
+    public Mono<GeneratedAnswer> generate(
+            String model, int maxTokens, String systemPrompt, String userPrompt) {
         if (client == null) {
             return Mono.error(new ClaudeAnswerException("Claude API key is not configured"));
         }
-        return attempt(systemPrompt, userPrompt)
+        return attempt(model, maxTokens, systemPrompt, userPrompt)
                 .onErrorResume(error -> {
                     if (!isRetryable(error)) {
                         return Mono.error(toAnswerException(error));
                     }
-                    return attempt(systemPrompt, userPrompt).onErrorMap(this::toAnswerException);
+                    return attempt(model, maxTokens, systemPrompt, userPrompt)
+                            .onErrorMap(this::toAnswerException);
                 });
     }
 
-    private Mono<GeneratedAnswer> attempt(String systemPrompt, String userPrompt) {
-        return Mono.fromCallable(() -> requestAnswer(systemPrompt, userPrompt))
+    private Mono<GeneratedAnswer> attempt(
+            String model, int maxTokens, String systemPrompt, String userPrompt) {
+        return Mono.fromCallable(() -> requestAnswer(model, maxTokens, systemPrompt, userPrompt))
                 .subscribeOn(Schedulers.boundedElastic());
     }
 
-    private GeneratedAnswer requestAnswer(String systemPrompt, String userPrompt) {
+    private GeneratedAnswer requestAnswer(
+            String model, int maxTokens, String systemPrompt, String userPrompt) {
         MessageCreateParams request = MessageCreateParams.builder()
                 .model(model)
                 .maxTokens(maxTokens)

@@ -45,8 +45,20 @@ public class QdrantChunkIndex {
         this.dimensions = properties.embedding().dimensions();
     }
 
-    public String collection() {
+public String collection() {
         return collection;
+    }
+
+    /** Readiness probe for the Qdrant endpoint. */
+    public Mono<Void> checkReachable() {
+        return webClient.get()
+                .uri("/collections")
+                .exchangeToMono(response -> {
+                    if (response.statusCode().is2xxSuccessful()) {
+                        return response.releaseBody();
+                    }
+                    return statusError(response);
+                });
     }
 
     public Mono<Void> ensureCollection() {
