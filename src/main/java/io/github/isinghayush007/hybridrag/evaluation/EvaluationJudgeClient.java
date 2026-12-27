@@ -13,6 +13,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Mono;
@@ -36,6 +37,16 @@ public class EvaluationJudgeClient {
     private final String prompt;
     private final String promptSha256;
 
+    @Autowired
+    public EvaluationJudgeClient(
+            ClaudeAnswerClient answerClient, EvaluationProperties evaluationProperties) {
+        this(answerClient, new EvaluationJudgeProperties(
+                evaluationProperties.judgeModel(),
+                evaluationProperties.judgeMaxTokens(),
+                evaluationProperties.judgePromptResource()));
+    }
+
+    /** Direct construction with an explicit judge configuration (used by tests). */
     public EvaluationJudgeClient(
             ClaudeAnswerClient answerClient, EvaluationJudgeProperties properties) {
         this.answerClient = answerClient;

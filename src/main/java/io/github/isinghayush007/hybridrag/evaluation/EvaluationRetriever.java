@@ -173,15 +173,25 @@ public class EvaluationRetriever implements AutoCloseable {
      * <p>When {@code rag.evaluation.rebuild=true}, the baseline stores are cleared first.
      */
     public Mono<Void> indexBaseline(List<DocumentChunk> chunks, List<float[]> embeddings) {
+        return indexBaseline(chunks, embeddings, properties.rebuild());
+    }
+
+    /**
+     * Indexes the isolated fixed baseline, optionally clearing both stores first. Callers that
+     * detect a corpus/config marker mismatch pass {@code reset=true} so a non-matching index is
+     * never appended to.
+     */
+    public Mono<Void> indexBaseline(
+            List<DocumentChunk> chunks, List<float[]> embeddings, boolean reset) {
         if (chunks == null || embeddings == null || chunks.size() != embeddings.size()) {
             return Mono.error(new IllegalArgumentException(
                     "chunks and embeddings must have equal sizes"));
         }
         return Mono.defer(() -> {
-            if (chunks.isEmpty() && !properties.rebuild()) {
+            if (chunks.isEmpty() && !reset) {
                 return Mono.empty();
             }
-            Mono<Void> clear = properties.rebuild()
+            Mono<Void> clear = reset
                     ? baselineLuceneIndex().deleteAll()
                             .then(baselineQdrantIndex().deleteCollection())
                     : Mono.empty();
@@ -247,6 +257,33 @@ public class EvaluationRetriever implements AutoCloseable {
 
     public Mono<EvaluationRetrievalResult> retrieveAll(String question) {
         return retrieve(question);
+    }
+
+    /**
+     * Runs only Qdrant's exact (brute-force) dense search for the HNSW recall baseline. The
+     * returned {@link ModeRetrievalResult} carries the exact ranking, latency, and any failure.
+     */
+    public Mono<ModeRetrievalResult> retrieveExactBaseline(String question) {
+        return retrieveExactBaseline(question, properties.metricDepth());
+    }
+
+    public Mono<ModeRetrievalResult> retrieveExactBaseline(String question, int metricDepth) {
+        requireQuestion(question);
+        if (metricDepth < 1) {
+            throw new IllegalArgumentException("metricDepth must be positive");
+        }
+        return runExact(question, metricDepth).map(outcome -> outcome.error() == null
+                ? ModeRetrievalResult.success(outcome.chunkIds(), outcome.latencyMs(), List.of())
+                : ModeRetrievalResult.failure(outcome.latencyMs(), outcome.error()));
+    }
+
+    /** Alias for callers that name the exact baseline as a retrieval operation. */
+    public Mono<ModeRetrievalResult> retrieveExact(String question) {
+        return retrieveExactBaseline(question);
+    }
+
+    public Mono<ModeRetrievalResult> retrieveExact(String question, int metricDepth) {
+        return retrieveExactBaseline(question, metricDepth);
     }
 
     /** Runs a single mode, useful for focused evaluation and isolation checks. */

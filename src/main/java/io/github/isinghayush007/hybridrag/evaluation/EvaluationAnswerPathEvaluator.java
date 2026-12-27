@@ -5,6 +5,8 @@ import io.github.isinghayush007.hybridrag.answer.AnswerModels;
 import io.github.isinghayush007.hybridrag.answer.GroundedAnswerService;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
 import reactor.core.publisher.Mono;
 
 /**
@@ -14,12 +16,14 @@ import reactor.core.publisher.Mono;
  * judge is an evaluation-time operation, not part of the serving path. Judge failures are
  * propagated as operational errors rather than converted into zero scores.
  */
+@Component
 public final class EvaluationAnswerPathEvaluator {
 
     private final GroundedAnswerService answerService;
     private final EvaluationJudgeClient judgeClient;
     private final EvaluationCostCalculator costCalculator;
 
+    @Autowired
     public EvaluationAnswerPathEvaluator(
             GroundedAnswerService answerService,
             EvaluationJudgeClient judgeClient,
