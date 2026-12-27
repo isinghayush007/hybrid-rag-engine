@@ -3,21 +3,29 @@ package io.github.isinghayush007.hybridrag.evaluation;
 /**
  * Aggregate evaluation metrics.
  *
- * <p>{@code retrievalScoredCount} counts questions with at least one gold chunk ID; recall and
- * nDCG are averaged over exactly those questions. {@code citationScoredCount} counts questions
- * with a non-null citation accuracy (normally questions that produced an answer). Abstention
- * accuracy is averaged over all questions. Empty applicable sets produce {@code 0.0}, and an
- * empty result set produces zero-valued metrics.
+ * <p>Each scored count is the applicability denominator for the matching metric. Retrieval
+ * metrics use questions with gold chunk IDs, ANN recall uses questions with an exact baseline,
+ * citation/answer-quality metrics use questions where those scores were produced, and abstention
+ * uses questions that reached an answer-stage outcome. When a denominator is zero the matching
+ * metric is {@code null} (reported as N/A), never a misleading {@code 0.0}. An empty result set
+ * therefore has zero counts and null metric values.
  */
 public record AggregateMetrics(
         int questionCount,
         int answerableCount,
         int retrievalScoredCount,
+        int annRecallScoredCount,
         int citationScoredCount,
-        double recallAt10,
-        double ndcgAt10,
-        double citationAccuracy,
-        double abstentionAccuracy,
+        int answerCorrectnessScoredCount,
+        int faithfulnessScoredCount,
+        int abstentionScoredCount,
+        Double recallAt10,
+        Double ndcgAt10,
+        Double annRecallAt10,
+        Double citationAccuracy,
+        Double answerCorrectness,
+        Double faithfulness,
+        Double abstentionAccuracy,
         long p50LatencyMs,
         long p95LatencyMs,
         long inputTokens,

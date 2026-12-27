@@ -65,6 +65,17 @@ class GoldenSetLoaderTest {
     }
 
     @Test
+    void reportsPhysicalLineNumberWhenBlankLinesPrecedeMalformedRecord() {
+        String jsonl = validLine("q1") + "\n\n" + validLine("q2") + "\n   \n" + "{\"question\":";
+
+        assertThatThrownBy(() -> loader.parse(jsonl))
+                .isInstanceOfSatisfying(GoldenSetParseException.class, error -> {
+                    assertThat(error.lineNumber()).isEqualTo(5);
+                    assertThat(error).hasMessageContaining("line 5: invalid JSON");
+                });
+    }
+
+    @Test
     void rejectsNonObjectLine() {
         assertLineError("[]", 1, "expected a JSON object");
     }

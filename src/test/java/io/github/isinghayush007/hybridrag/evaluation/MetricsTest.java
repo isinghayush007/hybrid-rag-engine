@@ -46,6 +46,16 @@ class MetricsTest {
     }
 
     @Test
+    void annRecallUsesExactBaselineInsteadOfGoldChunks() {
+        List<String> annRanking = List.of("a", "b");
+        List<String> exactBaseline = List.of("a", "c");
+        List<String> gold = List.of("b");
+
+        assertThat(Metrics.annRecallAt10(annRanking, exactBaseline)).isEqualTo(0.5);
+        assertThat(Metrics.recallAt10(annRanking, gold)).isEqualTo(1.0);
+    }
+
+    @Test
     void recallAtKWithNoGoldChunksIsZero() {
         assertThat(Metrics.recallAtK(List.of("a"), List.of(), 10)).isEqualTo(0.0);
         assertThat(Metrics.recallAtK(List.of("a"), null, 10)).isEqualTo(0.0);
@@ -109,16 +119,18 @@ class MetricsTest {
     }
 
     @Test
-    void abstentionAccuracyAveragesCorrectDecisionsOverAllQuestions() {
+    void abstentionAccuracySkipsRetrievalOnlyRows() {
         List<QuestionEvaluation> results = List.of(
                 result("c", true, AnswerOutcome.ANSWERED, List.of(),
                         null, null, List.of(), null, 1, 0, 0, 0.0, List.of()),
                 result("c", false, AnswerOutcome.ANSWERED, List.of(),
-                        null, null, List.of(), null, 1, 0, 0, 0.0, List.of()));
+                        null, null, List.of(), null, 1, 0, 0, 0.0, List.of()),
+                result("c", true, null, List.of("g1"),
+                        1.0, 1.0, List.of(), null, 1, 0, 0, 0.0, List.of()));
 
         assertThat(Metrics.abstentionAccuracy(results)).isEqualTo(0.5);
-        assertThat(Metrics.abstentionAccuracy(List.of())).isZero();
-        assertThat(Metrics.abstentionAccuracy(null)).isZero();
+        assertThat(Metrics.abstentionAccuracy(List.of())).isNull();
+        assertThat(Metrics.abstentionAccuracy(null)).isNull();
     }
 
     @Test
@@ -164,16 +176,108 @@ class MetricsTest {
         assertThat(metrics.answerableCount()).isEqualTo(2);
         assertThat(metrics.retrievalScoredCount()).isEqualTo(2);
         assertThat(metrics.citationScoredCount()).isEqualTo(2);
+        assertThat(metrics.abstentionScoredCount()).isEqualTo(4);
         assertThat(metrics.recallAt10()).isCloseTo(0.5, within(1e-12));
         assertThat(metrics.ndcgAt10()).isCloseTo(0.5, within(1e-12));
         assertThat(metrics.citationAccuracy()).isCloseTo(0.5, within(1e-12));
         assertThat(metrics.abstentionAccuracy()).isCloseTo(0.5, within(1e-12));
+        assertThat(metrics.annRecallAt10()).isNull();
+        assertThat(metrics.answerCorrectness()).isNull();
+        assertThat(metrics.faithfulness()).isNull();
         assertThat(metrics.p50LatencyMs()).isEqualTo(200L);
         assertThat(metrics.p95LatencyMs()).isEqualTo(400L);
         assertThat(metrics.inputTokens()).isEqualTo(1000L);
         assertThat(metrics.outputTokens()).isEqualTo(500L);
         assertThat(metrics.estimatedCostUsd()).isCloseTo(0.06, within(1e-12));
         assertThat(metrics.degradedQuestionCount()).isEqualTo(2);
+    }
+
+    @Test
+    void aggregateKeepsAnnRecallAndAnswerQualitySeparateFromGoldAndCitation() {
+        QuestionEvaluation evaluated = new QuestionEvaluation(
+                "question", "c", true, AnswerOutcome.ANSWERED, "answer",
+                List.of("g1"), List.of("g1"), 0.5, 0.5,
+                List.of("e1"), 1.0,
+                List.of("g1"), 1.0, 0.8, 0.9,
+                10, "model", 0, 0, 0.01, List.of(), null);
+        QuestionEvaluation retrievalOnly = new QuestionEvaluation(
+                "question", "c", false, null, null,
+                List.of("x"), List.of(), null, null,
+                List.of(), null, List.of(), null, null, null,
+                20, null, 0, 0, 0.0, List.of(), null);
+
+        AggregateMetrics metrics = Metrics.aggregate(List.of(evaluated, retrievalOnly));
+
+        assertThat(evaluated.goldChunkIds()).containsExactly("g1");
+        assertThat(evaluated.exactChunkIds()).containsExactly("e1");
+        assertThat(metrics.retrievalScoredCount()).isEqualTo(1);
+        assertThat(metrics.recallAt10()).isEqualTo(0.5);
+        assertThat(metrics.annRecallScoredCount()).isEqualTo(1);
+        assertThat(metrics.annRecallAt10()).isEqualTo(1.0);
+        assertThat(metrics.citationScoredCount()).isEqualTo(1);
+        assertThat(metrics.answerCorrectnessScoredCount()).isEqualTo(1);
+        assertThat(metrics.answerCorrectness()).isEqualTo(0.8);
+        assertThat(metrics.faithfulnessScoredCount()).isEqualTo(1);
+        assertThat(metrics.faithfulness()).isEqualTo(0.9);
+        assertThat(metrics.abstentionScoredCount()).isEqualTo(1);
+        assertThat(metrics.abstentionAccuracy()).isEqualTo(1.0);
+    }
+
+    @Test
+    void aggregateRetrievalOnlyRowsHaveNullAnswerMetrics() {
+        QuestionEvaluation retrievalOnly = new QuestionEvaluation(
+                "question", "c", true, null, null,
+                List.of("g1"), List.of("g1"), 1.0, 1.0,
+                List.of(), null, List.of(), null, null, null,
+                10, null, 0, 0, 0.0, List.of(), null);
+
+        AggregateMetrics metrics = Metrics.aggregate(List.of(retrievalOnly));
+
+        assertThat(retrievalOnly.outcome()).isNull();
+        assertThat(retrievalOnly.abstentionCorrect()).isNull();
+        assertThat(metrics.questionCount()).isEqualTo(1);
+        assertThat(metrics.answerableCount()).isEqualTo(1);
+        assertThat(metrics.retrievalScoredCount()).isEqualTo(1);
+        assertThat(metrics.recallAt10()).isEqualTo(1.0);
+        assertThat(metrics.ndcgAt10()).isEqualTo(1.0);
+        assertThat(metrics.annRecallScoredCount()).isZero();
+        assertThat(metrics.annRecallAt10()).isNull();
+        assertThat(metrics.citationScoredCount()).isZero();
+        assertThat(metrics.citationAccuracy()).isNull();
+        assertThat(metrics.answerCorrectnessScoredCount()).isZero();
+        assertThat(metrics.answerCorrectness()).isNull();
+        assertThat(metrics.faithfulnessScoredCount()).isZero();
+        assertThat(metrics.faithfulness()).isNull();
+        assertThat(metrics.abstentionScoredCount()).isZero();
+        assertThat(metrics.abstentionAccuracy()).isNull();
+    }
+
+    @Test
+    void aggregateIgnoresZeroScoresOnNonApplicableRows() {
+        QuestionEvaluation noGoldAbstained = new QuestionEvaluation(
+                "question", "c", false, AnswerOutcome.ABSTAINED, null,
+                List.of("x"), List.of(), 0.0, 0.0,
+                List.of(), 0.0,
+                List.of(), 0.0, null, null,
+                10, "model", 0, 0, 0.0, List.of(), null);
+        QuestionEvaluation retrievalOnly = new QuestionEvaluation(
+                "question", "c", true, null, null,
+                List.of("x"), List.of("g1"), null, null,
+                List.of("e1"), null,
+                List.of("x"), 0.0, null, null,
+                10, null, 0, 0, 0.0, List.of(), null);
+
+        AggregateMetrics metrics = Metrics.aggregate(List.of(noGoldAbstained, retrievalOnly));
+
+        assertThat(metrics.retrievalScoredCount()).isZero();
+        assertThat(metrics.recallAt10()).isNull();
+        assertThat(metrics.ndcgAt10()).isNull();
+        assertThat(metrics.annRecallScoredCount()).isZero();
+        assertThat(metrics.annRecallAt10()).isNull();
+        assertThat(metrics.citationScoredCount()).isZero();
+        assertThat(metrics.citationAccuracy()).isNull();
+        assertThat(metrics.abstentionScoredCount()).isEqualTo(1);
+        assertThat(metrics.abstentionAccuracy()).isEqualTo(1.0);
     }
 
     @Test
@@ -213,17 +317,24 @@ class MetricsTest {
     }
 
     @Test
-    void emptyAggregateIsAllZero() {
+    void emptyAggregateHasNullMetricsAndZeroCounts() {
         AggregateMetrics metrics = Metrics.aggregate(List.of());
 
         assertThat(metrics.questionCount()).isZero();
         assertThat(metrics.answerableCount()).isZero();
         assertThat(metrics.retrievalScoredCount()).isZero();
+        assertThat(metrics.annRecallScoredCount()).isZero();
         assertThat(metrics.citationScoredCount()).isZero();
-        assertThat(metrics.recallAt10()).isZero();
-        assertThat(metrics.ndcgAt10()).isZero();
-        assertThat(metrics.citationAccuracy()).isZero();
-        assertThat(metrics.abstentionAccuracy()).isZero();
+        assertThat(metrics.answerCorrectnessScoredCount()).isZero();
+        assertThat(metrics.faithfulnessScoredCount()).isZero();
+        assertThat(metrics.abstentionScoredCount()).isZero();
+        assertThat(metrics.recallAt10()).isNull();
+        assertThat(metrics.ndcgAt10()).isNull();
+        assertThat(metrics.annRecallAt10()).isNull();
+        assertThat(metrics.citationAccuracy()).isNull();
+        assertThat(metrics.answerCorrectness()).isNull();
+        assertThat(metrics.faithfulness()).isNull();
+        assertThat(metrics.abstentionAccuracy()).isNull();
         assertThat(metrics.p50LatencyMs()).isZero();
         assertThat(metrics.p95LatencyMs()).isZero();
         assertThat(metrics.inputTokens()).isZero();
@@ -245,7 +356,7 @@ class MetricsTest {
 
         assertThat(metrics.answerableCount()).isZero();
         assertThat(metrics.retrievalScoredCount()).isZero();
-        assertThat(metrics.recallAt10()).isZero();
+        assertThat(metrics.recallAt10()).isNull();
         assertThat(metrics.abstentionAccuracy()).isEqualTo(0.5);
     }
 

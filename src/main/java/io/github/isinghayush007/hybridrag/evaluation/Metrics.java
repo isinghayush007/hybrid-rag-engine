@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -22,19 +23,27 @@ import java.util.stream.Collectors;
  *   <li><b>nDCG@k</b> = DCG@k / IDCG@k with binary relevance: DCG@k =
  *       sum(rel_i / log2(i + 1)) for 1-based ranks i = 1..k, and IDCG@k is the DCG of the ideal
  *       ranking with min(|gold|, k) relevant items first.
+ *   <li><b>ANN recall@k</b> = recall of the approximate ranking against the exact-search
+ *       baseline ranking, not against gold chunk IDs. This isolates ANN index quality from
+ *       retrieval quality against the golden set.
  *   <li><b>Citation accuracy</b> = |distinct cited chunks that are gold| / |distinct cited
  *       chunks|. It is a precision-style measure over the chunks an answer chose to cite.
  *   <li><b>Abstention correctness</b> = answerable question answered, or unanswerable question
- *       abstained. Errors are never correct.
+ *       abstained. Errors are never correct. A retrieval-only row has no answer-stage outcome,
+ *       so its abstention correctness is {@code null} (not applicable).
  *   <li><b>Latency percentile</b> = nearest-rank: for p in [0,100], sort ascending and take the
  *       value at rank max(1, ceil(p / 100 * n)); p=0 is the minimum and p=100 the maximum.
  * </ul>
  *
- * <p>Edge behavior: recall, nDCG, and citation accuracy return {@code 0.0} when their denominator
- * is empty (no gold chunks or no citations). Percentiles of an empty set return {@code 0}. The
- * aggregate helpers omit per-question retrieval/citation scores that are {@code null}; if no
- * question is applicable the aggregate is {@code 0.0}. Abstention accuracy is averaged over all
- * questions, so an all-unanswerable golden set is still fully defined.
+ * <p>Edge behavior: recall, nDCG, ANN recall, and citation accuracy return {@code 0.0} from the
+ * single-question helpers when their denominator is empty (no gold/exact-baseline chunks or no
+ * citations). Percentiles of an empty set return {@code 0}. Aggregate metrics instead return
+ * {@code null} when no question is applicable, so reports can render N/A rather than a misleading
+ * zero; the matching scored count is the denominator. Retrieval denominators require non-empty
+ * gold/exact baseline IDs and citation denominators require an {@code ANSWERED} outcome, so even
+ * a caller-supplied zero for a no-gold or abstained row cannot create a misleading aggregate.
+ * Answer-correctness and faithfulness are caller-supplied per-question scores in [0,1],
+ * aggregated only where present.
  */
 public final class Metrics {
 
@@ -89,6 +98,17 @@ public final class Metrics {
         return idealDcg == 0.0 ? 0.0 : dcg / idealDcg;
     }
 
+    /** Recall of an approximate ranking against the exact-search baseline ranking. */
+    public static double annRecallAt10(
+            List<String> annChunkIds, Collection<String> exactChunkIds) {
+        return annRecallAtK(annChunkIds, exactChunkIds, DEFAULT_K);
+    }
+
+    public static double annRecallAtK(
+            List<String> annChunkIds, Collection<String> exactChunkIds, int k) {
+        return recallAtK(annChunkIds, exactChunkIds, k);
+    }
+
     public static double citationAccuracy(
             Collection<String> citedChunkIds, Collection<String> goldChunkIds) {
         Set<String> cited = normalized(citedChunkIds);
@@ -107,13 +127,23 @@ public final class Metrics {
         return answerable ? outcome == AnswerOutcome.ANSWERED : outcome == AnswerOutcome.ABSTAINED;
     }
 
-    /** Correct answer/abstain decisions divided by all questions; empty input gives 0.0. */
-    public static double abstentionAccuracy(Collection<QuestionEvaluation> results) {
+    /**
+     * Correct answer/abstain decisions divided by questions with an answer-stage outcome.
+     * Returns {@code null} when no question reached the answer stage.
+     */
+    public static Double abstentionAccuracy(Collection<QuestionEvaluation> results) {
         if (results == null || results.isEmpty()) {
-            return 0.0;
+            return null;
         }
-        long correct = results.stream().filter(QuestionEvaluation::abstentionCorrect).count();
-        return (double) correct / results.size();
+        List<Boolean> scored = results.stream()
+                .map(QuestionEvaluation::abstentionCorrect)
+                .filter(Objects::nonNull)
+                .toList();
+        if (scored.isEmpty()) {
+            return null;
+        }
+        long correct = scored.stream().filter(Boolean::booleanValue).count();
+        return (double) correct / scored.size();
     }
 
     public static long percentile(Collection<Long> values, int percentile) {
@@ -131,24 +161,37 @@ public final class Metrics {
         return sorted[Math.max(0, rank - 1)];
     }
 
-    /** Aggregates over all questions; retrieval and citation means skip non-applicable rows. */
+    /** Aggregates all questions; metrics with no applicable rows are {@code null}. */
     public static AggregateMetrics aggregate(Collection<QuestionEvaluation> results) {
         List<QuestionEvaluation> items = results == null ? List.of() : List.copyOf(results);
         int questionCount = items.size();
         int answerableCount = (int) items.stream().filter(QuestionEvaluation::answerable).count();
         List<Double> recalls = items.stream()
+                .filter(result -> !result.goldChunkIds().isEmpty())
                 .map(QuestionEvaluation::recallAt10)
                 .filter(Objects::nonNull)
                 .toList();
         List<Double> ndcgs = items.stream()
+                .filter(result -> !result.goldChunkIds().isEmpty())
                 .map(QuestionEvaluation::ndcgAt10)
                 .filter(Objects::nonNull)
                 .toList();
+        List<Double> annRecalls = items.stream()
+                .filter(result -> !result.exactChunkIds().isEmpty())
+                .map(QuestionEvaluation::annRecallAt10)
+                .filter(Objects::nonNull)
+                .toList();
         List<Double> citationScores = items.stream()
+                .filter(result -> result.outcome() == AnswerOutcome.ANSWERED)
                 .map(QuestionEvaluation::citationAccuracy)
                 .filter(Objects::nonNull)
                 .toList();
-        double abstentionAccuracy = abstentionAccuracy(items);
+        List<Double> answerCorrectnessScores = scores(items, QuestionEvaluation::answerCorrectness);
+        List<Double> faithfulnessScores = scores(items, QuestionEvaluation::faithfulness);
+        List<Boolean> abstentionScores = items.stream()
+                .map(QuestionEvaluation::abstentionCorrect)
+                .filter(Objects::nonNull)
+                .toList();
         long p50 = percentile(items.stream().map(QuestionEvaluation::latencyMs).toList(), 50);
         long p95 = percentile(items.stream().map(QuestionEvaluation::latencyMs).toList(), 95);
         long inputTokens = items.stream().mapToLong(QuestionEvaluation::inputTokens).sum();
@@ -161,11 +204,18 @@ public final class Metrics {
                 questionCount,
                 answerableCount,
                 recalls.size(),
+                annRecalls.size(),
                 citationScores.size(),
+                answerCorrectnessScores.size(),
+                faithfulnessScores.size(),
+                abstentionScores.size(),
                 mean(recalls),
                 mean(ndcgs),
+                mean(annRecalls),
                 mean(citationScores),
-                abstentionAccuracy,
+                mean(answerCorrectnessScores),
+                mean(faithfulnessScores),
+                abstentionAccuracy(items),
                 p50,
                 p95,
                 inputTokens,
@@ -210,9 +260,14 @@ public final class Metrics {
                 .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
-    private static double mean(List<Double> values) {
+    private static List<Double> scores(
+            List<QuestionEvaluation> items, Function<QuestionEvaluation, Double> accessor) {
+        return items.stream().map(accessor).filter(Objects::nonNull).toList();
+    }
+
+    private static Double mean(List<Double> values) {
         if (values.isEmpty()) {
-            return 0.0;
+            return null;
         }
         return values.stream().mapToDouble(Double::doubleValue).average().orElse(0.0);
     }

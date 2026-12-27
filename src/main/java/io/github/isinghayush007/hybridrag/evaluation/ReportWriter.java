@@ -13,18 +13,19 @@ import java.util.Map;
 /**
  * Writes an {@link EvaluationReport} as deterministic, machine-readable JSON and as a Markdown
  * report whose overall table compares runs and whose category tables split each run's aggregate
- * metrics by golden-set category.
+ * metrics by golden-set category. Metric cells include their applicability count and render
+ * {@code N/A (n=0)} when a metric has no applicable questions.
  */
 public final class ReportWriter {
 
     private static final ObjectMapper MAPPER = new ObjectMapper()
             .enable(SerializationFeature.INDENT_OUTPUT);
     private static final String TABLE_HEADER = """
-            | Run | Questions | Recall@10 | nDCG@10 | Citation accuracy | Abstention accuracy | p50 latency (ms) | p95 latency (ms) | Est. cost (USD) |
-            | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |""";
+            | Run | Questions | Recall@10 | nDCG@10 | ANN recall@10 | Citation accuracy | Answer correctness | Faithfulness | Abstention accuracy | p50 latency (ms) | p95 latency (ms) | Est. cost (USD) |
+            | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |""";
     private static final String CATEGORY_HEADER = """
-            | Category | Questions | Recall@10 | nDCG@10 | Citation accuracy | Abstention accuracy | p50 latency (ms) | p95 latency (ms) | Est. cost (USD) |
-            | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |""";
+            | Category | Questions | Recall@10 | nDCG@10 | ANN recall@10 | Citation accuracy | Answer correctness | Faithfulness | Abstention accuracy | p50 latency (ms) | p95 latency (ms) | Est. cost (USD) |
+            | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |""";
 
     public String toJson(EvaluationReport report) {
         if (report == null) {
@@ -75,18 +76,24 @@ public final class ReportWriter {
     private static String row(String label, AggregateMetrics metrics) {
         return "| " + escape(label)
                 + " | " + metrics.questionCount()
-                + " | " + metric(metrics.recallAt10())
-                + " | " + metric(metrics.ndcgAt10())
-                + " | " + metric(metrics.citationAccuracy())
-                + " | " + metric(metrics.abstentionAccuracy())
+                + " | " + metric(metrics.recallAt10(), metrics.retrievalScoredCount())
+                + " | " + metric(metrics.ndcgAt10(), metrics.retrievalScoredCount())
+                + " | " + metric(metrics.annRecallAt10(), metrics.annRecallScoredCount())
+                + " | " + metric(metrics.citationAccuracy(), metrics.citationScoredCount())
+                + " | " + metric(metrics.answerCorrectness(), metrics.answerCorrectnessScoredCount())
+                + " | " + metric(metrics.faithfulness(), metrics.faithfulnessScoredCount())
+                + " | " + metric(metrics.abstentionAccuracy(), metrics.abstentionScoredCount())
                 + " | " + metrics.p50LatencyMs()
                 + " | " + metrics.p95LatencyMs()
                 + " | " + cost(metrics.estimatedCostUsd())
                 + " |";
     }
 
-    private static String metric(double value) {
-        return String.format(Locale.ROOT, "%.4f", value);
+    private static String metric(Double value, int applicableCount) {
+        String rendered = value == null
+                ? "N/A"
+                : String.format(Locale.ROOT, "%.4f", value);
+        return rendered + " (n=" + applicableCount + ")";
     }
 
     private static String cost(double value) {

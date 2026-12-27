@@ -5,10 +5,15 @@ import java.util.List;
 /**
  * Per-question evaluation result.
  *
- * <p>Retrieval and citation scores are nullable when the metric does not apply: retrieval scores
- * are {@code null} when the question has no gold chunk IDs, and citation accuracy is {@code null}
- * when no answer was produced (abstention or error). Latency, token counts, and cost are always
- * recorded so failed runs remain visible in the report.
+ * <p>All answer-stage fields are nullable so a retrieval-only run can be represented honestly:
+ * {@code outcome}, {@code answer}, citation/answer-quality scores, and {@code abstentionCorrect}
+ * stay {@code null} when no answer stage ran. {@code exactChunkIds} holds the exact-search
+ * baseline ranking for ANN recall, independent of the gold chunk IDs used for gold recall.
+ *
+ * <p>Retrieval and citation scores are also nullable when their metric does not apply:
+ * retrieval scores are {@code null} when the question has no gold chunk IDs, and citation
+ * accuracy is {@code null} when no answer was produced. Latency, token counts, and cost are
+ * always recorded so failed runs remain visible in the report.
  */
 public record QuestionEvaluation(
         String question,
@@ -20,8 +25,12 @@ public record QuestionEvaluation(
         List<String> goldChunkIds,
         Double recallAt10,
         Double ndcgAt10,
+        List<String> exactChunkIds,
+        Double annRecallAt10,
         List<String> citedChunkIds,
         Double citationAccuracy,
+        Double answerCorrectness,
+        Double faithfulness,
         long latencyMs,
         String answerModel,
         long inputTokens,
@@ -29,7 +38,7 @@ public record QuestionEvaluation(
         double estimatedCostUsd,
         List<String> degraded,
         String error,
-        boolean abstentionCorrect) {
+        Boolean abstentionCorrect) {
 
     public QuestionEvaluation {
         if (question == null || question.isBlank()) {
@@ -37,9 +46,6 @@ public record QuestionEvaluation(
         }
         if (category == null || category.isBlank()) {
             throw new IllegalArgumentException("category must not be blank");
-        }
-        if (outcome == null) {
-            throw new IllegalArgumentException("outcome must not be null");
         }
         if (latencyMs < 0) {
             throw new IllegalArgumentException("latencyMs must not be negative");
@@ -52,19 +58,69 @@ public record QuestionEvaluation(
         }
         requireUnitInterval(recallAt10, "recallAt10");
         requireUnitInterval(ndcgAt10, "ndcgAt10");
+        requireUnitInterval(annRecallAt10, "annRecallAt10");
         requireUnitInterval(citationAccuracy, "citationAccuracy");
+        requireUnitInterval(answerCorrectness, "answerCorrectness");
+        requireUnitInterval(faithfulness, "faithfulness");
         retrievedChunkIds = retrievedChunkIds == null ? List.of() : List.copyOf(retrievedChunkIds);
         goldChunkIds = goldChunkIds == null ? List.of() : List.copyOf(goldChunkIds);
+        exactChunkIds = exactChunkIds == null ? List.of() : List.copyOf(exactChunkIds);
         citedChunkIds = citedChunkIds == null ? List.of() : List.copyOf(citedChunkIds);
         degraded = degraded == null ? List.of() : List.copyOf(degraded);
-        abstentionCorrect = Metrics.abstentionCorrect(answerable, outcome);
+        abstentionCorrect = outcome == null ? null : Metrics.abstentionCorrect(answerable, outcome);
     }
 
-    /**
-     * Convenience constructor that derives {@code abstentionCorrect} from the answerability label
-     * and outcome. The canonical component always stores that derived value, so JSON round-trips
-     * and reports cannot disagree with the metric formula.
-     */
+    /** Full constructor; {@code abstentionCorrect} is derived from answerability and outcome. */
+    public QuestionEvaluation(
+            String question,
+            String category,
+            boolean answerable,
+            AnswerOutcome outcome,
+            String answer,
+            List<String> retrievedChunkIds,
+            List<String> goldChunkIds,
+            Double recallAt10,
+            Double ndcgAt10,
+            List<String> exactChunkIds,
+            Double annRecallAt10,
+            List<String> citedChunkIds,
+            Double citationAccuracy,
+            Double answerCorrectness,
+            Double faithfulness,
+            long latencyMs,
+            String answerModel,
+            long inputTokens,
+            long outputTokens,
+            double estimatedCostUsd,
+            List<String> degraded,
+            String error) {
+        this(
+                question,
+                category,
+                answerable,
+                outcome,
+                answer,
+                retrievedChunkIds,
+                goldChunkIds,
+                recallAt10,
+                ndcgAt10,
+                exactChunkIds,
+                annRecallAt10,
+                citedChunkIds,
+                citationAccuracy,
+                answerCorrectness,
+                faithfulness,
+                latencyMs,
+                answerModel,
+                inputTokens,
+                outputTokens,
+                estimatedCostUsd,
+                degraded,
+                error,
+                null);
+    }
+
+    /** Convenience constructor for runs without answer-quality or exact-baseline scoring. */
     public QuestionEvaluation(
             String question,
             String category,
@@ -94,8 +150,12 @@ public record QuestionEvaluation(
                 goldChunkIds,
                 recallAt10,
                 ndcgAt10,
+                List.of(),
+                null,
                 citedChunkIds,
                 citationAccuracy,
+                null,
+                null,
                 latencyMs,
                 answerModel,
                 inputTokens,
@@ -103,7 +163,7 @@ public record QuestionEvaluation(
                 estimatedCostUsd,
                 degraded,
                 error,
-                false);
+                null);
     }
 
     private static void requireUnitInterval(Double value, String field) {
@@ -112,7 +172,7 @@ public record QuestionEvaluation(
         }
     }
 
-    /** The answer path outcome used to judge abstention behavior. */
+    /** The answer path outcome, or {@code null} when the run stopped after retrieval. */
     public enum AnswerOutcome {
         ANSWERED,
         ABSTAINED,
