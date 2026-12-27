@@ -181,11 +181,25 @@ class DefaultEvaluationRunnerTest {
         runner(properties, "openai", "", "").run(properties);
 
         verify(retriever, never()).retrieveExactBaseline(anyString(), anyInt());
+        verify(corpusIndexer).prepare(
+                eq(materializerConfig), eq(true), eq(false), eq(true));
         JsonNode run = MAPPER.readTree(outputDirectory.resolve("repeat-1.json").toFile())
                 .get("runs").get(0);
         assertThat(run.get("results").get(0).get("exactChunkIds")).hasSize(0);
         assertThat(run.get("results").get(0).get("annRecallAt10").isNull()).isTrue();
         assertThat(run.get("overall").get("annRecallAt10").isNull()).isTrue();
+    }
+
+    @Test
+    void fixedBaselineWithBm25UsesSparseProductionIndexing() throws Exception {
+        EvaluationProperties properties = properties(
+                true, "fixed-hybrid,bm25", false, false, 1, false, false);
+
+        runner(properties, "openai", "", "").run(properties);
+
+        verify(corpusIndexer).prepare(
+                eq(materializerConfig), eq(true), eq(false), eq(true));
+        verify(retriever, never()).retrieveExactBaseline(anyString(), anyInt());
     }
 
     @Test

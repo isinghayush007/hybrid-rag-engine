@@ -174,6 +174,45 @@ class EvaluationCorpusIndexerTest {
     }
 
     @Test
+    void baselineHnswIsRequiredWhenProductionDenseIsNotSelected() throws Exception {
+        stubFullIngestion();
+        when(retriever.baselineQdrantIndex()).thenReturn(baselineQdrant);
+        when(baselineQdrant.collectionStatus()).thenReturn(Mono.just(ready()));
+        when(embeddingClient.embed(anyList())).thenAnswer(invocation -> {
+            List<String> texts = invocation.getArgument(0);
+            return Mono.just(texts.stream().map(text -> new float[] {0.1f, 0.2f}).toList());
+        });
+        when(retriever.indexBaselineInBatches(anyList(), anyList(), anyInt(), eq(true)))
+                .thenReturn(Mono.empty());
+
+        EvaluationCorpusIndexer.PreparedCorpus result = indexer().prepare(
+                materializerConfig, true, false, false);
+
+        assertThat(result.rebuilt()).isTrue();
+        verify(baselineQdrant).collectionStatus();
+        verifyNoInteractions(qdrantIndex);
+    }
+
+    @Test
+    void baselineHnswTimeoutFailsEvenWhenProductionHnswIsNotRequired() {
+        stubFullIngestion();
+        when(retriever.baselineQdrantIndex()).thenReturn(baselineQdrant);
+        when(baselineQdrant.collectionStatus()).thenReturn(Mono.just(
+                new QdrantCollectionStatus("green", 10, 0, 10, 16, 100)));
+        when(embeddingClient.embed(anyList())).thenAnswer(invocation -> {
+            List<String> texts = invocation.getArgument(0);
+            return Mono.just(texts.stream().map(text -> new float[] {0.1f, 0.2f}).toList());
+        });
+        when(retriever.indexBaselineInBatches(anyList(), anyList(), anyInt(), eq(true)))
+                .thenReturn(Mono.empty());
+
+        assertThatThrownBy(() -> indexer().prepare(materializerConfig, true, false, false))
+                .isInstanceOf(EvaluationSetupException.class)
+                .hasMessageContaining("fixed baseline Qdrant HNSW is not ready");
+        assertThat(Files.exists(indexer().markerPath())).isFalse();
+    }
+
+    @Test
     void sparseOnlyBuildUsesLuceneWithoutEmbeddings() throws Exception {
         String documentId = DocumentIdentity.documentId(URL);
         String versionId = DocumentIdentity.versionId(
@@ -254,6 +293,22 @@ class EvaluationCorpusIndexerTest {
         assertThat(Files.exists(indexer().markerPath())).isFalse();
         verify(retriever, never()).indexBaselineInBatches(
                 anyList(), anyList(), anyInt(), anyBoolean());
+    }
+
+    private void stubFullIngestion() {
+        String documentId = DocumentIdentity.documentId(URL);
+        String versionId = DocumentIdentity.versionId(
+                documentId, Hashing.sha256(CONTENT), indexConfig.hash());
+        when(documentService.register(FILE, null, CONTENT, URL))
+                .thenReturn(Mono.just(new io.github.isinghayush007.hybridrag.document
+                        .RegistrationResult(
+                        new IngestionResponse(documentId, versionId, "INDEXING"), true)));
+        when(ingestionService.ingest(versionId)).thenReturn(Mono.empty());
+        when(documentService.get(documentId)).thenReturn(Mono.just(new DocumentView(
+                documentId, URL, FILE, versionId, "READY", 1, indexConfig.hash(),
+                Instant.now(), Instant.now(), List.of(new VersionView(
+                        versionId, "READY", Hashing.sha256(CONTENT), 1, null, null,
+                        indexConfig.hash(), Instant.now(), Instant.now())))));
     }
 
     private EvaluationCorpusIndexer indexer() {

@@ -196,9 +196,11 @@ public class EvaluationCorpusIndexer {
         }
         if (requireHnsw) {
             awaitHnsw(qdrantIndex, "production");
-            if (buildFixedBaseline) {
-                awaitHnsw(retriever.baselineQdrantIndex(), "fixed baseline");
-            }
+        }
+        if (buildFixedBaseline) {
+            // The fixed baseline has its own Qdrant collection; it must be HNSW-ready even
+            // when no production dense mode was selected.
+            awaitHnsw(retriever.baselineQdrantIndex(), "fixed baseline");
         }
         writeMarker(new IndexMarker(
                 expected.schemaVersion(),

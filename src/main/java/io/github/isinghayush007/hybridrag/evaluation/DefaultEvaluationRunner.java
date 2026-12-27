@@ -168,7 +168,9 @@ public class DefaultEvaluationRunner implements EvaluationRunner {
         return new RunPlan(
                 selection,
                 answerPath,
-                !selection.requiresEmbeddings() && !answerPath,
+                // Production dense indexing is only needed when a production dense mode (or
+                // the answer path) is selected. The fixed baseline has its own dense store.
+                !productionDense,
                 productionDense,
                 productionDense);
     }
