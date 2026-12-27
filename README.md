@@ -46,14 +46,3 @@ Tests use Testcontainers, so Docker must be running:
 ```bash
 mvn verify
 ```
-
-## Delivery increments
-
-1. Service foundation and CI
-2. Document parsing and heading-aware chunking
-3. PostgreSQL document registry and ingestion API
-4. Lucene, Qdrant, and embedding indexes
-5. Concurrent hybrid retrieval and reciprocal rank fusion
-6. Reranking, grounded generation, citations, and abstention
-7. Failure handling, observability, and Docker Compose
-8. Golden-set evaluation and comparison reports
