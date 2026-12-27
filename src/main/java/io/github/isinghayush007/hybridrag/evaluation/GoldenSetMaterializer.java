@@ -367,7 +367,7 @@ public final class GoldenSetMaterializer {
         for (int index : ordered) {
             TextRange range = chunkRanges.get(index);
             if (range.start() > coveredUntil) {
-                if (!isWhitespace(text.fullText(), coveredUntil, range.start())) {
+                if (!isIgnorableGap(text.fullText(), coveredUntil, range.start())) {
                     throw coverageGap(anchor, occurrence, projection, coveredUntil, range.start());
                 }
                 coveredUntil = range.start();
@@ -380,18 +380,13 @@ public final class GoldenSetMaterializer {
             }
         }
         if (coveredUntil < occurrence.end()
-                && !isWhitespace(text.fullText(), coveredUntil, occurrence.end())) {
+                && !isIgnorableGap(text.fullText(), coveredUntil, occurrence.end())) {
             throw coverageGap(anchor, occurrence, projection, coveredUntil, occurrence.end());
         }
     }
 
-    private static boolean isWhitespace(String text, int start, int end) {
-        for (int index = start; index < end; index++) {
-            if (!Character.isWhitespace(text.charAt(index))) {
-                return false;
-            }
-        }
-        return true;
+    private static boolean isIgnorableGap(String text, int start, int end) {
+        return EvidenceText.normalize(text.substring(start, end)).isEmpty();
     }
 
     private static GoldenSetMaterializationException coverageGap(
@@ -526,31 +521,104 @@ public final class GoldenSetMaterializer {
         return new PageText(
                 full,
                 List.copyOf(sections),
-                locateChunks(full, headingChunks),
-                locateChunks(full, fixedChunks));
+                locateHeadingChunks(full, sections, headingChunks),
+                alignChunks(full, fixedChunks, 0));
     }
 
-    /** Locates normalized chunks in order; the cursor advances one char to allow overlaps. */
-    private static List<TextRange> locateChunks(String fullText, List<DocumentChunk> chunks) {
+    /** Aligns heading chunks within their heading/page groups, then shifts to global offsets. */
+    private static List<TextRange> locateHeadingChunks(
+            String fullText, List<SectionSpan> sections, List<DocumentChunk> chunks) {
         List<TextRange> ranges = new ArrayList<>();
-        int cursor = 0;
+        int sectionIndex = 0;
+        int chunkIndex = 0;
+        while (sectionIndex < sections.size()) {
+            GroupKey key = GroupKey.of(sections.get(sectionIndex).section());
+            int groupEnd = sectionIndex + 1;
+            while (groupEnd < sections.size()
+                    && key.equals(GroupKey.of(sections.get(groupEnd).section()))) {
+                groupEnd++;
+            }
+            List<DocumentChunk> groupChunks = new ArrayList<>();
+            while (chunkIndex < chunks.size()
+                    && key.equals(GroupKey.of(chunks.get(chunkIndex)))) {
+                groupChunks.add(chunks.get(chunkIndex));
+                chunkIndex++;
+            }
+            if (!groupChunks.isEmpty()) {
+                int groupStart = sections.get(sectionIndex).range().start();
+                int groupEndOffset = sections.get(groupEnd - 1).range().end();
+                ranges.addAll(alignChunks(
+                        fullText.substring(groupStart, groupEndOffset),
+                        groupChunks,
+                        groupStart));
+            }
+            sectionIndex = groupEnd;
+        }
+        if (chunkIndex != chunks.size()) {
+            throw new GoldenSetMaterializationException(
+                    "could not align heading chunks with section groups for '"
+                            + chunks.getFirst().sourceUri() + "'");
+        }
+        return List.copyOf(ranges);
+    }
+
+    /**
+     * Deterministic sequence alignment: true overlaps come from suffix/prefix matches, while a
+     * non-overlapping next chunk is found only after the previous chunk's end.
+     */
+    private static List<TextRange> alignChunks(
+            String baseText, List<DocumentChunk> chunks, int globalOffset) {
+        List<TextRange> ranges = new ArrayList<>();
+        String previousText = null;
+        int previousStart = -1;
         for (DocumentChunk chunk : chunks) {
-            String chunkText = EvidenceText.normalize(chunk.text());
-            if (chunkText.isEmpty()) {
+            String currentText = EvidenceText.normalize(chunk.text());
+            if (currentText.isEmpty()) {
                 throw new GoldenSetMaterializationException(
                         "chunk '" + chunk.chunkId() + "' has empty normalized text for '"
                                 + chunk.sourceUri() + "'");
             }
-            int start = fullText.indexOf(chunkText, cursor);
-            if (start < 0) {
+            int start;
+            if (previousText == null) {
+                start = baseText.indexOf(currentText);
+            } else {
+                int overlap = longestSuffixPrefix(previousText, currentText);
+                start = overlap > 0
+                        ? previousStart + previousText.length() - overlap
+                        : baseText.indexOf(currentText, previousStart + previousText.length());
+            }
+            if (start < 0 || !baseText.startsWith(currentText, start)) {
                 throw new GoldenSetMaterializationException(
-                        "could not locate chunk '" + chunk.chunkId()
+                        "could not align chunk '" + chunk.chunkId()
                                 + "' in normalized source text for '" + chunk.sourceUri() + "'");
             }
-            ranges.add(new TextRange(start, start + chunkText.length()));
-            cursor = start + 1;
+            ranges.add(new TextRange(
+                    globalOffset + start, globalOffset + start + currentText.length()));
+            previousText = currentText;
+            previousStart = start;
         }
         return List.copyOf(ranges);
+    }
+
+    private static int longestSuffixPrefix(String previous, String current) {
+        int max = Math.min(previous.length(), current.length());
+        for (int length = max; length > 0; length--) {
+            if (previous.regionMatches(previous.length() - length, current, 0, length)) {
+                return length;
+            }
+        }
+        return 0;
+    }
+
+    private record GroupKey(List<String> headingPath, Integer pageNumber) {
+
+        static GroupKey of(ParsedDocument.Section section) {
+            return new GroupKey(section.headingPath(), section.pageNumber());
+        }
+
+        static GroupKey of(DocumentChunk chunk) {
+            return new GroupKey(chunk.headingPath(), chunk.pageNumber());
+        }
     }
 
     private record TextRange(int start, int end) {

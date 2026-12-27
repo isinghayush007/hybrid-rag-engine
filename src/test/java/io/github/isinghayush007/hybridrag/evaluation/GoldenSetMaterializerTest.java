@@ -115,6 +115,64 @@ class GoldenSetMaterializerTest {
     }
 
     @Test
+    void alignsChunksToTheirOwnSectionsWhenLaterTextIsASubstring() throws IOException {
+        useCorpus("# Guide\n\n## A\n\nabcdef\n\n## B\n\nbcd\n");
+        GoldenSetMaterializer.Config chunkConfig = new GoldenSetMaterializer.Config(
+                new ChunkingConfig(1_000, 0),
+                new ChunkingConfig(2, 0),
+                "heading-config-hash",
+                "fixed-config-hash");
+        GoldenSeed seed = new GoldenSeed(
+                "Question?",
+                "answer",
+                List.of(),
+                GoldenCategories.DIRECT_FACTUAL,
+                true,
+                List.of(new GoldenSeed.EvidenceAnchor(
+                        PAGE_URL, List.of("Guide", "A"), null, "bcd", 1)));
+        List<DocumentChunk> headingChunks = headingChunksFor(chunkConfig);
+        List<DocumentChunk> fixedChunks = fixedChunksFor(chunkConfig);
+        assertThat(headingChunks).extracting(DocumentChunk::text)
+                .containsExactly("abcdef", "bcd");
+        assertThat(fixedChunks).extracting(DocumentChunk::text)
+                .containsExactly("abcdef", "bcd");
+
+        GoldenSetMaterializer.MaterializationResult result =
+                new GoldenSetMaterializer(chunkConfig).plan(corpus, corpusRoot, List.of(seed));
+
+        assertThat(result.headingExamples().getFirst().goldChunkIds())
+                .containsExactly(headingChunks.getFirst().chunkId());
+        assertThat(result.fixedExamples().getFirst().goldChunkIds())
+                .containsExactly(fixedChunks.getFirst().chunkId());
+    }
+
+    @Test
+    void doesNotBridgeGapsThatNormalizationDoesNotTreatAsWhitespace() throws IOException {
+        String separator = String.valueOf((char) 0x2028);
+        useCorpus("# Guide\n\n## Alpha\n\nab" + separator + "cd\n");
+        GoldenSetMaterializer.Config chunkConfig = new GoldenSetMaterializer.Config(
+                new ChunkingConfig(1_000, 0),
+                new ChunkingConfig(1, 0),
+                "heading-config-hash",
+                "fixed-config-hash");
+        String evidence = "ab" + separator + "cd";
+        GoldenSeed seed = new GoldenSeed(
+                "Question?",
+                "answer",
+                List.of(),
+                GoldenCategories.DIRECT_FACTUAL,
+                true,
+                List.of(new GoldenSeed.EvidenceAnchor(
+                        PAGE_URL, List.of("Guide", "Alpha"), null, evidence, 1)));
+
+        assertThatThrownBy(() -> new GoldenSetMaterializer(chunkConfig)
+                .plan(corpus, corpusRoot, List.of(seed)))
+                .isInstanceOf(GoldenSetMaterializationException.class)
+                .hasMessageContaining("incomplete fixed chunk coverage")
+                .hasMessageContaining("gap at");
+    }
+
+    @Test
     void resolvesEvidenceDuplicatedByFixedOverlapToAllGoldChunks() throws IOException {
         GoldenSetMaterializer.Config overlapping = new GoldenSetMaterializer.Config(
                 new ChunkingConfig(1_000, 0),
