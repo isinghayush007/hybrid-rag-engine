@@ -79,6 +79,14 @@ public class LuceneChunkIndex implements AutoCloseable {
         }
     }
 
+    public Mono<Void> checkReadable() {
+        return Mono.<Void>fromCallable(() -> {
+            try (DirectoryReader ignored = DirectoryReader.open(writer)) {
+                return null;
+            }
+        }).subscribeOn(Schedulers.boundedElastic());
+    }
+
     public Mono<Void> indexChunks(List<DocumentChunk> chunks) {
         return Mono.<Void>fromRunnable(() -> {
             chunks.forEach(chunk -> addDocument(toDocument(chunk)));

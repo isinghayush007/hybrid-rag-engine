@@ -50,6 +50,27 @@ class QdrantChunkIndexTest {
     }
 
     @Test
+    void checkReachableReadsCollections() {
+        StepVerifier.create(index.checkReachable()).verifyComplete();
+
+        RecordedRequest request = takeRequest();
+        assertThat(request.method()).isEqualTo("GET");
+        assertThat(request.uri().getPath()).isEqualTo("/collections");
+    }
+
+    @Test
+    void checkReachableFailsOnHttpError() {
+        responseStatus = 503;
+        responseBody = "unavailable";
+
+        StepVerifier.create(index.checkReachable())
+                .expectError(QdrantException.class)
+                .verify();
+
+        assertThat(takeRequest().method()).isEqualTo("GET");
+    }
+
+    @Test
     void ensureCollectionCreatesCollectionWithCosineVectors() throws Exception {
         StepVerifier.create(index.ensureCollection()).verifyComplete();
 
