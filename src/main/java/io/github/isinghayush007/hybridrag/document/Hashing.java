@@ -5,16 +5,16 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 
-final class Hashing {
+public final class Hashing {
 
     private Hashing() {
     }
 
-    static String sha256(String value) {
+    public static String sha256(String value) {
         return sha256(value.getBytes(StandardCharsets.UTF_8));
     }
 
-    static String sha256(byte[] content) {
+    public static String sha256(byte[] content) {
         try {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(content));
         } catch (NoSuchAlgorithmException exception) {

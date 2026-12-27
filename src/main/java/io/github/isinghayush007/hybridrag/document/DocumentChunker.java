@@ -14,7 +14,7 @@ import java.util.stream.Collectors;
 
 public class DocumentChunker {
 
-    static final String STRATEGY = "heading-aware-packed-token-window-v2";
+    public static final String STRATEGY = "heading-aware-packed-token-window-v2";
 
     private final Encoding encoding;
     private final ChunkingConfig config;
