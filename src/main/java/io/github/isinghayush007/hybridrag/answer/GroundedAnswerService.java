@@ -8,6 +8,7 @@ import io.github.isinghayush007.hybridrag.rerank.CohereProperties;
 import io.github.isinghayush007.hybridrag.rerank.CohereRerankClient;
 import io.github.isinghayush007.hybridrag.rerank.RerankResult;
 import io.github.isinghayush007.hybridrag.retrieval.HybridRetrievalService;
+import io.github.isinghayush007.hybridrag.retrieval.RetrievalResult;
 import io.github.isinghayush007.hybridrag.retrieval.RetrievedChunk;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -16,6 +17,7 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 
@@ -70,24 +72,28 @@ public class GroundedAnswerService {
         }
         String normalizedQuestion = question.trim();
         return retrievalService.retrieve(normalizedQuestion, RETRIEVAL_LIMIT)
-                .flatMap(candidates -> rerank(normalizedQuestion, candidates))
-                .flatMap(outcome -> answer(normalizedQuestion, traceId, outcome));
+                .flatMap(retrieval -> rerank(normalizedQuestion, retrieval)
+                        .flatMap(outcome -> answer(normalizedQuestion, traceId, outcome)));
     }
 
-    private Mono<RerankOutcome> rerank(String question, List<RetrievedChunk> candidates) {
+    private Mono<RerankOutcome> rerank(String question, RetrievalResult retrieval) {
+        List<RetrievedChunk> candidates = retrieval.chunks();
         if (candidates.isEmpty()) {
-            return Mono.just(new RerankOutcome(List.of(), List.of()));
+            return Mono.just(new RerankOutcome(List.of(), retrieval.degraded()));
         }
         return rerankClient.rerank(question, candidates.stream().map(RetrievedChunk::text).toList())
-                .map(results -> ranked(candidates, results))
+                .map(results -> ranked(candidates, results, retrieval.degraded()))
                 .onErrorResume(
                         CohereRerankClient.CohereRerankException.class,
-                        failure -> Mono.just(rrfFallback(candidates)));
+                        failure -> Mono.just(rrfFallback(candidates, retrieval.degraded())));
     }
 
-    private RerankOutcome ranked(List<RetrievedChunk> candidates, List<RerankResult> results) {
+    private RerankOutcome ranked(
+            List<RetrievedChunk> candidates,
+            List<RerankResult> results,
+            List<String> retrievalDegraded) {
         if (results.isEmpty()) {
-            return new RerankOutcome(List.of(), List.of());
+            return new RerankOutcome(List.of(), retrievalDegraded);
         }
         Map<String, RankedPassage> uniquePassages = results.stream()
                 .map(result -> new RankedPassage(
@@ -97,23 +103,33 @@ public class GroundedAnswerService {
                         Function.identity(),
                         (first, second) -> first,
                         LinkedHashMap::new));
-        return new RerankOutcome(List.copyOf(uniquePassages.values()), List.of());
+        return new RerankOutcome(List.copyOf(uniquePassages.values()), retrievalDegraded);
     }
 
-    private RerankOutcome rrfFallback(List<RetrievedChunk> candidates) {
+    private RerankOutcome rrfFallback(
+            List<RetrievedChunk> candidates, List<String> retrievalDegraded) {
         List<RankedPassage> passages = candidates.stream()
                 .limit(cohereProperties.topN())
                 .map(chunk -> new RankedPassage(chunk, null))
                 .toList();
-        return new RerankOutcome(passages, List.of(RERANK_DEGRADED));
+        return new RerankOutcome(
+                passages, mergeDegraded(retrievalDegraded, List.of(RERANK_DEGRADED)));
+    }
+
+    private static List<String> mergeDegraded(
+            List<String> retrievalDegraded, List<String> rerankDegraded) {
+        return Stream.concat(retrievalDegraded.stream(), rerankDegraded.stream())
+                .distinct()
+                .toList();
     }
 
     private Mono<AskResponse> answer(String question, String traceId, RerankOutcome outcome) {
         if (outcome.passages().isEmpty()) {
             return Mono.just(abstention(AnswerModels.INSUFFICIENT_EVIDENCE, traceId, outcome.degraded()));
         }
-        if (outcome.degraded().isEmpty()
-                && outcome.passages().getFirst().rerankScore() < answerProperties.evidenceThreshold()) {
+        Double topRerankScore = outcome.passages().getFirst().rerankScore();
+        if (topRerankScore != null
+                && topRerankScore < answerProperties.evidenceThreshold()) {
             return Mono.just(abstention(AnswerModels.INSUFFICIENT_EVIDENCE, traceId, outcome.degraded()));
         }
         Set<String> retrievedChunkIds = outcome.passages().stream()

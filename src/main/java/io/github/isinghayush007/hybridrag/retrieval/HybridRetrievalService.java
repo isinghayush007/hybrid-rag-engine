@@ -5,6 +5,7 @@ import io.github.isinghayush007.hybridrag.document.IndexConfig;
 import io.github.isinghayush007.hybridrag.embedding.OpenAiEmbeddingClient;
 import io.github.isinghayush007.hybridrag.index.lucene.LuceneChunkIndex;
 import io.github.isinghayush007.hybridrag.index.qdrant.QdrantChunkIndex;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -18,6 +19,8 @@ public class HybridRetrievalService {
 
     private static final int RETRIEVER_LIMIT = 20;
     private static final int RRF_K = 60;
+    private static final String DENSE = "dense";
+    private static final String SPARSE = "sparse";
 
     private final OpenAiEmbeddingClient embeddingClient;
     private final LuceneChunkIndex luceneIndex;
@@ -41,9 +44,9 @@ public class HybridRetrievalService {
         this.fusion = fusion;
     }
 
-    public Mono<List<RetrievedChunk>> retrieve(String query, int limit) {
+    public Mono<RetrievalResult> retrieve(String query, int limit) {
         if (query == null || query.isBlank()) {
-            return Mono.just(List.of());
+            return Mono.just(new RetrievalResult(List.of(), List.of()));
         }
         if (limit < 1) {
             throw new IllegalArgumentException("Retrieval limit must be positive");
@@ -51,8 +54,8 @@ public class HybridRetrievalService {
         return documentRepository.findActiveVersionIds(indexConfig.hash())
                 .collectList()
                 .flatMap(versionIds -> versionIds.isEmpty()
-                        ? Mono.just(List.of())
-                        : embed(query).flatMap(vector -> search(query, vector, versionIds, limit)));
+                        ? Mono.just(new RetrievalResult(List.of(), List.of()))
+                        : search(query, versionIds, limit));
     }
 
     private Mono<float[]> embed(String query) {
@@ -62,12 +65,61 @@ public class HybridRetrievalService {
                         : Mono.just(embeddings.getFirst()));
     }
 
-    private Mono<List<RetrievedChunk>> search(
-            String query, float[] vector, List<String> versionIds, int limit) {
-        return Mono.zip(
-                        luceneIndex.search(query, RETRIEVER_LIMIT, versionIds),
-                        qdrantIndex.search(vector, RETRIEVER_LIMIT, versionIds))
-                .map(results -> fuse(results.getT1(), results.getT2(), limit));
+    private Mono<RetrievalResult> search(String query, List<String> versionIds, int limit) {
+        return Mono.zip(sparse(query, versionIds), dense(query, versionIds))
+                .map(results -> combine(results.getT1(), results.getT2(), limit));
+    }
+
+    private Mono<Branch<io.github.isinghayush007.hybridrag.index.lucene.ChunkHit>> sparse(
+            String query, List<String> versionIds) {
+        return luceneIndex.search(query, RETRIEVER_LIMIT, versionIds)
+                .switchIfEmpty(Mono.error(
+                        new IllegalStateException("Lucene search returned no result")))
+                .map(Branch::available)
+                .onErrorResume(failure -> Mono.just(Branch.unavailable()));
+    }
+
+    private Mono<Branch<io.github.isinghayush007.hybridrag.index.qdrant.ChunkHit>> dense(
+            String query, List<String> versionIds) {
+        return embed(query)
+                .flatMap(vector -> qdrantIndex.search(vector, RETRIEVER_LIMIT, versionIds))
+                .switchIfEmpty(Mono.error(
+                        new IllegalStateException("Dense retrieval returned no result")))
+                .map(Branch::available)
+                .onErrorResume(failure -> Mono.just(Branch.unavailable()));
+    }
+
+    private RetrievalResult combine(
+            Branch<io.github.isinghayush007.hybridrag.index.lucene.ChunkHit> sparse,
+            Branch<io.github.isinghayush007.hybridrag.index.qdrant.ChunkHit> dense,
+            int limit) {
+        if (!sparse.available() && !dense.available()) {
+            throw new RetrievalUnavailableException();
+        }
+        List<String> degraded = new ArrayList<>();
+        if (!dense.available()) {
+            degraded.add(DENSE);
+        }
+        if (!sparse.available()) {
+            degraded.add(SPARSE);
+        }
+        return new RetrievalResult(
+                fuse(
+                        sparse.available() ? sparse.hits() : List.of(),
+                        dense.available() ? dense.hits() : List.of(),
+                        limit),
+                degraded);
+    }
+
+    private record Branch<T>(List<T> hits, boolean available) {
+
+        static <T> Branch<T> available(List<T> hits) {
+            return new Branch<>(hits, true);
+        }
+
+        static <T> Branch<T> unavailable() {
+            return new Branch<>(List.of(), false);
+        }
     }
 
     private List<RetrievedChunk> fuse(
