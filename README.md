@@ -11,7 +11,10 @@ A Java 21 and Spring Boot service for hybrid retrieval-augmented generation over
 
 ## Run locally
 
-Start PostgreSQL (required for the document registry), then run the service:
+For the complete upload → index → ask workflow, including configuration,
+verification, troubleshooting, and cleanup, see [PLAYBOOK.md](PLAYBOOK.md).
+
+Start PostgreSQL and Qdrant, then run the service:
 
 ```bash
 docker compose up -d
@@ -23,7 +26,9 @@ curl http://localhost:8080/health/live
 curl http://localhost:8080/health/ready
 ```
 
-Set the hosted-model keys (see `.env.example`), then ask a grounded question:
+Load the hosted-model keys, upload at least one document, and wait for its
+version to become `READY` (all steps are in [PLAYBOOK.md](PLAYBOOK.md)). Then ask
+a grounded question:
 
 ```bash
 curl -X POST http://localhost:8080/v1/ask \
