@@ -175,9 +175,13 @@ public class QdrantChunkIndex {
                 payload.path("version_id").asText(),
                 payload.path("text").asText(),
                 (float) point.path("score").asDouble(),
-                payload.path("source_uri").asText(),
+                sourceUri(payload.path("source_uri")),
                 headingPath(payload.path("heading_path")),
                 pageNumber(payload.path("page_number")));
+    }
+
+    private static String sourceUri(JsonNode sourceUri) {
+        return sourceUri.isTextual() ? sourceUri.asText() : null;
     }
 
     private static List<String> headingPath(JsonNode headingPath) {

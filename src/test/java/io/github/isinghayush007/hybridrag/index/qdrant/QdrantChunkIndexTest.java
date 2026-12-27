@@ -158,10 +158,29 @@ class QdrantChunkIndexTest {
         StepVerifier.create(index.search(new float[] {0.1f, 0.2f, 0.3f}, 5))
                 .assertNext(hits -> {
                     ChunkHit hit = hits.getFirst();
+                    assertThat(hit.sourceUri()).isNull();
                     assertThat(hit.headingPath()).isEmpty();
                     assertThat(hit.pageNumber()).isNull();
                     assertThatThrownBy(() -> hit.headingPath().add("Extra"))
                             .isInstanceOf(UnsupportedOperationException.class);
+                })
+                .verifyComplete();
+    }
+
+    @Test
+    void searchTreatsMissingOptionalMetadataAsNullAndEmpty() {
+        responseBody = """
+                {"result":[{"id":"11111111-1111-1111-1111-111111111111","score":0.91,
+                "payload":{"chunk_id":"11111111-1111-1111-1111-111111111111",
+                "document_id":"doc-1","version_id":"version-1","text":"Install the service."}}]}
+                """;
+
+        StepVerifier.create(index.search(new float[] {0.1f, 0.2f, 0.3f}, 5))
+                .assertNext(hits -> {
+                    ChunkHit hit = hits.getFirst();
+                    assertThat(hit.sourceUri()).isNull();
+                    assertThat(hit.headingPath()).isEmpty();
+                    assertThat(hit.pageNumber()).isNull();
                 })
                 .verifyComplete();
     }
