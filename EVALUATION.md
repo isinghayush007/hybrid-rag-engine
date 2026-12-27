@@ -95,9 +95,9 @@ export ANTHROPIC_API_KEY=...
 ```
 
 Configure `rag.evaluation.model-prices` for the pinned answer and judge models
-(and any other paid model used). Missing prices fail the run instead of
-reporting a false zero cost. Answer-generation cost is reported separately from
-the offline judge cost.
+and set the configured Cohere per-query charge. Missing prices for a paid model
+that was used fail the run instead of reporting a false zero cost.
+Answer-generation cost is reported separately from the offline judge cost.
 
 The manual GitHub Actions workflow `.github/workflows/evaluation.yml` runs the
 same pipeline with repository secrets. It is `workflow_dispatch` only and never
@@ -115,7 +115,7 @@ runs on pull requests.
 | Faithfulness | Offline Claude-judge score for produced answers against their context |
 | Abstention accuracy | Correct answer-vs-abstain decisions over questions that reached the answer stage |
 | p50/p95 latency | Median and 95th-percentile per-question latency |
-| Estimated cost | Serving cost from configured model prices; judge cost is separate |
+| Estimated cost | Answer-generation tokens at configured prices plus answer-path Cohere calls at the configured per-query charge; judge cost is separate. Retrieval-only modes currently report zero, and embedding/retrieval-rerank costs are not included. |
 
 Metrics that do not apply are reported as `N/A`, not zero. Retrieval-only runs do
 not invent answer outcomes, and unanswerable questions do not dilute retrieval
@@ -174,8 +174,11 @@ same questions and report both the aggregate and these failure categories.
 
 ## Reproduce or extend the results
 
-- Add new questions to `evaluation/golden-seed-v1.jsonl` with exact evidence
-  anchors, then regenerate and validate both projections:
+- Add or replace questions in `evaluation/golden-seed-v1.jsonl` while keeping
+  the full-mode distribution valid: exactly 100 questions, 90 answerable, and
+  at least 50 direct / 20 multi-section / 10 exact-identifier plus 10
+  unanswerable. Keep evidence anchors exact and scoped, then regenerate and
+  validate both projections:
 
   ```bash
   ./scripts/run-evaluation.sh \
