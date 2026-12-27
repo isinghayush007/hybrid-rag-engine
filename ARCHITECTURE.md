@@ -106,7 +106,7 @@ the system is made of and how the parts depend on one another. Later diagrams
 show the request-level flow.
 
 ```mermaid
-flowchart TB
+flowchart LR
     Client["User / client application"]
 
     subgraph Application["RAG application"]
@@ -125,8 +125,9 @@ flowchart TB
         Vector[("Vector index")]
     end
 
-    subgraph Models["Model services — hosted or self-hosted"]
-        Embedding["Embedding model"]
+    subgraph Models["Model services - hosted or self-hosted"]
+        DocumentEmbedding["Embedding model<br/>document path"]
+        QueryEmbedding["Embedding model<br/>query path"]
         RerankModel["Reranking model"]
         LLM["Answer model"]
     end
@@ -139,20 +140,21 @@ flowchart TB
     Ingestion --> Raw
     Ingestion --> Registry
     Ingestion --> Sparse
-    Ingestion -->|"embed chunks"| Embedding
-    Embedding -->|"chunk vectors"| Vector
+    Ingestion -->|"embed chunks"| DocumentEmbedding
+    DocumentEmbedding -->|"chunk vectors"| Vector
 
     Retrieval --> Registry
     Retrieval --> Sparse
-    Retrieval -->|"embed question"| Embedding
-    Embedding -->|"query vector"| Retrieval
-    Retrieval --> Vector
+    Retrieval -->|"embed question"| QueryEmbedding
+    QueryEmbedding -->|"query vector"| Vector
+    Retrieval -->|"search"| Vector
     Retrieval --> Reranking
-    Reranking --> RerankModel
+    Reranking -->|"score candidates"| RerankModel
     Reranking --> Answering
-    Answering --> LLM
-    LLM --> Checks
-    Checks -->|"cited answer or abstention"| Client
+    Answering -->|"grounded prompt"| LLM
+    LLM -->|"draft answer"| Checks
+    Checks --> API
+    API -->|"cited answer or abstention"| Client
 ```
 
 *Figure 1. General architecture of a hybrid RAG system.*
@@ -491,19 +493,37 @@ implementation.
 
 ### 5.3 A two-stage ranking pipeline
 
+The two stages have different jobs. Stage 1 optimizes for recall; stage 2
+optimizes for precision.
+
+**Stage 1: retrieve a broad candidate set.**
+
 ```mermaid
-flowchart TD
-    A["Fused candidates"] --> B{"Any candidates?"}
+flowchart LR
+    Q["Question"] --> S["BM25 retrieval"]
+    Q --> E["Embed question"]
+    E --> D["Dense retrieval"]
+    S --> SR["Sparse ranking"]
+    D --> DR["Dense ranking"]
+    SR --> F["Reciprocal rank fusion"]
+    DR --> F
+    F --> C["Candidate set"]
+```
+
+**Stage 2: rerank the candidates and apply the evidence policy.**
+
+```mermaid
+flowchart LR
+    C["Candidate set"] --> B{"Any candidates?"}
     B -->|"No"| Z["Abstain: insufficient evidence"]
-    B -->|"Yes"| C["Score question with each candidate"]
-    C --> D{"Rerank call succeeded?"}
-    D -->|"No"| F["Use fused order<br/>report degraded reranking"]
+    B -->|"Yes"| D{"Rerank call succeeded?"}
+    D -->|"No"| F["Use fused order<br/>mark reranking degraded"]
     D -->|"Yes"| E{"Any rerank results?"}
     E -->|"No"| Z
     E -->|"Yes"| S["Order by relevance score"]
     S --> G{"Top score below evidence threshold?"}
     G -->|"Yes"| Z
-    G -->|"No"| H["Take the best passages for generation"]
+    G -->|"No"| H["Best passages for generation"]
     F --> H
 ```
 
