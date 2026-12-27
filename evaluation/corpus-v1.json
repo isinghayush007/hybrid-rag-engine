@@ -1,0 +1,2419 @@
+{
+  "datasetVersion": "v1",
+  "sources": [
+    {
+      "product": "spring-boot",
+      "productVersion": "3.4.13",
+      "sourceUrls": [
+        "https://docs.spring.io/spring-boot/3.4/"
+      ],
+      "retrievalDate": "2026-12-27",
+      "license": "Apache-2.0",
+      "reuseTerms": "Spring Boot reference documentation is licensed under Apache-2.0 (https://www.apache.org/licenses/LICENSE-2.0); retain the license and attribution notices when redistributing. The /3.4/ versioned documentation line served 3.4.13 at retrieval.",
+      "pages": [
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/actuator/auditing.html",
+          "file": "spring-boot/reference__actuator__auditing.html",
+          "sha256": "1fb9da069bb22a4caa6e15cfe1559c05b3ff37cebc6540484140ee32244ef556"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/actuator/cloud-foundry.html",
+          "file": "spring-boot/reference__actuator__cloud-foundry.html",
+          "sha256": "62524d15b4152588df62d01cd8428e23ab26404b8f71ae9e7759590ba359505d"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/actuator/enabling.html",
+          "file": "spring-boot/reference__actuator__enabling.html",
+          "sha256": "a1f22987643d2872956a76279ee812dc0786c8e1067ee9ba76077c568dc35ad1"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/actuator/endpoints.html",
+          "file": "spring-boot/reference__actuator__endpoints.html",
+          "sha256": "9d05df4f00dcc09b9c60e5b7517bb3174a598fca33b52a4fe05b1466c0a9e436"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/actuator/http-exchanges.html",
+          "file": "spring-boot/reference__actuator__http-exchanges.html",
+          "sha256": "0c5bbb9ce435982e2bde699b2f31ed8175803cb8e9a10ab8bea63cb63b20e057"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/actuator/index.html",
+          "file": "spring-boot/reference__actuator__index.html",
+          "sha256": "88421c01f4194e296dfe13fd2edb71aefcc34a4a9a02c931778b8f99b4a38543"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/actuator/jmx.html",
+          "file": "spring-boot/reference__actuator__jmx.html",
+          "sha256": "0e37468893d6d55145aba67f94ed9763cd24d856518d5a4e3c30344122befd4c"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/actuator/loggers.html",
+          "file": "spring-boot/reference__actuator__loggers.html",
+          "sha256": "8f1ec7a86c4488fe58f3e918f3fd1d1bcb3b2b545f44f0a40e24d205fa003aec"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/actuator/metrics.html",
+          "file": "spring-boot/reference__actuator__metrics.html",
+          "sha256": "ab7fa17109c1640d540cc592ce29a2aaa28ef4564f8f25111c9a325d087a7254"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/actuator/monitoring.html",
+          "file": "spring-boot/reference__actuator__monitoring.html",
+          "sha256": "1dde5c7aecc8494d7911928b01dff90309c7f7a175eb52f0fee267806a156a5b"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/actuator/observability.html",
+          "file": "spring-boot/reference__actuator__observability.html",
+          "sha256": "7a75f3c5b4225f7d953a4fa9444d81d44ba997705387458a83ce76bfc24f7121"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/actuator/process-monitoring.html",
+          "file": "spring-boot/reference__actuator__process-monitoring.html",
+          "sha256": "9444add2b342bcc3c541fa68771f74b15201b39e4ee605f51bfbd700e3bcb52d"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/actuator/tracing.html",
+          "file": "spring-boot/reference__actuator__tracing.html",
+          "sha256": "7df25c8aebb0295d25340e78c583c93aff4525c17e2dd7ce12615c72c25d6e6c"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/data/index.html",
+          "file": "spring-boot/reference__data__index.html",
+          "sha256": "f84c374c5830f052cb78404afd21c8851447a6ea1656d6faf5d467d0345b7cbc"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/data/nosql.html",
+          "file": "spring-boot/reference__data__nosql.html",
+          "sha256": "ac7baa3b464494194665d7ad2045ec7b4fafa7ed5ed7468224c76c56215e4c0b"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/data/sql.html",
+          "file": "spring-boot/reference__data__sql.html",
+          "sha256": "6148e0c35728cb3e835fe97e464ede261b11bf8bc38b6dd7bfe85e6d84b95a46"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/features/aop.html",
+          "file": "spring-boot/reference__features__aop.html",
+          "sha256": "5beac8cbe8f4fb8d8e6a9905487891be09992ef69cf220bfa1be0fd90e7ac405"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/features/dev-services.html",
+          "file": "spring-boot/reference__features__dev-services.html",
+          "sha256": "7e0e1fe1e8e54755518a1ba298f4afd56feeeecf6fc5a02846d8e99fe0ccf265"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/features/developing-auto-configuration.html",
+          "file": "spring-boot/reference__features__developing-auto-configuration.html",
+          "sha256": "dd38d1dddc0b0e8cb6982382a150645dee4e7e67d460dc29c94179fca57dad0d"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/features/external-config.html",
+          "file": "spring-boot/reference__features__external-config.html",
+          "sha256": "38f7642c1eb446610f075f60572afbe548fe391448bca538c67cf5a4f07fa757"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/features/index.html",
+          "file": "spring-boot/reference__features__index.html",
+          "sha256": "6a258d947358459c0133a25f895e64e859dc2856ae4ac0679e315fba737bc2b1"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/features/internationalization.html",
+          "file": "spring-boot/reference__features__internationalization.html",
+          "sha256": "cc9aa021d227681344a0779e67b677a6303913e208ba02327b96268a7384b581"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/features/json.html",
+          "file": "spring-boot/reference__features__json.html",
+          "sha256": "23098519f67f63f8fc50327f834c11d959d548eff0a83fe4e557ee3d0d1eddf7"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/features/kotlin.html",
+          "file": "spring-boot/reference__features__kotlin.html",
+          "sha256": "04473dc00dc4a66459d3bbec762452ed2f1abb30c4cf16b35a0704aee6c7c4bd"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/features/logging.html",
+          "file": "spring-boot/reference__features__logging.html",
+          "sha256": "3c93e767af44698c0665a96eb00c50ef5e4698bdd153df4c2a5a2e6d9d380f0f"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/features/profiles.html",
+          "file": "spring-boot/reference__features__profiles.html",
+          "sha256": "40d6e4347069759907651c1e62916c2ff5c50124ff82a8e01d137b2202fa2615"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/features/spring-application.html",
+          "file": "spring-boot/reference__features__spring-application.html",
+          "sha256": "34c95575bb1cb95d38755e5344259e88dabf13629237116136c8d930451f5c23"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/features/ssl.html",
+          "file": "spring-boot/reference__features__ssl.html",
+          "sha256": "2673566798eed115bdaa9817653da76a4dee0e4d923a21fe7ae2cd55ea356fdd"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/features/task-execution-and-scheduling.html",
+          "file": "spring-boot/reference__features__task-execution-and-scheduling.html",
+          "sha256": "3b72072ead6542662f3f4e55a81748fbf1e544b8bc194f1e77ed58316c42bba2"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/index.html",
+          "file": "spring-boot/reference__index.html",
+          "sha256": "e22ee9ff4488bc32e98afa2b8bc9f8bae59b2791f2a46bae4b30c2bc160ae877"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/io/caching.html",
+          "file": "spring-boot/reference__io__caching.html",
+          "sha256": "99b0f71bf16544c6d1ec88757b57b23e1d100e9bfe015153c5a753ad5dfaf738"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/io/email.html",
+          "file": "spring-boot/reference__io__email.html",
+          "sha256": "d07327d736300f360f8fbc88bcc60c9a6db3bca25f40ea5eaa4c0ae97ace75c6"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/io/hazelcast.html",
+          "file": "spring-boot/reference__io__hazelcast.html",
+          "sha256": "60cc08f7a1ec9d7df077b7e35f05dbae53dc9f347cc5fd4147dfb90996bd1e2f"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/io/index.html",
+          "file": "spring-boot/reference__io__index.html",
+          "sha256": "f97dcb59baf2020d67d41cb03da34f173a866133ea1da004e5d1d918f2316c37"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/io/jta.html",
+          "file": "spring-boot/reference__io__jta.html",
+          "sha256": "f673b9f03c0f82dee2f9d4271f07a26045176d4b30475c6573b4b3f3bf1e0969"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/io/quartz.html",
+          "file": "spring-boot/reference__io__quartz.html",
+          "sha256": "1da7d24747a33a0e7c1ab4001908aa53fff3a1140dbaf0e0baebfdefd23843b9"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/io/rest-client.html",
+          "file": "spring-boot/reference__io__rest-client.html",
+          "sha256": "2098df6865e82a3d2c10551ba01fe8167c8cd7e6a8c9f264ba5779f84cc53ffc"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/io/validation.html",
+          "file": "spring-boot/reference__io__validation.html",
+          "sha256": "1ab884f8a7a09f4107e0a9236e758dca3c90256b32893f43c371dfb0c72c7abc"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/io/webservices.html",
+          "file": "spring-boot/reference__io__webservices.html",
+          "sha256": "c289f941dd7c6fd7c6657015f7f2eddfa531c91740dba9b644c0133943b9e5cf"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/messaging/amqp.html",
+          "file": "spring-boot/reference__messaging__amqp.html",
+          "sha256": "1c030210eedca03903461f2ab1ec9ac1abc681ad8c7d127df06ed5b38d253601"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/messaging/index.html",
+          "file": "spring-boot/reference__messaging__index.html",
+          "sha256": "fd267706e6bd7a663279139385e212cd25ff49e619a4b536688f758b5b94dcb7"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/messaging/jms.html",
+          "file": "spring-boot/reference__messaging__jms.html",
+          "sha256": "8a8b9a70f313cdaf4ef1287ef48ae6031f5196f8b6a6197677353cd22b5d9ac4"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/messaging/kafka.html",
+          "file": "spring-boot/reference__messaging__kafka.html",
+          "sha256": "e11ddd0827e74774d8aa48fcff7d79041893b46112102e91feb97d4cad9039c7"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/messaging/pulsar.html",
+          "file": "spring-boot/reference__messaging__pulsar.html",
+          "sha256": "267c8ea9e928d7774879232229af9042ad144db3db637ed4384988d2ef246a88"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/messaging/rsocket.html",
+          "file": "spring-boot/reference__messaging__rsocket.html",
+          "sha256": "944a911f8837bc788d5734c52a869d8d509fc5958998cd36d8b22887432da02d"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/messaging/spring-integration.html",
+          "file": "spring-boot/reference__messaging__spring-integration.html",
+          "sha256": "6ff046361464fad951d786ede1b79dd8c91f6de015d7a4360df581ce9caa1e1c"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/messaging/websockets.html",
+          "file": "spring-boot/reference__messaging__websockets.html",
+          "sha256": "121fdef2757650729c6a26bdc5c37667cc43f8eea4cfc3bb736a9415ea347ae0"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/packaging/aot.html",
+          "file": "spring-boot/reference__packaging__aot.html",
+          "sha256": "f53efeb915d70c93b24545556b193a4fe6c14ca0222ee5c366d385ba3e7365ce"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/packaging/checkpoint-restore.html",
+          "file": "spring-boot/reference__packaging__checkpoint-restore.html",
+          "sha256": "f9b0f374a6ffc4d74f699dd0fb0ed29ea098490f29e959fd8228a314f86aa17c"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/packaging/class-data-sharing.html",
+          "file": "spring-boot/reference__packaging__class-data-sharing.html",
+          "sha256": "da81d1d34c9a5909051144738ee96c9bbe25df9f052831cb031bf56b2b27e7d7"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/packaging/container-images/cloud-native-buildpacks.html",
+          "file": "spring-boot/reference__packaging__container-images__cloud-native-buildpacks.html",
+          "sha256": "a020c1e8090258b7316ed6f7626e73039fd8b6c95d5cd92c6370132dd50226d6"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/packaging/container-images/dockerfiles.html",
+          "file": "spring-boot/reference__packaging__container-images__dockerfiles.html",
+          "sha256": "6ab0be2b6de8f16cea7be20c978db54802827f174f185146ecd00c8646d58e74"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/packaging/container-images/efficient-images.html",
+          "file": "spring-boot/reference__packaging__container-images__efficient-images.html",
+          "sha256": "8d5807acf103e9f27cc5f90874f56b86608c8c2975f097981bab8c6ca2f77a0f"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/packaging/container-images/index.html",
+          "file": "spring-boot/reference__packaging__container-images__index.html",
+          "sha256": "883e801357eaf0870f9a0ffac452b0281674982e1f0958420dcd7b2b759bd567"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/packaging/efficient.html",
+          "file": "spring-boot/reference__packaging__efficient.html",
+          "sha256": "7e0aeedd8297c17315fecd1b7d54f36ee261cd21e5b8d012454087ec719e35f5"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/packaging/index.html",
+          "file": "spring-boot/reference__packaging__index.html",
+          "sha256": "8d8b78999f690a7b6d55e47879cfa921cbb3efc6e6a5a71f0b6126aa21e434c3"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/packaging/native-image/advanced-topics.html",
+          "file": "spring-boot/reference__packaging__native-image__advanced-topics.html",
+          "sha256": "b2585c5184c1251ec4e65469769682404b8e86c3de4aee65f8f340740354a597"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/packaging/native-image/index.html",
+          "file": "spring-boot/reference__packaging__native-image__index.html",
+          "sha256": "798accc96d28a03d13f1759e7b2eec0264eacf8a5de98d1066ee4cdcc072d7cd"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/packaging/native-image/introducing-graalvm-native-images.html",
+          "file": "spring-boot/reference__packaging__native-image__introducing-graalvm-native-images.html",
+          "sha256": "fbcd9a1ace3ec0def4da490ad2178208a1d38582dcf93325a0043efbb3bc3053"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/testing/index.html",
+          "file": "spring-boot/reference__testing__index.html",
+          "sha256": "3263cbffe34569f1a45975583ec0ab0819964ea2e080362d2eaf90fcfdd7f1a8"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/testing/spring-applications.html",
+          "file": "spring-boot/reference__testing__spring-applications.html",
+          "sha256": "508787fd42572b53ff46d85f57f336f2c88031b676612ed44f6db8a5f769a44e"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/testing/spring-boot-applications.html",
+          "file": "spring-boot/reference__testing__spring-boot-applications.html",
+          "sha256": "1c50c2a9f57f81a787cb64ff67ce7b69d16535adbe801e05f5c953e051488ef2"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/testing/test-scope-dependencies.html",
+          "file": "spring-boot/reference__testing__test-scope-dependencies.html",
+          "sha256": "08035264bb8496759a2e1774481e1bbbdb0883a27f8cf15a935a529affd136c0"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/testing/test-utilities.html",
+          "file": "spring-boot/reference__testing__test-utilities.html",
+          "sha256": "d1a5119f45982ea3c2e529ec80bdb9ac8a76a70d026a72dbcda6f025b68028df"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/testing/testcontainers.html",
+          "file": "spring-boot/reference__testing__testcontainers.html",
+          "sha256": "e65607bb9e154d4fe86c298a4b0f7e58971cdacdfd5edcad4f3af46abb68856a"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/using/auto-configuration.html",
+          "file": "spring-boot/reference__using__auto-configuration.html",
+          "sha256": "9b7f5729a85324d9a9330957ad21bb2ef3ef211a0d31dcc3e0cebed4e28c3335"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/using/build-systems.html",
+          "file": "spring-boot/reference__using__build-systems.html",
+          "sha256": "8beb18b1d0cca9441000f836b3ab49ec7ac977f2e040f3a43eaae645d830c9bc"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/using/configuration-classes.html",
+          "file": "spring-boot/reference__using__configuration-classes.html",
+          "sha256": "8e64ab7fdf299441d41393c8c6f0188c86ab514eef0314d970d27966e469d2eb"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/using/devtools.html",
+          "file": "spring-boot/reference__using__devtools.html",
+          "sha256": "920037f4ce7c3bd558ac959cd825a92b27d1d81eaa0f7c92c55d77a08ceebfc8"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/using/index.html",
+          "file": "spring-boot/reference__using__index.html",
+          "sha256": "f53831302b8f19d05fef57db0bb1e6f3a43c00951404f29015f1dc65c2c1811c"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/using/packaging-for-production.html",
+          "file": "spring-boot/reference__using__packaging-for-production.html",
+          "sha256": "251b6d9a16b888fff9df91c5f82d7f1e9ddcc02f3de8344bbf051fcb58a095f6"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/using/running-your-application.html",
+          "file": "spring-boot/reference__using__running-your-application.html",
+          "sha256": "99d322c29622e5c22fbd1ebc30c108c41127f07a11f6c0e629297ef7bf144853"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/using/spring-beans-and-dependency-injection.html",
+          "file": "spring-boot/reference__using__spring-beans-and-dependency-injection.html",
+          "sha256": "72146074533c99f0d6ad1ef3e4dd3a74300dc47c447ea6a87805a1de2817efd7"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/using/structuring-your-code.html",
+          "file": "spring-boot/reference__using__structuring-your-code.html",
+          "sha256": "3c2cb49349d11991aecf3939e23170df8645bb76cd7d2eb06f7b6b421a2d32af"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/using/using-the-springbootapplication-annotation.html",
+          "file": "spring-boot/reference__using__using-the-springbootapplication-annotation.html",
+          "sha256": "e57b77585b5866958681378b17e4f5dbb965c129b440487e5c380563a3bb7a90"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/web/graceful-shutdown.html",
+          "file": "spring-boot/reference__web__graceful-shutdown.html",
+          "sha256": "534e038ffc11e70030a83ceecdf1c01b0a351c19be9467e8643ec41cba9dc44d"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/web/index.html",
+          "file": "spring-boot/reference__web__index.html",
+          "sha256": "094b8774361b84dea2ba4f7920f9a3d964f9bc7dbc7150754f527de6083a4288"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/web/reactive.html",
+          "file": "spring-boot/reference__web__reactive.html",
+          "sha256": "b891fdf966fe1fcdff2fdb43f85a6f29daa913b160977e7e9eb7b2e5c1bb227b"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/web/servlet.html",
+          "file": "spring-boot/reference__web__servlet.html",
+          "sha256": "66a6403a908922eda6fafc66c8fc3fd977e8975f37815165f1a621c4e9c516f8"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/web/spring-graphql.html",
+          "file": "spring-boot/reference__web__spring-graphql.html",
+          "sha256": "8ca24b42906e040ecb395a3d645ecf4b3dd209c9036bcf99972ee1c2eeb009d4"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/web/spring-hateoas.html",
+          "file": "spring-boot/reference__web__spring-hateoas.html",
+          "sha256": "6f2bc38d53c0c426777b2fbe5b212533cc810eeb12dbd0d8792145ee765fd435"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/web/spring-security.html",
+          "file": "spring-boot/reference__web__spring-security.html",
+          "sha256": "fe393c4bd2c319325522f04471b1d70a725d4ab050a3d15183f56177b6f86139"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/reference/web/spring-session.html",
+          "file": "spring-boot/reference__web__spring-session.html",
+          "sha256": "59c498eec0aebafb7f2f5a2ea4213840a6df6735a489a82cbc3a2f56eb156b5c"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/specification/configuration-metadata/annotation-processor.html",
+          "file": "spring-boot/specification__configuration-metadata__annotation-processor.html",
+          "sha256": "8194c636c23a42ea86f38dfb58df55bd80c3b1e2282982b5de28976e29f5ac5e"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/specification/configuration-metadata/format.html",
+          "file": "spring-boot/specification__configuration-metadata__format.html",
+          "sha256": "d5cd8011f471953ebee5986cef8fdd8a82100331e73eecb05171c77fe871c28e"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/specification/configuration-metadata/index.html",
+          "file": "spring-boot/specification__configuration-metadata__index.html",
+          "sha256": "fc19125ceba95f09bf256e7583413a55d4b5642f51bd466e4eb056fd82d17a41"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/specification/configuration-metadata/manual-hints.html",
+          "file": "spring-boot/specification__configuration-metadata__manual-hints.html",
+          "sha256": "3a4088625ab77c6b68c966cf736d3ff5ad34600e228c529fcee18009b77e8ecc"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/specification/executable-jar/alternatives.html",
+          "file": "spring-boot/specification__executable-jar__alternatives.html",
+          "sha256": "6b8f85e9454d959117d28bae7a839dde1d28bf28cffc1a5353e6f96907392241"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/specification/executable-jar/index.html",
+          "file": "spring-boot/specification__executable-jar__index.html",
+          "sha256": "e531497fb3a0f8382ee631cc92772a99adea7ef142c3029e56361b0d051d467f"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/specification/executable-jar/jarfile-class.html",
+          "file": "spring-boot/specification__executable-jar__jarfile-class.html",
+          "sha256": "0ab73a4a2a45523150875f3ff8deabfcc41f679bd3f95469d246ed00a79557f8"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/specification/executable-jar/launching.html",
+          "file": "spring-boot/specification__executable-jar__launching.html",
+          "sha256": "c28a3b2b9c2b8439361e7194187e3dd53eb984042c16a6c2bce9ae0d3d0c06da"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/specification/executable-jar/nested-jars.html",
+          "file": "spring-boot/specification__executable-jar__nested-jars.html",
+          "sha256": "f97ae3ae75eab11b40c4e8dd9689c4e93b2c60c58fcbbf2930b530f688a91c4d"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/specification/executable-jar/property-launcher.html",
+          "file": "spring-boot/specification__executable-jar__property-launcher.html",
+          "sha256": "27ef8bd53952536331e698e5f4f9cc7650aa89f4b983a4695e6c1b9eb64741fe"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/specification/executable-jar/restrictions.html",
+          "file": "spring-boot/specification__executable-jar__restrictions.html",
+          "sha256": "8c25baa902b4fc251a2c9bad9beebb97ecddf92253afec9bcdcb4ff1ed71487c"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/appendix/application-properties/index.html",
+          "file": "spring-boot/appendix__application-properties__index.html",
+          "sha256": "d2ae15d968ac8c21b06c2dffba36d8c0ff9d705767190dc2df7ab1e45671da8c"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/appendix/auto-configuration-classes/index.html",
+          "file": "spring-boot/appendix__auto-configuration-classes__index.html",
+          "sha256": "484423fa6065ea6d06297fdc52e61b01de607ac345d499732b7c61baae0dc2fb"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/appendix/auto-configuration-classes/spring-boot-actuator-autoconfigure.html",
+          "file": "spring-boot/appendix__auto-configuration-classes__spring-boot-actuator-autoconfigure.html",
+          "sha256": "d5589a0808e052101ebd996d8823d9f1ccb1b6fe72a021ed1db5cf0c38664003"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/appendix/auto-configuration-classes/spring-boot-autoconfigure.html",
+          "file": "spring-boot/appendix__auto-configuration-classes__spring-boot-autoconfigure.html",
+          "sha256": "0a5bfb7afc3dc13d9e00aaa89c999c98f073d5f166a5e1b50d96d6e695869b24"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/appendix/auto-configuration-classes/spring-boot-devtools.html",
+          "file": "spring-boot/appendix__auto-configuration-classes__spring-boot-devtools.html",
+          "sha256": "e178e24a264bc2ec42bffc3c692bcb64ed4ba1cf9bdf24d1d4fab7829cb20821"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/appendix/auto-configuration-classes/spring-boot-testcontainers.html",
+          "file": "spring-boot/appendix__auto-configuration-classes__spring-boot-testcontainers.html",
+          "sha256": "74738818c73da5c8418739e8421f7206e35a17b32b0a7d882facfc6ccb8fb7b4"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/appendix/dependency-versions/coordinates.html",
+          "file": "spring-boot/appendix__dependency-versions__coordinates.html",
+          "sha256": "83dfd074484f7964c6d22bdea47991f608287bd9b6229577004c20e57fdae8bf"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/appendix/dependency-versions/index.html",
+          "file": "spring-boot/appendix__dependency-versions__index.html",
+          "sha256": "4e97586d0d2c1ffb3f54f2d101604810f22b918cd7edb29fa236f73fb7619f15"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/appendix/dependency-versions/properties.html",
+          "file": "spring-boot/appendix__dependency-versions__properties.html",
+          "sha256": "dcabc4c6798ffb5c7a2633434a746ec773b0932850c34552268df3a123d46e30"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/appendix/deprecated-application-properties/index.html",
+          "file": "spring-boot/appendix__deprecated-application-properties__index.html",
+          "sha256": "268231731cff3550505a58f54c36c2c6d6c476f2b4d989d1ea9132750631605b"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/appendix/test-auto-configuration/index.html",
+          "file": "spring-boot/appendix__test-auto-configuration__index.html",
+          "sha256": "60f12b3bb8d9f24019e5f2e8225a9ee939d40328e456030cf6deb5241b388692"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/appendix/test-auto-configuration/slices.html",
+          "file": "spring-boot/appendix__test-auto-configuration__slices.html",
+          "sha256": "54267876470a27daef8710bad0131e3d41c7f2d6ac520d6acbbd3f1eecd17446"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/how-to/actuator.html",
+          "file": "spring-boot/how-to__actuator.html",
+          "sha256": "e5079c86001df6127d1125c2405e5ab5592a290b1b5400b245d6aa3dd1176e6d"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/how-to/data-access.html",
+          "file": "spring-boot/how-to__data-access.html",
+          "sha256": "d6b880ecae91483f229f305bcdc4a8799ea62de0a4135de792f2245dcf83d37d"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/how-to/data-initialization.html",
+          "file": "spring-boot/how-to__data-initialization.html",
+          "sha256": "f861be7fb3b8389a2dafdc3a6527d65097dfedaafe20a52f2755eda3e98fee26"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/how-to/logging.html",
+          "file": "spring-boot/how-to__logging.html",
+          "sha256": "aebd1aa37728bbc2aa88af609764da170cb0fd2ab8edbee4beb1a37d553d0e2e"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/how-to/properties-and-configuration.html",
+          "file": "spring-boot/how-to__properties-and-configuration.html",
+          "sha256": "6f5d8d3fed7384317c27a1964be56c53ac26ca05f5921c2f423ed6f24223e5f8"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/how-to/security.html",
+          "file": "spring-boot/how-to__security.html",
+          "sha256": "4d53f08a2f5e4b34a7175a0325a3e5aeebbec6d061276b2787fb1a28c49aaccf"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/how-to/spring-mvc.html",
+          "file": "spring-boot/how-to__spring-mvc.html",
+          "sha256": "3d72d11a7284183c139026d9685fcb1271038bea17ac21f282ac7913a1ecf2d1"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/how-to/testing.html",
+          "file": "spring-boot/how-to__testing.html",
+          "sha256": "bd608db684a0b7ea5d5c71806a231b1079a1e80eb2b777028e394cffc48a9302"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/how-to/webserver.html",
+          "file": "spring-boot/how-to__webserver.html",
+          "sha256": "39f60d0d13eee11a17b1e23d43d0eaaa93cf1d77992df2cfa17b20a87398085e"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/how-to/deployment/traditional-deployment.html",
+          "file": "spring-boot/how-to__deployment__traditional-deployment.html",
+          "sha256": "b172a356bd72cc8a975770c3775adf6971e720dd134b95b294b7736e5a9ce18d"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/tutorial/index.html",
+          "file": "spring-boot/tutorial__index.html",
+          "sha256": "6ad9995e4ee53323e07ebfb25851454c79e6def6938abedac080c7698d910fff"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/tutorial/first-application/index.html",
+          "file": "spring-boot/tutorial__first-application__index.html",
+          "sha256": "f075edf418a92bc80fce47b4bc496a0b0f02d0c26e742678caf0be8032ffc114"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/system-requirements.html",
+          "file": "spring-boot/system-requirements.html",
+          "sha256": "1d5295a8f1be73fd5db7b77375333c171347a41bcfe5c6f3ab647456e0a77799"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/installing.html",
+          "file": "spring-boot/installing.html",
+          "sha256": "db66333fa73f36eff81179974ea062c0d2157230df40e87c7ef95b259356fa8d"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/upgrading.html",
+          "file": "spring-boot/upgrading.html",
+          "sha256": "bac1153bef08ba4eefc9f56fbe50ce8f22f4ddd86bace43358fca0387a462547"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/maven-plugin/goals.html",
+          "file": "spring-boot/maven-plugin__goals.html",
+          "sha256": "165bad28e2ff96f9cdf5393f57779f74419727788be5569e8c6475b385701f3e"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/maven-plugin/run.html",
+          "file": "spring-boot/maven-plugin__run.html",
+          "sha256": "15af6ca283ed65ad62fdf886ee3bedac1137a3ac8cbfbc12632d602bc600e995"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/maven-plugin/build-image.html",
+          "file": "spring-boot/maven-plugin__build-image.html",
+          "sha256": "1049a46bcc5c841a0f2779b26e886ac4bf3f47eefb6ed310f6a214e3b5df5216"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/maven-plugin/build-info.html",
+          "file": "spring-boot/maven-plugin__build-info.html",
+          "sha256": "30dca76502f3f2dabdd19c9fd0d8997ed53fbde4bf693bb019e0615300c814cd"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/gradle-plugin/getting-started.html",
+          "file": "spring-boot/gradle-plugin__getting-started.html",
+          "sha256": "be8b05751edc6cb40dde6d813fb63ba63e381b0eabcedcc1e8046a1d2349da8e"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/gradle-plugin/packaging.html",
+          "file": "spring-boot/gradle-plugin__packaging.html",
+          "sha256": "7cbb6d762280260e74c4de56bd12e7311b5621a2877aa93c50436fcd97fa21d3"
+        },
+        {
+          "url": "https://docs.spring.io/spring-boot/3.4/gradle-plugin/running.html",
+          "file": "spring-boot/gradle-plugin__running.html",
+          "sha256": "ef0988d0136999b6edc5d660c52249af7544dea80939ec8e76d3bbf9ac1aadb9"
+        }
+      ]
+    },
+    {
+      "product": "postgresql",
+      "productVersion": "16",
+      "sourceUrls": [
+        "https://www.postgresql.org/docs/16/"
+      ],
+      "retrievalDate": "2026-12-27",
+      "license": "PostgreSQL",
+      "reuseTerms": "PostgreSQL documentation is under the permissive PostgreSQL Licence (https://www.postgresql.org/about/licence/); retain the copyright and license notice when redistributing.",
+      "pages": [
+        {
+          "url": "https://www.postgresql.org/docs/16/sql-select.html",
+          "file": "postgresql/sql-select.html",
+          "sha256": "bae11a4d1a6228644ef88a4e682042d8dc4b70f1a3d06ad3bf40cae372c25a5b"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/sql-insert.html",
+          "file": "postgresql/sql-insert.html",
+          "sha256": "b172f604853dbb9bcbacb9ef57902a0423aceeb38264e30d235fa7031bdc4324"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/sql-update.html",
+          "file": "postgresql/sql-update.html",
+          "sha256": "17cf8a4604f9e13bfc6887ae3a017eef81cdc2d24d1bf80cfb2333a65e1c63ec"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/sql-delete.html",
+          "file": "postgresql/sql-delete.html",
+          "sha256": "82e896983c054f1fe493bde3af14f545d125cf603acb4e05e6fb8884d4cf4580"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/sql-merge.html",
+          "file": "postgresql/sql-merge.html",
+          "sha256": "d027d47d027e40ce7bc7da672125276c76193f3236eeab87efa56a5e8129964a"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/sql-createtable.html",
+          "file": "postgresql/sql-createtable.html",
+          "sha256": "1896a1047098c716bb1b47e9e1bacf639a9d9dfd59320af83d59be8b497daea6"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/sql-altertable.html",
+          "file": "postgresql/sql-altertable.html",
+          "sha256": "7a0be708739fb54c4f0c3e4313e7b85d307854fc455720c67d4aabaf4ded49d2"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/sql-droptable.html",
+          "file": "postgresql/sql-droptable.html",
+          "sha256": "4f84eb1969fd249782d14e6973b15dfa94cdcec7eb0a6fa01b1064de4dd9ba0c"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/sql-createindex.html",
+          "file": "postgresql/sql-createindex.html",
+          "sha256": "8cceae1855194dbaea06fd98e2227cbb84e952ec4f4e9c8b1cccc05564919096"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/sql-createview.html",
+          "file": "postgresql/sql-createview.html",
+          "sha256": "8ee5966e44b783ee6e05386086b2ec2b5fa5534406f139940afbfe1ac50f3a23"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/sql-creatematerializedview.html",
+          "file": "postgresql/sql-creatematerializedview.html",
+          "sha256": "14d2723484a3248b3eb6eb6d6e400ac93b5db4747021026430c370d7bb02113c"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/sql-refreshmaterializedview.html",
+          "file": "postgresql/sql-refreshmaterializedview.html",
+          "sha256": "28443a220d703e63f1f6ba1daebb9adc3a14953d4e1a524ec468139cf7ada4df"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/sql-createschema.html",
+          "file": "postgresql/sql-createschema.html",
+          "sha256": "7a68f2c453ae2aebddd0d9cc03a8ffa4a3b2c6fa298e62d59b2bed5cb63c5ba9"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/sql-createdatabase.html",
+          "file": "postgresql/sql-createdatabase.html",
+          "sha256": "baadf55dfb3382686acfb87b991a3da718da541366e10f3e3bbd27ccf0e764a7"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/sql-dropdatabase.html",
+          "file": "postgresql/sql-dropdatabase.html",
+          "sha256": "f7973ec558f41e1ffcc1b8019559563a7df45e5e64982bc40d20c43c5193d78a"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/sql-createtablespace.html",
+          "file": "postgresql/sql-createtablespace.html",
+          "sha256": "629453566d63ad80448eba501b6ea40e294f4c82ad17be7c4135fb98bb03ec01"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/sql-begin.html",
+          "file": "postgresql/sql-begin.html",
+          "sha256": "d99c2c48c3fe01ff75ee3663e3dc888826715259c07d37a52c2254f8d08b5c40"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/sql-commit.html",
+          "file": "postgresql/sql-commit.html",
+          "sha256": "0134193f7ed9c006c9f91466569b9430e131d2870cf6683e1b4bef59a5fbae0e"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/sql-rollback.html",
+          "file": "postgresql/sql-rollback.html",
+          "sha256": "f44cb9dded8fb466bc09772716dd2e5f896963ddc42105bdd2c9f0086906c203"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/sql-savepoint.html",
+          "file": "postgresql/sql-savepoint.html",
+          "sha256": "35bbac1177bd00bddd0f4bc0db6983194efd628058cec9b6ad0eac476f569726"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/sql-set-transaction.html",
+          "file": "postgresql/sql-set-transaction.html",
+          "sha256": "28083b3a6b6a341a54d931f9a6c90cb7a527b1347cc93a3d4abd3341d016a167"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/sql-explain.html",
+          "file": "postgresql/sql-explain.html",
+          "sha256": "160436b2e6473a66bad1539886119d6700821361d08a93661b8e90c75ed95113"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/sql-analyze.html",
+          "file": "postgresql/sql-analyze.html",
+          "sha256": "c53733f675964c225e18c53e8068611698c6e962c55e04fbd021f14deed3426d"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/sql-vacuum.html",
+          "file": "postgresql/sql-vacuum.html",
+          "sha256": "357512508917f6050b3ee050f67e8f30713b8cd14865fe048ef139583d1c6b0b"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/sql-cluster.html",
+          "file": "postgresql/sql-cluster.html",
+          "sha256": "3a1e34b45116806f9fd29d9c2e72c2e06c008de9cb5cce7504e1631d5886cce3"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/sql-reindex.html",
+          "file": "postgresql/sql-reindex.html",
+          "sha256": "aeac9c52c5baf0d6667b4f77dff669063f194a668d86cd520332a81163dce692"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/sql-truncate.html",
+          "file": "postgresql/sql-truncate.html",
+          "sha256": "8b381a5e54230e595dce984ac090949f3f2b5c59f97c426d742c1d86cf56ed0e"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/sql-copy.html",
+          "file": "postgresql/sql-copy.html",
+          "sha256": "b6e5df4bbc1423920449edf2efc446fd495ae1345463a688f4f08357db88ecb8"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/sql-prepare.html",
+          "file": "postgresql/sql-prepare.html",
+          "sha256": "d6ccec7c63d5053e8827cb7cd136e74df028bf5d7a569d9945da83a879665045"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/sql-execute.html",
+          "file": "postgresql/sql-execute.html",
+          "sha256": "e33f58973017bc353f1696dca70dff23f026172b5649c462a666dd9800bfb4cd"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/sql-deallocate.html",
+          "file": "postgresql/sql-deallocate.html",
+          "sha256": "fdb900e8175383de62419f0a8ba174872693e2a14262b6a5799c9c9783c0dad5"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/sql-fetch.html",
+          "file": "postgresql/sql-fetch.html",
+          "sha256": "d05047654aabb2241d5c4331c2587b43471d6fadb1a5dbd40ecef2dc9f4744d9"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/sql-declare.html",
+          "file": "postgresql/sql-declare.html",
+          "sha256": "6edf2cb883d6ed9c00722e25880e8704c0be9ae505fbed5ff87d6f21bb4aebf8"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/sql-close.html",
+          "file": "postgresql/sql-close.html",
+          "sha256": "afcdde71bed925f6c85d2e808af8ec69e67a4a5b3e0df62748e6dc2c31f8b9ce"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/sql-call.html",
+          "file": "postgresql/sql-call.html",
+          "sha256": "cf3635c86e387f5b2a44866576ab83e41a44a2c095a1653563b036b8b78ad047"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/sql-do.html",
+          "file": "postgresql/sql-do.html",
+          "sha256": "0cbc2ad50fac6a26f7bc8f2181a3b92c77e3c3e098bb6f24a5028fb9f9421f42"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/sql-listen.html",
+          "file": "postgresql/sql-listen.html",
+          "sha256": "2632475a7113c156d75390602d460d63f4e781d24c7ddd678638c2368f4bc240"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/sql-notify.html",
+          "file": "postgresql/sql-notify.html",
+          "sha256": "93160444697021ed4bfdf25d1d8829bc4e02fbc63d28852fac742edef8d0a477"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/sql-unlisten.html",
+          "file": "postgresql/sql-unlisten.html",
+          "sha256": "c76f84d08da3fade7d8e570b871430e840882ef167efa50af98e8a23425e1805"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/sql-load.html",
+          "file": "postgresql/sql-load.html",
+          "sha256": "e702d6d8adb491f26644fa97647fe19a721ea8ce3caddff1eb7ba06a42f2a2dd"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/sql-security-label.html",
+          "file": "postgresql/sql-security-label.html",
+          "sha256": "4e174cbf71d32cb0df3a4d04d5d715913551341a9278994632b006b6a52ca63f"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/sql-comment.html",
+          "file": "postgresql/sql-comment.html",
+          "sha256": "422696e0dc0061fdfc37609f6074637626fc14754318f40d65029df47e6ac4d3"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/sql-show.html",
+          "file": "postgresql/sql-show.html",
+          "sha256": "1fa40e35e0eab21ef24521539f239ff5b00e60ae5a279a92ff5996fa8ee66734"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/sql-set.html",
+          "file": "postgresql/sql-set.html",
+          "sha256": "9ec8dcc55e965e9fadbcee3b5fcaa59f7c5156b5103392cda3a53792da528118"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/sql-reset.html",
+          "file": "postgresql/sql-reset.html",
+          "sha256": "36f7b2b249fae880dc9e6499098d5300302408fca8bf58fc2dd21d09b8d75591"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/sql-discard.html",
+          "file": "postgresql/sql-discard.html",
+          "sha256": "4776726978b130915657bfb7eab5adc894e1900928455cd3d93b1a0ddd145b80"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/sql-lock.html",
+          "file": "postgresql/sql-lock.html",
+          "sha256": "e0eb81076d40027f20f49ef82c2840bcf7d4bd8bef50d9a2461c9386ff6aeaff"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/tutorial-accessdb.html",
+          "file": "postgresql/tutorial-accessdb.html",
+          "sha256": "92cf0c986f41353eabb88d9971b12a208de33d2f9c10472c19a3d45663c7a398"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/tutorial-advanced-intro.html",
+          "file": "postgresql/tutorial-advanced-intro.html",
+          "sha256": "110eaabe62a1fee98a9108d28f32ef06f06c0d1e1e8e6780c4958715d58421ae"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/tutorial-advanced.html",
+          "file": "postgresql/tutorial-advanced.html",
+          "sha256": "ac876cb3e41ba5304c9393870bfcf06d9eecd42cee12027138e5e9329722128c"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/tutorial-agg.html",
+          "file": "postgresql/tutorial-agg.html",
+          "sha256": "c3a7f1917d7dd3c247ce2d3a2b1f4a30c51be240f66312be6aa8c52c82bcb33f"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/tutorial-arch.html",
+          "file": "postgresql/tutorial-arch.html",
+          "sha256": "e10e6ab8f69e8d406b2a4712a85682bd776be70cb2a09f04732da282d2d4a146"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/tutorial-concepts.html",
+          "file": "postgresql/tutorial-concepts.html",
+          "sha256": "cfc7590499514e118f3fded41e5a351f61b4aaded889cc5f2f056e43f74e3284"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/tutorial-conclusion.html",
+          "file": "postgresql/tutorial-conclusion.html",
+          "sha256": "dd0247f4abc9a793907bc5857b1f4acf3bd98ce7c6e0824685a97b3e2ce51456"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/tutorial-createdb.html",
+          "file": "postgresql/tutorial-createdb.html",
+          "sha256": "3b8af061adc5641d8b8b4b4a74e2debafebbc9abef5708215b87d6f184a0be99"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/tutorial-delete.html",
+          "file": "postgresql/tutorial-delete.html",
+          "sha256": "147c3e45e7f971860c4553b38a1af0bf20fc3bd66adc6bf5b3bd6eb605c601ca"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/tutorial-fk.html",
+          "file": "postgresql/tutorial-fk.html",
+          "sha256": "a47fb94de7c146f1106815257e4d83922ad4229cb1dddf919fd0edf2501d8004"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/tutorial-inheritance.html",
+          "file": "postgresql/tutorial-inheritance.html",
+          "sha256": "74a0909b61c9d89ea97ba51368b8d981ce8512b6cb4be77cec229cbde6e1bffc"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/tutorial-install.html",
+          "file": "postgresql/tutorial-install.html",
+          "sha256": "3a0e857c9dc2682f8270e2e93a576b8caa833d1db38aee95b3ab26f1fb0bb104"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/tutorial-join.html",
+          "file": "postgresql/tutorial-join.html",
+          "sha256": "bd8a70de8559a3e8c3f9a459e54f7192f6ce8c32a4984692ef6914c4610ff33c"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/tutorial-populate.html",
+          "file": "postgresql/tutorial-populate.html",
+          "sha256": "903effb5bfc16d3a41df8dd854ad28beb4aa9424e50c214f35c392bcce28dcbd"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/tutorial-select.html",
+          "file": "postgresql/tutorial-select.html",
+          "sha256": "95278372c1a55ba8421280684dc1133b0c72ecef8ab2de0b18cecdf5526d4864"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/tutorial-sql-intro.html",
+          "file": "postgresql/tutorial-sql-intro.html",
+          "sha256": "389f8bca1edf54f335922bc1bfc47cdd20ca2d5747e8e8a81b94c7badc72c8df"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/tutorial-sql.html",
+          "file": "postgresql/tutorial-sql.html",
+          "sha256": "96414fc7087122431d3e67bb137c0026c1e2932e9045aecf611f48866d990141"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/tutorial-start.html",
+          "file": "postgresql/tutorial-start.html",
+          "sha256": "4f321487f17ce8f3361385af2efc8dc6650ffcea690ad8e412cd32512cc3a398"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/tutorial-table.html",
+          "file": "postgresql/tutorial-table.html",
+          "sha256": "f4cf7d637511465f889e2334ec79dd74f0fed72fdc48a3354aacad983db03411"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/tutorial-transactions.html",
+          "file": "postgresql/tutorial-transactions.html",
+          "sha256": "704abec40757620f10b39d1ad4c1142f69018e2f3b3373ffbf44819fdc130ee4"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/tutorial-update.html",
+          "file": "postgresql/tutorial-update.html",
+          "sha256": "fab349c8a938aa662961786eebc04f770d70d29a3c3b6e6e4b32a23c3e76f158"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/tutorial-views.html",
+          "file": "postgresql/tutorial-views.html",
+          "sha256": "792c62ef1dccf124b0450004e235044086a4d01498859fe826077f40ce81103a"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/tutorial-window.html",
+          "file": "postgresql/tutorial-window.html",
+          "sha256": "9ce4d9b718eaa32df8bef53e5ce8ccb02cf97fbb30fa553ba2b6c145856ab807"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/datatype-binary.html",
+          "file": "postgresql/datatype-binary.html",
+          "sha256": "5fd8f7e3d39fe530ae5c9bbe2ce9e51c068f47d3ce6b5482ad0c1297c1dfb558"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/datatype-bit.html",
+          "file": "postgresql/datatype-bit.html",
+          "sha256": "4ee38ba14938989918a9e7b8b4a82bac5cba049b22e2d7ec6ee7c5b0d28b417a"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/datatype-boolean.html",
+          "file": "postgresql/datatype-boolean.html",
+          "sha256": "ca18d9cfd4ce1d9cf1105e5d7e9fbeade1d91a66babf417dafde7d1b896dbf5a"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/datatype-character.html",
+          "file": "postgresql/datatype-character.html",
+          "sha256": "1aa92d3adaad133114702c89d3590602ede18919b6c8345099554ba62355426b"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/datatype-datetime.html",
+          "file": "postgresql/datatype-datetime.html",
+          "sha256": "fa6823862ee869dc3dc4484f287408f92f14dd953890f05d830e04f8a447a325"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/datatype-enum.html",
+          "file": "postgresql/datatype-enum.html",
+          "sha256": "00736eeee8320c615defc02e91de919b3b1eae684c40e6ce3516ae1e1540cacc"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/datatype-geometric.html",
+          "file": "postgresql/datatype-geometric.html",
+          "sha256": "f4d1df5d52d04d68c450d9d075560df05021ef5e4440d2ea24281bcdf88bfcee"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/datatype-json.html",
+          "file": "postgresql/datatype-json.html",
+          "sha256": "80a619d2e807a2aa2ee1e5c1cf5c20d5a7483f2383263ac4db6c3c0a055ba9ad"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/datatype-money.html",
+          "file": "postgresql/datatype-money.html",
+          "sha256": "b27f604547ca7963d3784e9b07c6f37a329260bd29d7a7c88912418972a82d6f"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/datatype-net-types.html",
+          "file": "postgresql/datatype-net-types.html",
+          "sha256": "1ea6bf8d1b8afbb471da62d3cc4436fc17532aedc3c33a7f9d5276ae09db8c3f"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/datatype-numeric.html",
+          "file": "postgresql/datatype-numeric.html",
+          "sha256": "7eeb0fe10390d00ebf63930183b5301da9befe076c62ea6e26e1e9d770f51534"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/datatype-oid.html",
+          "file": "postgresql/datatype-oid.html",
+          "sha256": "4aca7dc3528ce93d1b89182fe23fc7b430d4991af743b72ff4e60352943d70ec"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/datatype-pg-lsn.html",
+          "file": "postgresql/datatype-pg-lsn.html",
+          "sha256": "9adb8ddd0b0955a9a0d85087962feef1addce54df907e6f23dcd9a88b0329c30"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/datatype-pseudo.html",
+          "file": "postgresql/datatype-pseudo.html",
+          "sha256": "229aecf5d4ec587068a310527ed0da0772c653b767352b2fcda725dca0ba42b9"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/datatype-textsearch.html",
+          "file": "postgresql/datatype-textsearch.html",
+          "sha256": "231da0735a3175b8b46e4a30b9b1c0485e4f596e87365e9043e78a43319702ec"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/datatype-uuid.html",
+          "file": "postgresql/datatype-uuid.html",
+          "sha256": "6b7281f3a768c5ba77fb1dc70f1a559774f4533bdb6ff4b14602b3ab15cf550a"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/datatype-xml.html",
+          "file": "postgresql/datatype-xml.html",
+          "sha256": "0b769e33ac5f90f4c6bf3addc532a93a2493ee0c9a2cfee65680594c4d8f8b11"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/functions-admin.html",
+          "file": "postgresql/functions-admin.html",
+          "sha256": "008df2333c88f442e2d62229ecf85d70b6dcff058a7a5af425f4bb8d625788ea"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/functions-aggregate.html",
+          "file": "postgresql/functions-aggregate.html",
+          "sha256": "0709df70d8b78213ba52239b37b2b3c89b4c673185ebfa35911eb223c7d6c35d"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/functions-array.html",
+          "file": "postgresql/functions-array.html",
+          "sha256": "d9824343c319e5093054f1906cf33311ff623ea1d7ab02e18958d3aa86bae54f"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/functions-binarystring.html",
+          "file": "postgresql/functions-binarystring.html",
+          "sha256": "f079f796289c5875e867a76edb4ec1186a68062da5fe0e74f59f41ee3a65b184"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/functions-bitstring.html",
+          "file": "postgresql/functions-bitstring.html",
+          "sha256": "70e23747213c3d5d640bbd66c94a410b99bd7f47a5a5a855e5574f40c96256ea"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/functions-comparison.html",
+          "file": "postgresql/functions-comparison.html",
+          "sha256": "4b220dfc92f7e229d528931fe181c9a83893aa087f8cc2aa3561b7469731036a"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/functions-comparisons.html",
+          "file": "postgresql/functions-comparisons.html",
+          "sha256": "b3a3b052725a8c330d9193bb6e8babcd1330448041252004e39cac9c5c21c288"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/functions-conditional.html",
+          "file": "postgresql/functions-conditional.html",
+          "sha256": "3a2cca0f3be78d246e30531fa6b77c4debde1aae4548674cd578a63926682c2c"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/functions-datetime.html",
+          "file": "postgresql/functions-datetime.html",
+          "sha256": "ca8682491cc1be791fd24743e052ea4757f9f676f7cbab5008c1d8d12e2a2c99"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/functions-enum.html",
+          "file": "postgresql/functions-enum.html",
+          "sha256": "0e4f3be7e972c9b55e0011a8ebeb1ba1f0fe58eb60ec57c0539e5bbfb65b6708"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/functions-event-triggers.html",
+          "file": "postgresql/functions-event-triggers.html",
+          "sha256": "4fd907c6c9e33010dcab0ec653accc232732b8671146f08e43650a5459adb66d"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/functions-formatting.html",
+          "file": "postgresql/functions-formatting.html",
+          "sha256": "d08688e11c1cda1b9b36c91ea591778c7eeebbd556bc49b7a2b0bd2a28ea3018"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/functions-geometry.html",
+          "file": "postgresql/functions-geometry.html",
+          "sha256": "7d2b106b46c42afd09816b9cc0316903a01d5202e2cecffda2874c05098a05f8"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/functions-info.html",
+          "file": "postgresql/functions-info.html",
+          "sha256": "ad965cc6d493d9394b016b6b869473efcfe6d849d794d7aecb839dcdcf7f5f46"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/functions-json.html",
+          "file": "postgresql/functions-json.html",
+          "sha256": "85756b2a7ec150e05028ae4492549f39d659bf17c30a5ac86e6bcfa88eba81bc"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/functions-logical.html",
+          "file": "postgresql/functions-logical.html",
+          "sha256": "764df7045c42d3cf7a6fe23135daf67d367d69cfa5a88d34e2091fb761ea2d0e"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/functions-matching.html",
+          "file": "postgresql/functions-matching.html",
+          "sha256": "6c7534032167d33c9a1a82eac22053839edff36c3f4faf1f9fd3e5428fb654c5"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/functions-math.html",
+          "file": "postgresql/functions-math.html",
+          "sha256": "ae9a0b07601c7d84bd1dcd7fed900bdab4e3cd547bc5a58e423fd93f54ffd9bb"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/functions-net.html",
+          "file": "postgresql/functions-net.html",
+          "sha256": "cfa43a46c39cebe633e0afeae1a3af21fdeda0e7ce50076d5f7125bd7049b724"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/functions-range.html",
+          "file": "postgresql/functions-range.html",
+          "sha256": "b2ba23a8ab0d2eba43a18f70c7c4b94ce14149f363637f4e4f0f9e0b434e4b1f"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/functions-sequence.html",
+          "file": "postgresql/functions-sequence.html",
+          "sha256": "df4a70731d892ece40abf22fc1f99c18bd192a14e218ff300d29e8c9118b76cb"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/functions-srf.html",
+          "file": "postgresql/functions-srf.html",
+          "sha256": "446f011efd2479ca4c283c30325b36f398b6ed910c76f1bb7e097e4408e0be1e"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/functions-statistics.html",
+          "file": "postgresql/functions-statistics.html",
+          "sha256": "708a710e624f1c79ccaa6a5a7149242d58f13d7f520eff4f3b5b92eec6d0263c"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/functions-string.html",
+          "file": "postgresql/functions-string.html",
+          "sha256": "2787965c91738b75a2102a4d259f51cfd478b5f2ce576de7b1758ad6c49839dc"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/functions-subquery.html",
+          "file": "postgresql/functions-subquery.html",
+          "sha256": "e805e9c3fa203c4cec850850134558baa52538ab4e6695a1beb8f3c991fb55a5"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/functions-textsearch.html",
+          "file": "postgresql/functions-textsearch.html",
+          "sha256": "1a841e008cabf3d8ce366869a4422ea357bafec9c4d9de1f4239b5a401132940"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/functions-trigger.html",
+          "file": "postgresql/functions-trigger.html",
+          "sha256": "fb5c592227778f7004c3402c8cc5abc98daaec83161c82b625171db107466ab3"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/functions-uuid.html",
+          "file": "postgresql/functions-uuid.html",
+          "sha256": "851f077cfbcf8af49b65ffcc8f272ec4d578d8a85965c6cfdf977b2677c7bd2b"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/functions-window.html",
+          "file": "postgresql/functions-window.html",
+          "sha256": "0d28b25d00be7a297b7344c2d3fe6c1835235153b97a23800fcc6f05d51157ae"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/functions-xml.html",
+          "file": "postgresql/functions-xml.html",
+          "sha256": "55caa478635a8c255afc87be403111125d03101487b20aa9d386de267d2c25e2"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/queries-limit.html",
+          "file": "postgresql/queries-limit.html",
+          "sha256": "358e2c54f7bc1a7e44bf42adfcb4158d1fd0808035c5dffe3fda17f880b79ceb"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/queries-order.html",
+          "file": "postgresql/queries-order.html",
+          "sha256": "6933dd1138883681e6e25006d5c2411d0323c0c44c7814b2803a7ee4025bf30c"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/queries-overview.html",
+          "file": "postgresql/queries-overview.html",
+          "sha256": "0e40cd2727945498a849b9e69bc762bfee4fda0b7a91b9b454ce5dab3efc75a1"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/queries-select-lists.html",
+          "file": "postgresql/queries-select-lists.html",
+          "sha256": "24f734f246508642502685262d89525030f7a2f6f7d1e846ab4d2db7016dfaa5"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/queries-table-expressions.html",
+          "file": "postgresql/queries-table-expressions.html",
+          "sha256": "948332faab7eed29f544cf38cd4fa62f18b83b4357abdb41cca3dbdcf3498b58"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/queries-union.html",
+          "file": "postgresql/queries-union.html",
+          "sha256": "f1654487652e41eaa521db7db1d28f71060e9df71ab900cb0b9345bcd94ce936"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/queries-values.html",
+          "file": "postgresql/queries-values.html",
+          "sha256": "d1e56901573bde05d726793233fa85d6e89a7e3529345acc89373d45057da999"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/queries-with.html",
+          "file": "postgresql/queries-with.html",
+          "sha256": "2e29e66925ae5489f9033fc3f0b6c4ef47ea384ca78a0c515494dad8564d9ec0"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/ddl-alter.html",
+          "file": "postgresql/ddl-alter.html",
+          "sha256": "f800784c837ec4cbc9ae58a0afa6a161c3db6325f6160dcb3af21e3538786dbf"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/ddl-basics.html",
+          "file": "postgresql/ddl-basics.html",
+          "sha256": "fa27880ee4a7c287fe0bb058c8e2c449e00de3788ccf2b85603de89f310eac22"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/ddl-constraints.html",
+          "file": "postgresql/ddl-constraints.html",
+          "sha256": "030bd48bab78cc19269d68bbaf86c0b3d34f3d46b935bb9366bd8f4110bf3987"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/ddl-default.html",
+          "file": "postgresql/ddl-default.html",
+          "sha256": "1bf21a86251b910cda704bf801bab68aeeed1a6df24b85123719f19109eb0faf"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/ddl-depend.html",
+          "file": "postgresql/ddl-depend.html",
+          "sha256": "faa0d9637f629e7233f14d7dd04c62c0d4cf88369a607665e7f733a8fa37fbef"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/ddl-foreign-data.html",
+          "file": "postgresql/ddl-foreign-data.html",
+          "sha256": "d65c14a9cbebf7f7751f6c04c862877f78ada69c5e73a241143d8ced04a9d051"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/ddl-generated-columns.html",
+          "file": "postgresql/ddl-generated-columns.html",
+          "sha256": "41f5cd54835e95ffe8de03e2f043219febef78fa1f95ae97d083180aeb1eb40d"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/ddl-inherit.html",
+          "file": "postgresql/ddl-inherit.html",
+          "sha256": "76798f1a65ff3c8ce8e12ee34caa434a18c79c036d61dd3d8621cf7854784395"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/ddl-others.html",
+          "file": "postgresql/ddl-others.html",
+          "sha256": "a88722f676da4786679093fd13f9de182209c5fd5224099f8aed0e139e5a19ae"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/ddl-partitioning.html",
+          "file": "postgresql/ddl-partitioning.html",
+          "sha256": "44d1d9132d4b2f2a882f9023aa39fe1a038afbfd9b35487966e2858a01fe1b77"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/ddl-priv.html",
+          "file": "postgresql/ddl-priv.html",
+          "sha256": "51493644433f790406e8f8793a6fdeb01e2e6c94f6e588ed767cf363e189b6ce"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/ddl-rowsecurity.html",
+          "file": "postgresql/ddl-rowsecurity.html",
+          "sha256": "a05f025ea8e4ce46e66f62e99bf1b2fde06d3c69ba7f4fb161a6a125326ce27a"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/ddl-schemas.html",
+          "file": "postgresql/ddl-schemas.html",
+          "sha256": "186181108992c7f68a85a10cabd4411d10df419910ed10267834c63becd8addc"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/ddl-system-columns.html",
+          "file": "postgresql/ddl-system-columns.html",
+          "sha256": "4729fd7a4e1f998f5291d32f3dc80ddc39456aaa4bdcf472e3d4060dc45a1f50"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/dml-delete.html",
+          "file": "postgresql/dml-delete.html",
+          "sha256": "8063b4a2d25cc5738de485155904c47c349d3db89b309e991b94a56b9f3e6789"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/dml-insert.html",
+          "file": "postgresql/dml-insert.html",
+          "sha256": "45496e0b2cd316f3526edf7a5200298f5db04e75ec8cb02d97604e63460d417d"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/dml-returning.html",
+          "file": "postgresql/dml-returning.html",
+          "sha256": "8bc0b4b4484934c1fa5aece10b7232e1d7000a9a168550da0dec47589c23b130"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/dml-update.html",
+          "file": "postgresql/dml-update.html",
+          "sha256": "7b199703c0c0d11bd12f0b51ac45b2e513b2f39a7867e6ae3abc204b3d50c68b"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/indexes-bitmap-scans.html",
+          "file": "postgresql/indexes-bitmap-scans.html",
+          "sha256": "d335186b4f176ff8aeee47e9102c3484b3f82c7d148c53fe4d93f96e221def3e"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/indexes-collations.html",
+          "file": "postgresql/indexes-collations.html",
+          "sha256": "a514c0bb7fde243105fb46331418481f41a5df1ac9cf3177cf06f7e98bf02e33"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/indexes-examine.html",
+          "file": "postgresql/indexes-examine.html",
+          "sha256": "d6b002b49f7433c622a1f849766cb86aced344d9099cab3570e0ecea72deae9e"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/indexes-expressional.html",
+          "file": "postgresql/indexes-expressional.html",
+          "sha256": "85fab185e89406c7ed65ea1067e2d4afbfc36dfd2dc49894d2205967b6f2ad50"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/indexes-index-only-scans.html",
+          "file": "postgresql/indexes-index-only-scans.html",
+          "sha256": "e52b7561468c254b023174516fa5b6b343e6562f619da1e0b736afc859515c7b"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/indexes-intro.html",
+          "file": "postgresql/indexes-intro.html",
+          "sha256": "f5934ffb735aba68a4f73605efb4e9411c58be2853438164865a22c2ef1f97ad"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/indexes-multicolumn.html",
+          "file": "postgresql/indexes-multicolumn.html",
+          "sha256": "90b15f2cd6923f0020108d40d0d0e2b36f0ceb2140d0dac42bee6abff28b34ac"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/indexes-opclass.html",
+          "file": "postgresql/indexes-opclass.html",
+          "sha256": "5c1eeffa2d733de2090573ed96c106da51f6a8090920cc0bf8f827ae95ee425a"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/indexes-ordering.html",
+          "file": "postgresql/indexes-ordering.html",
+          "sha256": "fdae34fef35cb66392bbfadce9f5942ea14bff1c573096510c4277638cad3309"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/indexes-partial.html",
+          "file": "postgresql/indexes-partial.html",
+          "sha256": "bf32374b008810b6ebd603fd5571a17a997e41d08ae76106128bce206d07458d"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/indexes-types.html",
+          "file": "postgresql/indexes-types.html",
+          "sha256": "dcecdd3293d07bde1ed1560552e55d7fb32f0b65afc81c77f3daa9364a5c4e30"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/indexes-unique.html",
+          "file": "postgresql/indexes-unique.html",
+          "sha256": "6b7a36b20801c5a7e87be2e6da3ca08e40392bf5b0ecce5db359f77484e58489"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/datatype.html",
+          "file": "postgresql/datatype.html",
+          "sha256": "b110631ce5125258796a1ac7b0ea7f77fd18cf2f1456ae4f85bc55c1a5a60b32"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/functions.html",
+          "file": "postgresql/functions.html",
+          "sha256": "5577ab8400622d80667b890536728bdff6046111746ca1bcb3671c887fb689ef"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/queries.html",
+          "file": "postgresql/queries.html",
+          "sha256": "7cdd3fab0b180bdb03011553dfe2cc635324fec8623e09ecad40fcf2b35c6cee"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/ddl.html",
+          "file": "postgresql/ddl.html",
+          "sha256": "9a320a1d74ee61d5c4eadb44a12d16ed4eca5e84ff41beba12bc75154a545361"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/dml.html",
+          "file": "postgresql/dml.html",
+          "sha256": "fca0e4b94169341a200d5a41cb0bcfc90e08e7d0c90d0008291babfb056237a9"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/indexes.html",
+          "file": "postgresql/indexes.html",
+          "sha256": "20630afb32aff75f9ab79fb99dc8b66b059d795b0799f1ac84394317a663add5"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/index.html",
+          "file": "postgresql/index.html",
+          "sha256": "6ef13354280378e8efa397ed87d8b368d0e347194cf455321a273a87dd20b49d"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/views.html",
+          "file": "postgresql/views.html",
+          "sha256": "7c28a86e0e0be6d7b5c978cb9b376f8e6ea4aca26305c9e503745a10e574e2c7"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/view-pg-views.html",
+          "file": "postgresql/view-pg-views.html",
+          "sha256": "f056bb3c7b884c6d577a17f1950707c27c89ac40c82424c9931b6315bbb82fe2"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/view-pg-tables.html",
+          "file": "postgresql/view-pg-tables.html",
+          "sha256": "a6d227d968ccdd814ec6f3223d1f62d457d7ab8ce7ac89b95f4ef84b0863bc59"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/rules.html",
+          "file": "postgresql/rules.html",
+          "sha256": "3e4f6aace3b28f45eae042f2c2c7a2c3399dace187b5c787fd3495d25fdbf812"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/rules-views.html",
+          "file": "postgresql/rules-views.html",
+          "sha256": "e6d93bd54871aa6a41888b603e986931aa2463542ab71d359f7cdc2fd8a93684"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/rules-materializedviews.html",
+          "file": "postgresql/rules-materializedviews.html",
+          "sha256": "433dd12a9d92dac82bea5eaac4f27f8b26115d541be046b330074a4279a98784"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/rules-update.html",
+          "file": "postgresql/rules-update.html",
+          "sha256": "c4433c5e1d47bbe41864aa6fbbd0be06de23d1dbe7398703cbed24efeafb785b"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/triggers.html",
+          "file": "postgresql/triggers.html",
+          "sha256": "4fb464c3cdb8764a468f478fee62dd6364f5e37f22c6b2407c16623ca1792aea"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/trigger-definition.html",
+          "file": "postgresql/trigger-definition.html",
+          "sha256": "18cbd86df29ee753b0e487d743fe0d14ba602529bc8ae2979337b9ab1ba73e08"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/trigger-datachanges.html",
+          "file": "postgresql/trigger-datachanges.html",
+          "sha256": "091ba6a2593c7fe0a613f601e43fe5decab67bfb1025e97c1a7a5ae40457e5bd"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/trigger-example.html",
+          "file": "postgresql/trigger-example.html",
+          "sha256": "fa5c0eecbdecbe51fe53805a0e967a1b85714b44bd81188de50e5f39a7f60e9f"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/plpgsql.html",
+          "file": "postgresql/plpgsql.html",
+          "sha256": "0c5c86e27ee28e94908640d08d92c7002dd4ba8a412d7a193e0934b1b6280307"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/plpgsql-declarations.html",
+          "file": "postgresql/plpgsql-declarations.html",
+          "sha256": "7b585a91266bbe88487dc1f0148b13de2a344d17b1077f47d2bc5e243a6a1596"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/plpgsql-expressions.html",
+          "file": "postgresql/plpgsql-expressions.html",
+          "sha256": "c4445f7f98f9dbff48156049d6f9925e76c6405f2ba4ef1817451bf47846468f"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/plpgsql-statements.html",
+          "file": "postgresql/plpgsql-statements.html",
+          "sha256": "0d8fe843af1ba69441d638ce9ebbeece325a71ae5fbd98016402b8d34a53081d"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/plpgsql-control-structures.html",
+          "file": "postgresql/plpgsql-control-structures.html",
+          "sha256": "aadd6a6ec3cf59e84e770d6e6fe78cbe71b657c089912ee158c9daa43fd83d73"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/plpgsql-cursors.html",
+          "file": "postgresql/plpgsql-cursors.html",
+          "sha256": "7192deb43420b5083207c3a76af4cbc34d56ca4ec70782b1eaf137cb3670323f"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/plpgsql-transactions.html",
+          "file": "postgresql/plpgsql-transactions.html",
+          "sha256": "2fc58af05304afa391a7fb18dcbea8fc0ee8843def4f7352242cdb3273a35dc9"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/plpgsql-errors-and-messages.html",
+          "file": "postgresql/plpgsql-errors-and-messages.html",
+          "sha256": "4b45699d7673ecd54dcd1aa5d65c838332b35256a53f9475ee19a1e34c49b6ba"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/plpgsql-trigger.html",
+          "file": "postgresql/plpgsql-trigger.html",
+          "sha256": "e425e4ba27115e694cb05c6da8215b4df0d3e1fb4364b6d30ec3aa500ff3589a"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/plpgsql-porting.html",
+          "file": "postgresql/plpgsql-porting.html",
+          "sha256": "a49fc6a14bc049b3d0865b5a042c8074815b600485ed5d4e8c009e51256d7655"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/plpgsql-development-tips.html",
+          "file": "postgresql/plpgsql-development-tips.html",
+          "sha256": "4430d9cba2266618a3a692ddaa72b82ca68f24c5e221c1fed6800ecd7c9ad1dc"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/btree.html",
+          "file": "postgresql/btree.html",
+          "sha256": "405900bc13df46bdb8cef39d5dccb04193c67a65819662f9ea2ef1b2ed38a043"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/btree-intro.html",
+          "file": "postgresql/btree-intro.html",
+          "sha256": "6b3fd5349f5a7af4332b87331ea918dfe035d8885c8e80131df81a6f048537b1"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/btree-behavior.html",
+          "file": "postgresql/btree-behavior.html",
+          "sha256": "c9f49c74f9008ea2a66c06d297c49b4fc34684397a659c727a753d2e750fc975"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/gin.html",
+          "file": "postgresql/gin.html",
+          "sha256": "7664de6c52128278da59c702f57e2a04516a8a3f78b05e02d3ba9e67208ece78"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/gin-intro.html",
+          "file": "postgresql/gin-intro.html",
+          "sha256": "f29635ce920be13e71506b6784eadc80256bdfa4027ccc451016fa2de8f0edb3"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/gin-tips.html",
+          "file": "postgresql/gin-tips.html",
+          "sha256": "afa7583f27d906a7370eada00a4bd1639462259c6d412865a9978bf18574de5f"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/gin-examples.html",
+          "file": "postgresql/gin-examples.html",
+          "sha256": "a815259eb0583286f0dccb92057641379bf85093b8ccc6d3dcbe0a3c3d040899"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/gist.html",
+          "file": "postgresql/gist.html",
+          "sha256": "300f61730882871ced608f62066714535dc1b68a77e77b4ca9e0c12b19f3ed46"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/gist-intro.html",
+          "file": "postgresql/gist-intro.html",
+          "sha256": "2582dc130fb54c1d2ea17c72de6b7dca75ed28363c4a918155d1c9d46cc50c07"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/gist-examples.html",
+          "file": "postgresql/gist-examples.html",
+          "sha256": "cbfe263e5c9d994f55fbfece0994a3e0bf08ad1837158938e455eaa90e1b0794"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/spgist.html",
+          "file": "postgresql/spgist.html",
+          "sha256": "1a3f2e47f77464db5d50238b921c659549fdfbbc2d31fca34d4f9bdc6309a31e"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/spgist-intro.html",
+          "file": "postgresql/spgist-intro.html",
+          "sha256": "9710860a0c2d5c600b91aeea8e2903ba39d3dab99a5f17b1e32d1ff4991e08fb"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/brin.html",
+          "file": "postgresql/brin.html",
+          "sha256": "0ddd1ac5335f4e5a2324c179fe7fbdbf1eafdfe91e35949aa014acede95fc028"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/brin-intro.html",
+          "file": "postgresql/brin-intro.html",
+          "sha256": "779dcabf6b4c4f4caa32464ee84fc24e7a9a25eadefe7ed01958b2dd96babf5f"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/brin-builtin-opclasses.html",
+          "file": "postgresql/brin-builtin-opclasses.html",
+          "sha256": "d077dc720549e1eccad75b90d0c2abd96d27944ae9c8d1b50328cd0ae3a2807a"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/hash-index.html",
+          "file": "postgresql/hash-index.html",
+          "sha256": "29b1beacf92049c9e38790873fd3295b0f714750022e36f75459077af5a3ca7e"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/hash-intro.html",
+          "file": "postgresql/hash-intro.html",
+          "sha256": "d0c82716b3c1303822e57e6bcd0ee926a890f52fa70ef170db9e1fd256bbd605"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/transaction-iso.html",
+          "file": "postgresql/transaction-iso.html",
+          "sha256": "863b2e9f87505e763c43fed01617c179459c74b6f9b9055c8c74a3ae56ba12d5"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/mvcc.html",
+          "file": "postgresql/mvcc.html",
+          "sha256": "6856a2e4abc73d37f55e8f6851809940da6d7e316c19153ba79d6b965bedc09d"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/mvcc-intro.html",
+          "file": "postgresql/mvcc-intro.html",
+          "sha256": "fedc9e7ca0c3d967b96b6f4d92142bc5a8a27b318281e219c216af4f62f29b9f"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/explicit-locking.html",
+          "file": "postgresql/explicit-locking.html",
+          "sha256": "cd50121b19bfe4e813233b9cad82cbe1c694206a6f212b14601eb1c1f96ae77d"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/applevel-consistency.html",
+          "file": "postgresql/applevel-consistency.html",
+          "sha256": "2575ca716fc16f49a87c3f48bc0d07f0db2f69eeba739229909fcf68b2e1d408"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/mvcc-serialization-failure-handling.html",
+          "file": "postgresql/mvcc-serialization-failure-handling.html",
+          "sha256": "636f1a034a6d0791ba035fc9bfa276a996f729ade6f9b2de1f1f930ab96876df"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/wal.html",
+          "file": "postgresql/wal.html",
+          "sha256": "3a5bd9216386245ab07a2aadb6f0f72dd2d84b5c9e8583cd08342e07473e27ce"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/wal-intro.html",
+          "file": "postgresql/wal-intro.html",
+          "sha256": "62d4236e3d11da8d96b9d379476953abc33c5daffdb80be28b952929b82422f7"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/wal-async-commit.html",
+          "file": "postgresql/wal-async-commit.html",
+          "sha256": "57d4b0566e1f3b9016b32f8d87af2df89ba3de7769c9666ecd877fd66f82b787"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/wal-configuration.html",
+          "file": "postgresql/wal-configuration.html",
+          "sha256": "29406790eecae704562d7a03725ba4017a88eda03766a1ed26caf6085cc38df1"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/wal-internals.html",
+          "file": "postgresql/wal-internals.html",
+          "sha256": "4cc6bb10d9a5feb532c45c946be65df10006756b3e7ea044c787c6c948fe344d"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/wal-reliability.html",
+          "file": "postgresql/wal-reliability.html",
+          "sha256": "7742c8e8af4aacef4671408b67e46209c51a160979f2e69ebdd1ba060e51677f"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/storage.html",
+          "file": "postgresql/storage.html",
+          "sha256": "c6207acb3f6191d987bd109f07d83a98b293491551817feb15e7e1702e70c640"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/storage-page-layout.html",
+          "file": "postgresql/storage-page-layout.html",
+          "sha256": "6b43cd71bde4391379913dae8f2f7056853aef52520f2255141e66bce134e54a"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/storage-toast.html",
+          "file": "postgresql/storage-toast.html",
+          "sha256": "518077b4a4fd480b8f2586d7897e93758614cdf69c6956d88681aad287b5ed15"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/storage-vm.html",
+          "file": "postgresql/storage-vm.html",
+          "sha256": "2f9ecaec2621fd2d94fa203975385154808d571e672d4e0381f326455777d29a"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/storage-fsm.html",
+          "file": "postgresql/storage-fsm.html",
+          "sha256": "cc449844969257204080eca7e0c10911b3249a83524f8d219f46da37c8c78954"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/storage-file-layout.html",
+          "file": "postgresql/storage-file-layout.html",
+          "sha256": "dbf54137179bc3b013cdc970311395dd0cf325c1f3fd7e1749688a547b6ef871"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/runtime-config-autovacuum.html",
+          "file": "postgresql/runtime-config-autovacuum.html",
+          "sha256": "4be725fb3e989c507121d8dc6cf745a89e96e050a39f124592e96b9d6c24d3ee"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/runtime-config-client.html",
+          "file": "postgresql/runtime-config-client.html",
+          "sha256": "11a6e845fcad19a908b99c71e6aade72c64730d01ef17ec557e521a2f12ee82a"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/runtime-config-compatible.html",
+          "file": "postgresql/runtime-config-compatible.html",
+          "sha256": "ccb0bc241287cfeddaab606926669a5e12e7c4393fdf95a85a47b8921f070103"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/runtime-config-connection.html",
+          "file": "postgresql/runtime-config-connection.html",
+          "sha256": "b5356910b9bb253c68b59671880f41c519093ffcaf1a93387991b26837d4bd64"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/runtime-config-custom.html",
+          "file": "postgresql/runtime-config-custom.html",
+          "sha256": "eea662814321aab94a0d7fe2a6e3fc2ae6f48c478a9ffdf9d6399629b4905e7d"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/runtime-config-developer.html",
+          "file": "postgresql/runtime-config-developer.html",
+          "sha256": "464951ee6da2ee39629bff18ac119a70fd3f53cd924f928a7f6a2b6d4de709b7"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/runtime-config-error-handling.html",
+          "file": "postgresql/runtime-config-error-handling.html",
+          "sha256": "8b4e474fcdd8cac046482e4b30f6f128db59eeaa7d1879e66b1245180c0c4750"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/runtime-config-file-locations.html",
+          "file": "postgresql/runtime-config-file-locations.html",
+          "sha256": "1a345d38446623a679a44787535ee1d3c09878e7a9fb87f79c9483ac8a92e5fb"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/runtime-config-locks.html",
+          "file": "postgresql/runtime-config-locks.html",
+          "sha256": "9048119b028dd414c0d2b6e24acda9f90338c4765cd47ef42ee62ea418cf24f8"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/runtime-config-logging.html",
+          "file": "postgresql/runtime-config-logging.html",
+          "sha256": "1bb50ec226f35447df8f41d9abfb1d468447c6021f98cc49db4e995ef1ffed58"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/runtime-config-preset.html",
+          "file": "postgresql/runtime-config-preset.html",
+          "sha256": "69e738e9433d07b72f06fedb156452839dee9c433417d526efd88d788c17ccce"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/runtime-config-query.html",
+          "file": "postgresql/runtime-config-query.html",
+          "sha256": "0faf9e5874df2076aa7e5f48bede3c6570a9a8a9d793c6e7c713ff4915ade7f4"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/runtime-config-replication.html",
+          "file": "postgresql/runtime-config-replication.html",
+          "sha256": "e6dab7a3a18bf8cb07c6998fc8c8e6c6225db0fb4b0c19d0ba8a14f8a48aca40"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/runtime-config-resource.html",
+          "file": "postgresql/runtime-config-resource.html",
+          "sha256": "5d27385c0a01d05d570fd1a8558e940b67ff1e0ebc2d127d58323b52a78a60f9"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/runtime-config-short.html",
+          "file": "postgresql/runtime-config-short.html",
+          "sha256": "5ab8b138b3c03aa2d892e06e1bccaa3902151d6134dbcb6058c5e60656d86a14"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/runtime-config-statistics.html",
+          "file": "postgresql/runtime-config-statistics.html",
+          "sha256": "d7169ef503fd1b5818f7eda0b7fb3e892bda5ab613213b3b31de04c5ebb9d87c"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/runtime-config-wal.html",
+          "file": "postgresql/runtime-config-wal.html",
+          "sha256": "6a8b25fecf6caca46fe00a7a201c361dd51d317061b5236594af61a09f5d0516"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/auth-bsd.html",
+          "file": "postgresql/auth-bsd.html",
+          "sha256": "7ef6afae715fa4c29d877fe75127ffee28a2ec125832d5f7228f4488d235c7f0"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/auth-cert.html",
+          "file": "postgresql/auth-cert.html",
+          "sha256": "2a066bcab9f4013661aaa2690d9b6552060a013ef7c9561b555e7a97a5fd8e2d"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/auth-delay.html",
+          "file": "postgresql/auth-delay.html",
+          "sha256": "efb307ab86d36d405ff6dea4ffe45ccca19af4fd5329b6fea7e980243b26e1ea"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/auth-ident.html",
+          "file": "postgresql/auth-ident.html",
+          "sha256": "ce7603e49a39f36501b1533eeacca782ee1fdb88b38f160571a71134545bc6da"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/auth-ldap.html",
+          "file": "postgresql/auth-ldap.html",
+          "sha256": "630c27f7b31a0bd273e2976cc33d56903ec565cac118f4dee45592cf56088f48"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/auth-methods.html",
+          "file": "postgresql/auth-methods.html",
+          "sha256": "5cc1d0fa42c0eb34c7e3f3565593858a3bada07fed85e400777cc293d6d9f2de"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/auth-pam.html",
+          "file": "postgresql/auth-pam.html",
+          "sha256": "48040885160c2e5a06d8a18f575a326b4a05c16722f14b20644941659afc04fe"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/auth-password.html",
+          "file": "postgresql/auth-password.html",
+          "sha256": "8bae43a3798b624ffe4bbc09f4f1e6126599b0f6f633bf65e8545a792c731881"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/auth-peer.html",
+          "file": "postgresql/auth-peer.html",
+          "sha256": "6cde8bfc1d70822d5ddafc9fc813966545f81b7c39e49500b29cdf6524ccd577"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/auth-pg-hba-conf.html",
+          "file": "postgresql/auth-pg-hba-conf.html",
+          "sha256": "b05282b227ba3d50394ab729f79cff69a5e7b98c6798f9ca7bf4d3f0dd19bd79"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/auth-radius.html",
+          "file": "postgresql/auth-radius.html",
+          "sha256": "03eb8c51661e09cc7d61c4d0033c105f0ad651f106b9149d3eed58763618a897"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/auth-trust.html",
+          "file": "postgresql/auth-trust.html",
+          "sha256": "c137e615df0e291bbc5214dc01f979828261d30e7b5eb620581b7a18a64971a5"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/auth-username-maps.html",
+          "file": "postgresql/auth-username-maps.html",
+          "sha256": "c230aab9f5e3a59310fe754d657b9210fcd9b5e567fbd774b90cbdec1f651157"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/user-manag.html",
+          "file": "postgresql/user-manag.html",
+          "sha256": "884f83b5118500e0ed3f3b5163242a095edd06ab4e52d448da8480a16d5323e9"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/role-attributes.html",
+          "file": "postgresql/role-attributes.html",
+          "sha256": "62bb961c31e13db4a9c0d8d77376479363efd6d6ac070a14b2eabbf566212927"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/role-membership.html",
+          "file": "postgresql/role-membership.html",
+          "sha256": "0177524c2d6c36b5191585751915fe50d4842849f26bf0d0eaa717c154dcf0d7"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/role-removal.html",
+          "file": "postgresql/role-removal.html",
+          "sha256": "ca7397ed22a6c8e1381f8b6aa63cafaf82b7c18bc67e963b145487971cea8d8c"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/client-authentication.html",
+          "file": "postgresql/client-authentication.html",
+          "sha256": "4cd6eec49a72ad2a3bbecc501bba5ec23bdff11b7aa73fd52f6624142df143d2"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/client-authentication-problems.html",
+          "file": "postgresql/client-authentication-problems.html",
+          "sha256": "c4681c3a2ec37745462feed4c9a579c7a2ec976bfb1104a2e0238978a08bafa0"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/database-roles.html",
+          "file": "postgresql/database-roles.html",
+          "sha256": "9688e162dc50ec4cf20d28513658f7b94aa28b2afd83322ef8266644d2a254dd"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/default-roles.html",
+          "file": "postgresql/default-roles.html",
+          "sha256": "6fa35167ee3e95aaf82aa7f5a1dda7a3c54281ff1a8fa7d88a8ed6544024a0fe"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/sql-grant.html",
+          "file": "postgresql/sql-grant.html",
+          "sha256": "d230d376b542b33ff6afabdf9ca6236d1508b75b80a4dcc2d8b58d607e2c8895"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/sql-revoke.html",
+          "file": "postgresql/sql-revoke.html",
+          "sha256": "bde38c1f2d1bfbe66f0def44f7f439537fec1913bd1798a07e483897a948b75d"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/sql-createrole.html",
+          "file": "postgresql/sql-createrole.html",
+          "sha256": "513fd873bd70d33e88a2482cbddbbc9a3ce2ced8449d499dea72058216e9b196"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/sql-alterrole.html",
+          "file": "postgresql/sql-alterrole.html",
+          "sha256": "32ed2f98ba0051ee4da867cd8990db4871f62b36974301efb57a8503beedbc12"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/sql-droprole.html",
+          "file": "postgresql/sql-droprole.html",
+          "sha256": "df8abb38908c3b3070966568f9e0af0550005b05b45df41bdf32ab6c074aa2f5"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/sql-set-role.html",
+          "file": "postgresql/sql-set-role.html",
+          "sha256": "bf2f447aa7209568d712496307436b29c1c29ad692975c9989bd7a1ee40569de"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/backup-dump.html",
+          "file": "postgresql/backup-dump.html",
+          "sha256": "a025d21f2cbb4f12c38b418dfba5c65f005bc0ec3317d76388db9079311683b3"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/backup-file.html",
+          "file": "postgresql/backup-file.html",
+          "sha256": "1fc13e10c7dac89fdc40877861918e393f7c057aeb8efe3e3696224b30b115cc"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/backup-manifest-files.html",
+          "file": "postgresql/backup-manifest-files.html",
+          "sha256": "248674634ccc71e48fdfcf0ebe58e94aa601fcd4293c719523ecae7d0ecbeca9"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/backup-manifest-format.html",
+          "file": "postgresql/backup-manifest-format.html",
+          "sha256": "1043d0968039d9158f8e87797ce08bd3210defdbbd885f9c8162ff2336f356ce"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/backup-manifest-toplevel.html",
+          "file": "postgresql/backup-manifest-toplevel.html",
+          "sha256": "b83e92d98758d85e5aaba4d9feb09d82b979a6212feea8b2cfa9f5188a228d95"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/backup-manifest-wal-ranges.html",
+          "file": "postgresql/backup-manifest-wal-ranges.html",
+          "sha256": "3af96f0e4066d6bfeacb9424a300ddc068c562f3dfe7fb083d1de6f0c7addd79"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/monitoring-locks.html",
+          "file": "postgresql/monitoring-locks.html",
+          "sha256": "eb375e3420dbb73168c1eeb18ac2a349b148633c855ab9f76dc569d471fd7dde"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/monitoring-ps.html",
+          "file": "postgresql/monitoring-ps.html",
+          "sha256": "d994999c2a6f9a1845cef0806fa3d27eb3f63f2840b16a4e652278eeb6e7078a"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/monitoring-stats.html",
+          "file": "postgresql/monitoring-stats.html",
+          "sha256": "575042c415f7615fce0127a25d3c1a395807123938d4ed5d47b0ff9018a8be66"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/backup.html",
+          "file": "postgresql/backup.html",
+          "sha256": "6524519ecc2921e382e3aeba06b3d1c87c368944edcc1f49893f6c0b8b43e281"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/continuous-archiving.html",
+          "file": "postgresql/continuous-archiving.html",
+          "sha256": "001906c0a086cb1b4692a419c8158f1d08405fb1e4cddaef81c78857e848cba9"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/warm-standby.html",
+          "file": "postgresql/warm-standby.html",
+          "sha256": "70e2117bbfec5e4572d983e65ac88880ed9a6968fb2082c36e5deaa1368382dd"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/hot-standby.html",
+          "file": "postgresql/hot-standby.html",
+          "sha256": "a388770a52f5c04ea60a0d0dc79f0bb1c6c0002d542528bba4b9c0804729f30c"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/different-replication-solutions.html",
+          "file": "postgresql/different-replication-solutions.html",
+          "sha256": "040c4651e6527c550b793818e443252d7524a7691c2e149590907182211a6c63"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/routine-vacuuming.html",
+          "file": "postgresql/routine-vacuuming.html",
+          "sha256": "052609aec1c2ba0f5ecdd0c7625a275b550fb080327844623059438df8d35f8d"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/routine-reindex.html",
+          "file": "postgresql/routine-reindex.html",
+          "sha256": "d0e5ce3f13e1eaa6146aa29d2425bab5ab5d331b097ead398e596983a93af1de"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/logfile-maintenance.html",
+          "file": "postgresql/logfile-maintenance.html",
+          "sha256": "9dbcc6d6627defdcb89af5b81d32bb2807f260817271db4f30676b2bf04647c7"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/diskusage.html",
+          "file": "postgresql/diskusage.html",
+          "sha256": "188a0f6d29b5ff2c23fb9e61b591769c1d79db90a81c366afc140a8b98f22303"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/disk-full.html",
+          "file": "postgresql/disk-full.html",
+          "sha256": "9cb6a98ac4a5f5c28c9d78ac03eb9744f3cd82761c58af98d1b97642a5c9914e"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/monitoring.html",
+          "file": "postgresql/monitoring.html",
+          "sha256": "a9d059eb125c5fde8dbe8db6faee9991392b730e27f230e77a061d519493abfe"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/progress-reporting.html",
+          "file": "postgresql/progress-reporting.html",
+          "sha256": "6c65fc08e2c30f08f7da270af34317074f4ab38e3adfe3ab65cd1fbcd6b58a23"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/dynamic-trace.html",
+          "file": "postgresql/dynamic-trace.html",
+          "sha256": "0cbb22a1612d5a995f60f8208752172ad7c94f8e6d6688376182c1f5e5c1738d"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/logical-replication-architecture.html",
+          "file": "postgresql/logical-replication-architecture.html",
+          "sha256": "33dad64b3f5953c2ceb7fc060bca34dfe748908ca41ff4c5e77ac85891b706f3"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/logical-replication-col-lists.html",
+          "file": "postgresql/logical-replication-col-lists.html",
+          "sha256": "f7b3aadaa4f961f775734f145d4cf2d88b1aa81c4d3db435f0e471eb38dbb01a"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/logical-replication-config.html",
+          "file": "postgresql/logical-replication-config.html",
+          "sha256": "8821e41e911d0f928e0844c859052c14e57ab52fe02cc763f378b4027782f862"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/logical-replication-conflicts.html",
+          "file": "postgresql/logical-replication-conflicts.html",
+          "sha256": "a4fc84967f2f82c91abf328d55ba719951fdf66f5d2a8ce6e285b5ac70fc53eb"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/logical-replication-monitoring.html",
+          "file": "postgresql/logical-replication-monitoring.html",
+          "sha256": "43cf56e60481dec3a88dade11dc66a5fb409ba84ac20f73465fde19d3c7d2805"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/logical-replication-publication.html",
+          "file": "postgresql/logical-replication-publication.html",
+          "sha256": "3b4c71b5a6f8d13bbb31b9c4f9f3b4952c6bc7057c463a566803000ac6e69107"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/logical-replication-quick-setup.html",
+          "file": "postgresql/logical-replication-quick-setup.html",
+          "sha256": "6b98213d674eace5edacb7b90b814583769549f473e6f9eb37cda3e5212f528c"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/logical-replication-restrictions.html",
+          "file": "postgresql/logical-replication-restrictions.html",
+          "sha256": "6ad10d680c8539ec2ce163ab68b209fcd5f1336be0db73efb695601039520b60"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/logical-replication-row-filter.html",
+          "file": "postgresql/logical-replication-row-filter.html",
+          "sha256": "93e018598d31e3eb3066bb407aa599f2a7a4b7b2dc3a05dada7dd94dc2d59c09"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/logical-replication-security.html",
+          "file": "postgresql/logical-replication-security.html",
+          "sha256": "dfa3cf9e1643da05be8e157ce19d8d36a0cffdc4490d33ed0f97aad40784e6ed"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/logical-replication-subscription.html",
+          "file": "postgresql/logical-replication-subscription.html",
+          "sha256": "981929d6e14a52a680e0263ba86872c2cc0e6bb4cc10acaca2c429246b52ebd2"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/logical-replication.html",
+          "file": "postgresql/logical-replication.html",
+          "sha256": "9e96291f994bf4dcddcbf7e4cf1886ecf291a0c5fefbe9b90805035a14cdcb62"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/logicaldecoding-catalogs.html",
+          "file": "postgresql/logicaldecoding-catalogs.html",
+          "sha256": "a738b55f81cc47310238637371379dc05cf4f138ce126bb1ba601af7b89c4da6"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/logicaldecoding-example.html",
+          "file": "postgresql/logicaldecoding-example.html",
+          "sha256": "204e095029ca2a841c82d900775d0a686886086098c58533eff2cd9c6aa3bb68"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/logicaldecoding-explanation.html",
+          "file": "postgresql/logicaldecoding-explanation.html",
+          "sha256": "4a1eeff3aba31fba72b35eb5375ec57662eeb47275095950d7731efcae06b3cc"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/logicaldecoding-output-plugin.html",
+          "file": "postgresql/logicaldecoding-output-plugin.html",
+          "sha256": "7d4eed8ee739c4cf3c227e34b1e79285c126f52e0642731000ac7dd28e0d6a88"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/logicaldecoding-sql.html",
+          "file": "postgresql/logicaldecoding-sql.html",
+          "sha256": "9048c7d1bfca12beba45eff997a58a82356ad9d8e300adf3c13489c7e1e7e761"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/protocol.html",
+          "file": "postgresql/protocol.html",
+          "sha256": "a7dc047b7fb8b03547f16830714145a7f00c9da09d80a1ab820d2793b6f75d66"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/protocol-overview.html",
+          "file": "postgresql/protocol-overview.html",
+          "sha256": "5d55da9bd599acb5bd051728e020de8a7470d2d1828062faa01734495db32aae"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/protocol-flow.html",
+          "file": "postgresql/protocol-flow.html",
+          "sha256": "5218c92ddab11cd513a666b5f42a19aa0d01fdaadb081835e9e528fbb57ca64b"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/protocol-message-formats.html",
+          "file": "postgresql/protocol-message-formats.html",
+          "sha256": "ab1519df3f022887bd40270b5f67f7cbfb0e7ff4668e0815a96085bd59fa90ae"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/protocol-error-fields.html",
+          "file": "postgresql/protocol-error-fields.html",
+          "sha256": "e35d78c04ce94a023fe4167c4b0a7eb3f48923d030e59f33e6bae419237f09b0"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/protocol-replication.html",
+          "file": "postgresql/protocol-replication.html",
+          "sha256": "10f504f954a0804837cb04d78cc5c8a44ea8abf852dd5712acd6a06015af9ae1"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/catalogs.html",
+          "file": "postgresql/catalogs.html",
+          "sha256": "ef63a4831517bcc673ae6ddfc36f29934b35741f05f8904b86e9ecd1f66c5cbb"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/catalog-pg-class.html",
+          "file": "postgresql/catalog-pg-class.html",
+          "sha256": "b5efbccde6f18659c3707f4b3fcad0dd75c6d2f2ae5dc9d2d1fc4ab90eba593e"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/catalog-pg-attribute.html",
+          "file": "postgresql/catalog-pg-attribute.html",
+          "sha256": "8acebd00ac9ce413b9dd6aae8df5e0783086c5b89db2645a26496179e81a0a31"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/catalog-pg-proc.html",
+          "file": "postgresql/catalog-pg-proc.html",
+          "sha256": "8f07b28b719e06622cbbaff2ad09bc2add81f727a850e648bb98b3f45ecee0ed"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/catalog-pg-type.html",
+          "file": "postgresql/catalog-pg-type.html",
+          "sha256": "f8a001eac09d704c6c6c1ae04806a904b8eff029317022083b5a0935ba1b2071"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/catalog-pg-index.html",
+          "file": "postgresql/catalog-pg-index.html",
+          "sha256": "cba38a35fb31f106ba2dbbfdcf335dfa93b37217c01046f34d42206ed89049ad"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/catalog-pg-constraint.html",
+          "file": "postgresql/catalog-pg-constraint.html",
+          "sha256": "bdbc0b071a6a5a109d3a69bd27935b2f8cc3107f65eb7eb6642598ebba43ba3b"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/catalog-pg-namespace.html",
+          "file": "postgresql/catalog-pg-namespace.html",
+          "sha256": "303619dc970f07584230e3607f6cc1386eb299089c61718c3d00acf4b9a9d1ad"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/catalog-pg-database.html",
+          "file": "postgresql/catalog-pg-database.html",
+          "sha256": "f2f6bb09a99dca601134d4513ff78fb00264a007ee23dbac391b293060a92b58"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/information-schema.html",
+          "file": "postgresql/information-schema.html",
+          "sha256": "bfae75630c242b461e61e703a09af8d6f65b97ada5b98e42122b8d808c844e7a"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/infoschema-columns.html",
+          "file": "postgresql/infoschema-columns.html",
+          "sha256": "3349b571fc7d3ed085b861030f56fb843987d124706441f6f6ab42ec23d7d1c7"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/infoschema-tables.html",
+          "file": "postgresql/infoschema-tables.html",
+          "sha256": "27fa63f429fc27beb0f533ad08609120f2d0cc9f6ac1a4d114084809b51bfd10"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/infoschema-schemata.html",
+          "file": "postgresql/infoschema-schemata.html",
+          "sha256": "1cc4452c31b7bfde3a60f316b1d0f7889caad725abf704261b3364d4bd27db42"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/libpq.html",
+          "file": "postgresql/libpq.html",
+          "sha256": "349c20e0072660588592bd055ce9f950c0f11b0f9ed57ab0f5275746d2ab3fef"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/libpq-connect.html",
+          "file": "postgresql/libpq-connect.html",
+          "sha256": "5dc00ad0165cadd6e0bd1dbd78acd485b0b5be5860283732ca727cb2e5e35d40"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/libpq-exec.html",
+          "file": "postgresql/libpq-exec.html",
+          "sha256": "f9bbb9aaf63b6ab2bdf3be79f150a88ccb0b8a916374641d38ae73392970779c"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/libpq-async.html",
+          "file": "postgresql/libpq-async.html",
+          "sha256": "3a79ff43d8004ed21f8774c5aa1e4a545e6a9b621e1201965feb6fa6c596ebd2"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/libpq-single-row-mode.html",
+          "file": "postgresql/libpq-single-row-mode.html",
+          "sha256": "f096ff6bab050e434f625cba9f11c02e2325f08a012325580a0449434bb9abb9"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/libpq-status.html",
+          "file": "postgresql/libpq-status.html",
+          "sha256": "719df946a3a6c3831900772b8448d244b84e80e76fc2ee87f54a46da129d22a9"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/libpq-example.html",
+          "file": "postgresql/libpq-example.html",
+          "sha256": "4105d5ffe8f6403ed71747227f576ff0aee86c173e458a62d54c4a6026d8081c"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/libpq-ssl.html",
+          "file": "postgresql/libpq-ssl.html",
+          "sha256": "3790b10f9b05c0ec02b52096687b8063202dba1f2d4f585b0d7eab56f7cad2da"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/textsearch.html",
+          "file": "postgresql/textsearch.html",
+          "sha256": "bf90fb318b617c6089645743ef92c3fa5585f80a92b1dd55bbeccaabf93ec0a6"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/textsearch-intro.html",
+          "file": "postgresql/textsearch-intro.html",
+          "sha256": "0fabb4d1af99452b3e40c014f0c932335bdd252f2328fcaeb69be00f4ecc7783"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/textsearch-tables.html",
+          "file": "postgresql/textsearch-tables.html",
+          "sha256": "60b78319b0da559d58424d1a4166a300df18537a79b34b49474c058eefb6d63f"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/textsearch-controls.html",
+          "file": "postgresql/textsearch-controls.html",
+          "sha256": "dfdc3ff7f36c6708d0107b74ff904e35b44d3e5c38d83865c8cbf6de24ad5f23"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/textsearch-features.html",
+          "file": "postgresql/textsearch-features.html",
+          "sha256": "a542db368b5f1afeca40682509122b2cdf0128bbb669508e850a4235a6253820"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/textsearch-indexes.html",
+          "file": "postgresql/textsearch-indexes.html",
+          "sha256": "169e1807906262a7a4a629d16476fb1f684f0e1cb0a291d137989dbb066f2169"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/textsearch-parsers.html",
+          "file": "postgresql/textsearch-parsers.html",
+          "sha256": "5a001bfeab7ecfccba55e7172cbe4b815159c2e410a74eeb54d719d1558307b2"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/textsearch-dictionaries.html",
+          "file": "postgresql/textsearch-dictionaries.html",
+          "sha256": "f40749c54d1464bb9d7ec4982a83982cb96c2649e009346c2881fbe302963741"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/textsearch-configuration.html",
+          "file": "postgresql/textsearch-configuration.html",
+          "sha256": "f8a2cca41c68c9a3629794c35086bbbd44552b13eccde42dae35a2ac68c1e04b"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/errcodes-appendix.html",
+          "file": "postgresql/errcodes-appendix.html",
+          "sha256": "bc7c6ec4c20303d7adfe51cc12c4ba229ab5002dd615dc25f53dbe526c645dba"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/features.html",
+          "file": "postgresql/features.html",
+          "sha256": "004360d85ff37684aa83185c5281855cdde1da588521adfce14ef00dfbcf2e57"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/acronyms.html",
+          "file": "postgresql/acronyms.html",
+          "sha256": "c88d1ec5ee76691d83ca96665f5e3abddc53aba1ae65a873c8c74719609cccd8"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/limits.html",
+          "file": "postgresql/limits.html",
+          "sha256": "b4002d47062b9c03c46abf063cf616fa27df8fcce07c8fffe9d0b85f1eb51c93"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/charset.html",
+          "file": "postgresql/charset.html",
+          "sha256": "7943c755d4064a85d2825b4fa42d193718212af65936f584efa43032e97ab4b9"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/locale.html",
+          "file": "postgresql/locale.html",
+          "sha256": "5702d691e7e037af4a1857d5c897a539582ce35773aa50f06cc91eb28c134838"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/collation.html",
+          "file": "postgresql/collation.html",
+          "sha256": "54c45ba07f1715c4220fd14b56ac751db6c2ee587e6f62206068714c6079f8b4"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/installation.html",
+          "file": "postgresql/installation.html",
+          "sha256": "974f2e19d56ac238b6b8bfc5e8e977352339f657d342e03f03d803fc67f2a69f"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/install-requirements.html",
+          "file": "postgresql/install-requirements.html",
+          "sha256": "53b5ec15e8cc9d130c6a4ce799105ec1ff5179565b62cce77e5750d15f30c253"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/creating-cluster.html",
+          "file": "postgresql/creating-cluster.html",
+          "sha256": "d304abee56e47b81a34488feadd2cbdc0c0aa7eef81e9bd78fbdca0ddf58ccd1"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/manage-ag-createdb.html",
+          "file": "postgresql/manage-ag-createdb.html",
+          "sha256": "28a064c1e7f292d19e702a92e123d172c1ca480c01c45067672899623c10f5ff"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/16/manage-ag-templatedbs.html",
+          "file": "postgresql/manage-ag-templatedbs.html",
+          "sha256": "a260f78b198862417057df0fdb6e283bdd00c3f091f35077e0a965cefbc23b60"
+        }
+      ]
+    }
+  ]
+}
