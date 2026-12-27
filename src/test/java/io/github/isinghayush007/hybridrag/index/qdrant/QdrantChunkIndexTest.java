@@ -1,6 +1,7 @@
 package io.github.isinghayush007.hybridrag.index.qdrant;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -116,7 +117,8 @@ class QdrantChunkIndexTest {
         responseBody = """
                 {"result":[{"id":"11111111-1111-1111-1111-111111111111","score":0.91,
                 "payload":{"chunk_id":"11111111-1111-1111-1111-111111111111",
-                "document_id":"doc-1","version_id":"version-1","text":"Install the service."}}]}
+                "document_id":"doc-1","version_id":"version-1","text":"Install the service.",
+                "source_uri":"upload://guide.md","heading_path":["Guide","Install"],"page_number":3}}]}
                 """;
 
         StepVerifier.create(index.search(new float[] {0.1f, 0.2f, 0.3f}, 5))
@@ -127,7 +129,10 @@ class QdrantChunkIndexTest {
                             "doc-1",
                             "version-1",
                             "Install the service.",
-                            0.91f));
+                            0.91f,
+                            "upload://guide.md",
+                            List.of("Guide", "Install"),
+                            3));
                 })
                 .verifyComplete();
 
@@ -139,6 +144,45 @@ class QdrantChunkIndexTest {
         assertThat(body.path("vector").size()).isEqualTo(3);
         assertThat(body.path("limit").asInt()).isEqualTo(5);
         assertThat(body.path("with_payload").asBoolean()).isTrue();
+    }
+
+    @Test
+    void searchTreatsAbsentOptionalMetadataAsNullAndEmpty() {
+        responseBody = """
+                {"result":[{"id":"11111111-1111-1111-1111-111111111111","score":0.91,
+                "payload":{"chunk_id":"11111111-1111-1111-1111-111111111111",
+                "document_id":"doc-1","version_id":"version-1","text":"Install the service.",
+                "source_uri":null,"heading_path":null,"page_number":null}}]}
+                """;
+
+        StepVerifier.create(index.search(new float[] {0.1f, 0.2f, 0.3f}, 5))
+                .assertNext(hits -> {
+                    ChunkHit hit = hits.getFirst();
+                    assertThat(hit.sourceUri()).isNull();
+                    assertThat(hit.headingPath()).isEmpty();
+                    assertThat(hit.pageNumber()).isNull();
+                    assertThatThrownBy(() -> hit.headingPath().add("Extra"))
+                            .isInstanceOf(UnsupportedOperationException.class);
+                })
+                .verifyComplete();
+    }
+
+    @Test
+    void searchTreatsMissingOptionalMetadataAsNullAndEmpty() {
+        responseBody = """
+                {"result":[{"id":"11111111-1111-1111-1111-111111111111","score":0.91,
+                "payload":{"chunk_id":"11111111-1111-1111-1111-111111111111",
+                "document_id":"doc-1","version_id":"version-1","text":"Install the service."}}]}
+                """;
+
+        StepVerifier.create(index.search(new float[] {0.1f, 0.2f, 0.3f}, 5))
+                .assertNext(hits -> {
+                    ChunkHit hit = hits.getFirst();
+                    assertThat(hit.sourceUri()).isNull();
+                    assertThat(hit.headingPath()).isEmpty();
+                    assertThat(hit.pageNumber()).isNull();
+                })
+                .verifyComplete();
     }
 
     @Test

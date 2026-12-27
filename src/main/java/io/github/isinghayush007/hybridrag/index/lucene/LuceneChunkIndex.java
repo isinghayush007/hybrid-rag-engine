@@ -202,10 +202,27 @@ public class LuceneChunkIndex implements AutoCloseable {
                     document.get(DOCUMENT_ID),
                     document.get(VERSION_ID),
                     document.get(TEXT),
-                    scoreDoc.score);
+                    scoreDoc.score,
+                    document.get(SOURCE_URI),
+                    headingPath(document.get(HEADING_PATH)),
+                    pageNumber(document.get(PAGE_NUMBER)));
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+    }
+
+    private static List<String> headingPath(String storedHeadingPath) {
+        return storedHeadingPath == null || storedHeadingPath.isBlank()
+                ? List.of()
+                : List.of(storedHeadingPath.split(" > "));
+    }
+
+    private static Integer pageNumber(String storedPageNumber) {
+        if (storedPageNumber == null) {
+            return null;
+        }
+        int pageNumber = Integer.parseInt(storedPageNumber);
+        return pageNumber == -1 ? null : pageNumber;
     }
 
     private Document toDocument(DocumentChunk chunk) {

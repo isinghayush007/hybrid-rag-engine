@@ -92,10 +92,26 @@ public class HybridRetrievalService {
     }
 
     private RetrievedChunk fromLucene(io.github.isinghayush007.hybridrag.index.lucene.ChunkHit hit) {
-        return new RetrievedChunk(hit.chunkId(), hit.documentId(), hit.versionId(), hit.text(), 0.0);
+        return new RetrievedChunk(
+                hit.chunkId(),
+                hit.documentId(),
+                hit.versionId(),
+                hit.text(),
+                0.0,
+                hit.sourceUri(),
+                hit.headingPath(),
+                hit.pageNumber());
     }
 
     private RetrievedChunk fromQdrant(io.github.isinghayush007.hybridrag.index.qdrant.ChunkHit hit) {
-        return new RetrievedChunk(hit.chunkId(), hit.documentId(), hit.versionId(), hit.text(), 0.0);
+        return new RetrievedChunk(
+                hit.chunkId(),
+                hit.documentId(),
+                hit.versionId(),
+                hit.text(),
+                0.0,
+                hit.sourceUri(),
+                hit.headingPath(),
+                hit.pageNumber());
     }
 }
