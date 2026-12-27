@@ -42,11 +42,19 @@ public class CohereRerankClient {
     }
 
     public Mono<List<RerankResult>> rerank(String query, List<String> documents) {
+        return rerank(query, documents, topN);
+    }
+
+    /** Reranks with an explicit depth while retaining the configured-topN convenience method. */
+    public Mono<List<RerankResult>> rerank(String query, List<String> documents, int topN) {
         if (query == null || query.isBlank()) {
             return Mono.error(new IllegalArgumentException("Cohere rerank query must not be blank"));
         }
         if (documents == null || documents.isEmpty()) {
             return Mono.just(List.of());
+        }
+        if (topN < 1) {
+            return Mono.error(new IllegalArgumentException("Cohere rerank topN must be positive"));
         }
         RerankRequest request = new RerankRequest(
                 model, query, List.copyOf(documents), Math.min(topN, documents.size()));

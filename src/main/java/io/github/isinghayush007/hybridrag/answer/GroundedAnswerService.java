@@ -28,6 +28,7 @@ public class GroundedAnswerService {
 
     private static final int RETRIEVAL_LIMIT = 20;
     private static final int EVALUATION_RETRIEVAL_DEPTH = 10;
+    private static final int EVALUATION_RERANK_DEPTH = 10;
     private static final String RERANK_DEGRADED = "rerank";
     private static final String MODEL_ABSTENTION = "INSUFFICIENT_EVIDENCE";
 
@@ -69,57 +70,69 @@ public class GroundedAnswerService {
     }
 
     public Mono<AskResponse> ask(String question, String traceId) {
-        return askForEvaluation(question, traceId).map(AnswerExecution::response);
+        return execute(question, traceId, null).map(AnswerExecution::response);
     }
 
     /**
      * Runs the production answer path and exposes the details an offline evaluator needs:
-     * the depth-10 retrieval ranking, the exact generation context, and model/token/call usage.
-     * Retrieval metrics therefore use depth 10 while generation keeps the production reranked
-     * top-N context.
+     * the reranked depth-10 metric ranking, the exact generation context, and model/token/call
+     * usage. Retrieval metrics therefore use the reranked order while generation keeps the
+     * production top-N context.
      */
     public Mono<AnswerExecution> askForEvaluation(String question, String traceId) {
+        int evaluationRerankDepth = Math.max(EVALUATION_RERANK_DEPTH, cohereProperties.topN());
+        return execute(question, traceId, evaluationRerankDepth);
+    }
+
+    private Mono<AnswerExecution> execute(
+            String question, String traceId, Integer rerankDepth) {
         if (question == null || question.isBlank()) {
             return Mono.error(new IllegalArgumentException("Question must not be blank"));
         }
         String normalizedQuestion = question.trim();
         return retrievalService.retrieve(normalizedQuestion, RETRIEVAL_LIMIT)
-                .flatMap(retrieval -> {
-                    List<String> retrievalIds = depth10RetrievalIds(retrieval);
-                    return rerank(normalizedQuestion, retrieval)
-                            .flatMap(outcome -> answer(normalizedQuestion, traceId, outcome)
+                .flatMap(retrieval -> rerank(normalizedQuestion, retrieval, rerankDepth)
+                        .flatMap(outcome -> {
+                            List<String> metricIds = rerankedMetricIds(outcome);
+                            return answer(normalizedQuestion, traceId, outcome)
                                     .map(stage -> new AnswerExecution(
                                             stage.response(),
-                                            retrievalIds,
+                                            metricIds,
                                             stage.contextPassages(),
                                             stage.answerModel(),
                                             stage.inputTokens(),
                                             stage.outputTokens(),
                                             stage.generationCalls(),
                                             outcome.rerankCalls(),
-                                            stage.response().degraded())));
-                });
+                                            stage.response().degraded()));
+                        }));
     }
 
-    private static List<String> depth10RetrievalIds(RetrievalResult retrieval) {
-        return retrieval.chunks().stream()
-                .map(RetrievedChunk::chunkId)
+    private static List<String> rerankedMetricIds(RerankOutcome outcome) {
+        return outcome.passages().stream()
+                .map(passage -> passage.chunk().chunkId())
                 .filter(Objects::nonNull)
                 .distinct()
                 .limit(EVALUATION_RETRIEVAL_DEPTH)
                 .toList();
     }
 
-    private Mono<RerankOutcome> rerank(String question, RetrievalResult retrieval) {
+    private Mono<RerankOutcome> rerank(
+            String question, RetrievalResult retrieval, Integer rerankDepth) {
         List<RetrievedChunk> candidates = retrieval.chunks();
         if (candidates.isEmpty()) {
             return Mono.just(new RerankOutcome(List.of(), retrieval.degraded(), 0));
         }
-        return rerankClient.rerank(question, candidates.stream().map(RetrievedChunk::text).toList())
+        List<String> documents = candidates.stream().map(RetrievedChunk::text).toList();
+        Mono<List<RerankResult>> rerankCall = rerankDepth == null
+                ? rerankClient.rerank(question, documents)
+                : rerankClient.rerank(question, documents, rerankDepth);
+        return rerankCall
                 .map(results -> ranked(candidates, results, retrieval.degraded()))
                 .onErrorResume(
                         CohereRerankClient.CohereRerankException.class,
-                        failure -> Mono.just(rrfFallback(candidates, retrieval.degraded())));
+                        failure -> Mono.just(rrfFallback(
+                                candidates, retrieval.degraded(), rerankDepth)));
     }
 
     private RerankOutcome ranked(
@@ -137,16 +150,18 @@ public class GroundedAnswerService {
                         Function.identity(),
                         (first, second) -> first,
                         LinkedHashMap::new));
-        List<RankedPassage> context = uniquePassages.values().stream()
-                .limit(cohereProperties.topN())
-                .toList();
-        return new RerankOutcome(context, retrievalDegraded, 1);
+        return new RerankOutcome(List.copyOf(uniquePassages.values()), retrievalDegraded, 1);
     }
 
     private RerankOutcome rrfFallback(
-            List<RetrievedChunk> candidates, List<String> retrievalDegraded) {
+            List<RetrievedChunk> candidates,
+            List<String> retrievalDegraded,
+            Integer rerankDepth) {
+        int fallbackDepth = rerankDepth == null
+                ? cohereProperties.topN()
+                : Math.max(rerankDepth, cohereProperties.topN());
         List<RankedPassage> passages = candidates.stream()
-                .limit(cohereProperties.topN())
+                .limit(fallbackDepth)
                 .map(chunk -> new RankedPassage(chunk, null))
                 .toList();
         return new RerankOutcome(
@@ -171,17 +186,19 @@ public class GroundedAnswerService {
             return Mono.just(AnswerStage.withoutGeneration(
                     abstention(AnswerModels.INSUFFICIENT_EVIDENCE, traceId, outcome.degraded())));
         }
-        Set<String> retrievedChunkIds = outcome.passages().stream()
+        List<RankedPassage> context = outcome.passages().stream()
+                .limit(cohereProperties.topN())
+                .toList();
+        Set<String> contextChunkIds = context.stream()
                 .map(passage -> passage.chunk().chunkId())
                 .collect(Collectors.toUnmodifiableSet());
-        List<RankedPassage> context = outcome.passages();
         List<String> contextPassages = IntStream.range(0, context.size())
                 .mapToObj(index -> sourceBlock(index + 1, context.get(index).chunk()))
                 .toList();
         String prompt = answerPrompt(question, contextPassages);
-        return generateValidated(prompt, retrievedChunkIds)
+        return generateValidated(prompt, contextChunkIds)
                 .map(generated -> new AnswerStage(
-                        toResponse(generated.answer(), outcome, traceId),
+                        toResponse(generated.answer(), outcome, traceId, context),
                         contextPassages,
                         generated.model(),
                         generated.inputTokens(),
@@ -222,14 +239,18 @@ public class GroundedAnswerService {
                 });
     }
 
-    private AskResponse toResponse(ValidatedAnswer generated, RerankOutcome outcome, String traceId) {
+    private AskResponse toResponse(
+            ValidatedAnswer generated,
+            RerankOutcome outcome,
+            String traceId,
+            List<RankedPassage> context) {
         if (generated.modelAbstained()) {
             return abstention(AnswerModels.INSUFFICIENT_EVIDENCE, traceId, outcome.degraded());
         }
         if (!generated.validation().valid()) {
             return abstention(AnswerModels.INVALID_CITATIONS, traceId, outcome.degraded());
         }
-        List<Citation> citations = citations(generated.validation().citedChunkIds(), outcome.passages());
+        List<Citation> citations = citations(generated.validation().citedChunkIds(), context);
         return new AskResponse(
                 AnswerModels.ANSWERED,
                 generated.text(),

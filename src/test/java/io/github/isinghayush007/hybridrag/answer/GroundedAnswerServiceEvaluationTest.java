@@ -39,7 +39,8 @@ class GroundedAnswerServiceEvaluationTest {
         }
         when(retrievalService.retrieve(QUESTION, 20))
                 .thenReturn(Mono.just(new RetrievalResult(candidates, List.of())));
-        when(rerankClient.rerank(QUESTION, candidates.stream().map(RetrievedChunk::text).toList()))
+        when(rerankClient.rerank(
+                        QUESTION, candidates.stream().map(RetrievedChunk::text).toList(), 10))
                 .thenReturn(Mono.just(List.of(
                         new RerankResult(11, 0.99),
                         new RerankResult(0, 0.90),
@@ -63,8 +64,8 @@ class GroundedAnswerServiceEvaluationTest {
                     assertThat(execution.response().status()).isEqualTo(AnswerModels.ANSWERED);
                     assertThat(execution.retrievedChunkIds())
                             .containsExactly(
-                                    "chunk-1", "chunk-2", "chunk-3", "chunk-4", "chunk-5",
-                                    "chunk-6", "chunk-7", "chunk-8", "chunk-9", "chunk-10");
+                                    "chunk-12", "chunk-1", "chunk-6", "chunk-3", "chunk-10",
+                                    "chunk-2", "chunk-4", "chunk-5", "chunk-7", "chunk-8");
                     assertThat(execution.contextPassages()).hasSize(5);
                     assertThat(execution.contextPassages().getFirst())
                             .startsWith("Passage 1\nchunk_id: chunk-12\n")
@@ -80,10 +81,10 @@ class GroundedAnswerServiceEvaluationTest {
                 })
                 .verifyComplete();
 
-        // The evaluation path keeps production's 20-candidate retrieval and reranks all of them.
+        // Evaluation reranks the production 20-candidate pool at depth 10 for metrics.
         verify(retrievalService).retrieve(QUESTION, 20);
         verify(rerankClient).rerank(
-                QUESTION, candidates.stream().map(RetrievedChunk::text).toList());
+                QUESTION, candidates.stream().map(RetrievedChunk::text).toList(), 10);
     }
 
     @Test
@@ -91,7 +92,7 @@ class GroundedAnswerServiceEvaluationTest {
         GroundedAnswerService service = service(0.0, 1.0);
         when(retrievalService.retrieve(QUESTION, 20))
                 .thenReturn(retrieval(chunk("chunk-1", "One")));
-        when(rerankClient.rerank(QUESTION, List.of("One")))
+        when(rerankClient.rerank(QUESTION, List.of("One"), 10))
                 .thenReturn(Mono.just(List.of(new RerankResult(0, 0.9))));
         when(answerClient.generate(anyString(), anyString()))
                 .thenReturn(
@@ -171,7 +172,8 @@ class GroundedAnswerServiceEvaluationTest {
         }
         when(retrievalService.retrieve(QUESTION, 20))
                 .thenReturn(Mono.just(new RetrievalResult(candidates, List.of("dense"))));
-        when(rerankClient.rerank(QUESTION, candidates.stream().map(RetrievedChunk::text).toList()))
+        when(rerankClient.rerank(
+                        QUESTION, candidates.stream().map(RetrievedChunk::text).toList(), 10))
                 .thenReturn(Mono.error(
                         new CohereRerankClient.CohereRerankException("rerank down")));
         when(answerClient.generate(anyString(), anyString()))
@@ -182,6 +184,7 @@ class GroundedAnswerServiceEvaluationTest {
                 .assertNext(execution -> {
                     assertThat(execution.response().status()).isEqualTo(AnswerModels.ANSWERED);
                     assertThat(execution.degraded()).containsExactly("dense", "rerank");
+                    assertThat(execution.retrievedChunkIds()).hasSize(7);
                     assertThat(execution.contextPassages()).hasSize(5);
                     assertThat(execution.contextPassages().getFirst())
                             .contains("chunk_id: chunk-1\n");
@@ -196,7 +199,7 @@ class GroundedAnswerServiceEvaluationTest {
         GroundedAnswerService service = service(0.0, 1.0);
         when(retrievalService.retrieve(QUESTION, 20))
                 .thenReturn(retrieval(chunk("chunk-1", "One")));
-        when(rerankClient.rerank(QUESTION, List.of("One")))
+        when(rerankClient.rerank(QUESTION, List.of("One"), 10))
                 .thenReturn(Mono.just(List.of(new RerankResult(0, 0.9))));
         when(answerClient.generate(anyString(), anyString()))
                 .thenReturn(Mono.just(new GeneratedAnswer(
@@ -221,7 +224,7 @@ class GroundedAnswerServiceEvaluationTest {
         GroundedAnswerService service = service(0.8, 1.0);
         when(retrievalService.retrieve(QUESTION, 20))
                 .thenReturn(retrieval(chunk("chunk-1", "One")));
-        when(rerankClient.rerank(QUESTION, List.of("One")))
+        when(rerankClient.rerank(QUESTION, List.of("One"), 10))
                 .thenReturn(Mono.just(List.of(new RerankResult(0, 0.79))));
 
         StepVerifier.create(service.askForEvaluation(QUESTION, "trace-threshold"))

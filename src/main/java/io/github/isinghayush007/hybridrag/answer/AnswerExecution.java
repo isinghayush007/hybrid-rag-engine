@@ -6,11 +6,11 @@ import java.util.List;
 /**
  * One answer-path execution, instrumented for offline evaluation.
  *
- * <p>{@code retrievedChunkIds} is the hybrid retrieval (RRF) ranking truncated to the metric
- * depth of 10, independent of the reranked top-N context used for generation.
- * {@code contextPassages} contains the exact source blocks rendered into the answer prompt, so
- * it is empty when no generation call was made. Token counts and call counts include citation
- * repair; {@code answerModel} is the model reported by the final generation call.
+ * <p>{@code retrievedChunkIds} is the reranked ranking truncated to the metric depth of 10,
+ * independent of the production top-N context used for generation. {@code contextPassages}
+ * contains the exact source blocks rendered into the answer prompt, so it is empty when no
+ * generation call was made. Token counts and call counts include citation repair;
+ * {@code answerModel} is the model reported by the final generation call.
  */
 public record AnswerExecution(
         AskResponse response,
