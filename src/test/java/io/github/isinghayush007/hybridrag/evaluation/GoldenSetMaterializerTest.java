@@ -16,6 +16,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeEach;
@@ -42,7 +43,16 @@ class GoldenSetMaterializerTest {
         String words = IntStream.range(0, 300)
                 .mapToObj(index -> "w" + index)
                 .collect(java.util.stream.Collectors.joining(" "));
-        content = ("# Guide\n\n## Alpha\n\n" + words + "\n").getBytes(StandardCharsets.UTF_8);
+        useCorpus("# Guide\n\n## Alpha\n\n" + words + "\n");
+        config = new GoldenSetMaterializer.Config(
+                new ChunkingConfig(1_000, 0),
+                new ChunkingConfig(20, 0),
+                "heading-config-hash",
+                "fixed-config-hash");
+    }
+
+    private void useCorpus(String markdown) throws IOException {
+        content = markdown.getBytes(StandardCharsets.UTF_8);
         Files.write(corpusRoot.resolve(FILE), content);
         corpus = new CorpusManifest("test-dataset-v1", List.of(new CorpusManifest.Source(
                 "Example",
@@ -52,11 +62,6 @@ class GoldenSetMaterializerTest {
                 "Apache-2.0",
                 "test terms",
                 List.of(new CorpusManifest.Page(PAGE_URL, FILE, Hashing.sha256(content))))));
-        config = new GoldenSetMaterializer.Config(
-                new ChunkingConfig(1_000, 0),
-                new ChunkingConfig(20, 0),
-                "heading-config-hash",
-                "fixed-config-hash");
     }
 
     @Test
@@ -157,6 +162,77 @@ class GoldenSetMaterializerTest {
         assertThat(expectedIds).hasSizeGreaterThan(1);
         assertThat(result.headingExamples().getFirst().goldChunkIds())
                 .containsExactlyElementsOf(expectedIds);
+    }
+
+    @Test
+    void rejectsMultiOccurrenceAnchorWhenOneOccurrenceIsSplitAcrossChunks() throws IOException {
+        List<String> words = new ArrayList<>(IntStream.range(0, 60)
+                .mapToObj(index -> "w" + index)
+                .toList());
+        words.addAll(38, List.of("needle", "haystack"));
+        words.addAll(20, List.of("needle", "haystack"));
+        words.add("needle");
+        useCorpus("# Guide\n\n## Alpha\n\n" + String.join(" ", words)
+                + "\n\n## Beta\n\nhaystack beta gamma\n");
+        GoldenSetMaterializer.Config chunkConfig = new GoldenSetMaterializer.Config(
+                new ChunkingConfig(20, 10),
+                new ChunkingConfig(1_000, 0),
+                "heading-config-hash",
+                "fixed-config-hash");
+        GoldenSeed seed = new GoldenSeed(
+                "Question?",
+                "answer",
+                List.of(),
+                GoldenCategories.DIRECT_FACTUAL,
+                true,
+                List.of(new GoldenSeed.EvidenceAnchor(
+                        PAGE_URL, null, null, "needle haystack", 3)));
+        long aggregateMatches = headingChunksFor(chunkConfig).stream()
+                .filter(chunk -> EvidenceText.normalize(chunk.text()).contains("needle haystack"))
+                .count();
+        assertThat(aggregateMatches).isEqualTo(4);
+
+        assertThatThrownBy(() -> new GoldenSetMaterializer(chunkConfig)
+                .plan(corpus, corpusRoot, List.of(seed)))
+                .isInstanceOf(GoldenSetMaterializationException.class)
+                .hasMessageContaining("did not resolve in heading chunks")
+                .hasMessageContaining("occurrence [");
+    }
+
+    @Test
+    void resolvesOnlyScopedChunksWhenEvidenceAlsoOccursOutsideScope() throws IOException {
+        String alpha = IntStream.range(0, 120)
+                .mapToObj(index -> "w" + index)
+                .collect(java.util.stream.Collectors.joining(" "));
+        String beta = IntStream.range(120, 240)
+                .mapToObj(index -> "w" + index)
+                .collect(java.util.stream.Collectors.joining(" "));
+        useCorpus("# Guide\n\n## Alpha\n\nneedle haystack " + alpha
+                + "\n\n## Beta\n\n" + beta + " needle haystack\n");
+        GoldenSetMaterializer.Config chunkConfig = new GoldenSetMaterializer.Config(
+                new ChunkingConfig(1_000, 0),
+                new ChunkingConfig(20, 10),
+                "heading-config-hash",
+                "fixed-config-hash");
+        GoldenSeed seed = new GoldenSeed(
+                "Question?",
+                "answer",
+                List.of(),
+                GoldenCategories.DIRECT_FACTUAL,
+                true,
+                List.of(new GoldenSeed.EvidenceAnchor(
+                        PAGE_URL, List.of("Guide", "Alpha"), null, "needle haystack", 1)));
+        List<DocumentChunk> fixedChunks = fixedChunksFor(chunkConfig);
+        assertThat(fixedChunks).anySatisfy(chunk -> {
+            assertThat(chunk.chunkIndex()).isGreaterThan(0);
+            assertThat(EvidenceText.normalize(chunk.text())).contains("needle haystack");
+        });
+
+        GoldenSetMaterializer.MaterializationResult result =
+                new GoldenSetMaterializer(chunkConfig).plan(corpus, corpusRoot, List.of(seed));
+
+        assertThat(result.fixedExamples().getFirst().goldChunkIds())
+                .containsExactly(fixedChunks.getFirst().chunkId());
     }
 
     @Test
