@@ -1,6 +1,7 @@
 package io.github.isinghayush007.hybridrag.index.lucene;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.isinghayush007.hybridrag.document.DocumentChunk;
 import java.io.IOException;
@@ -39,6 +40,39 @@ class LuceneChunkIndexTest {
             assertThat(hit.versionId()).isEqualTo("version-1");
             assertThat(hit.text()).isEqualTo("Lucene provides BM25 search ranking.");
             assertThat(hit.score()).isGreaterThan(0.0f);
+            assertThat(hit.sourceUri()).isEqualTo("test://docs/doc-1");
+            assertThat(hit.headingPath()).containsExactly("Guide", "Section");
+            assertThat(hit.pageNumber()).isEqualTo(2);
+        }
+    }
+
+    @Test
+    void searchHitMapsAbsentMetadataToNullAndEmpty() {
+        DocumentChunk chunk = new DocumentChunk(
+                "chunk-1",
+                "doc-1",
+                "version-1",
+                0,
+                null,
+                List.of(),
+                null,
+                "Lucene provides BM25 search ranking.",
+                5,
+                "a".repeat(64),
+                "config-hash",
+                "parser-v1",
+                "test-strategy",
+                CREATED_AT);
+        try (LuceneChunkIndex index = newIndex()) {
+            index.indexChunks(List.of(chunk)).block();
+
+            ChunkHit hit = index.search("Lucene", 5).block().getFirst();
+
+            assertThat(hit.sourceUri()).isEmpty();
+            assertThat(hit.headingPath()).isEmpty();
+            assertThat(hit.pageNumber()).isNull();
+            assertThatThrownBy(() -> hit.headingPath().add("Extra"))
+                    .isInstanceOf(UnsupportedOperationException.class);
         }
     }
 

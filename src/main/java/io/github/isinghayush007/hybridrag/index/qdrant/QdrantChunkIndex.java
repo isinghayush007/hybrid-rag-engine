@@ -174,7 +174,23 @@ public class QdrantChunkIndex {
                 payload.path("document_id").asText(),
                 payload.path("version_id").asText(),
                 payload.path("text").asText(),
-                (float) point.path("score").asDouble());
+                (float) point.path("score").asDouble(),
+                payload.path("source_uri").asText(),
+                headingPath(payload.path("heading_path")),
+                pageNumber(payload.path("page_number")));
+    }
+
+    private static List<String> headingPath(JsonNode headingPath) {
+        if (!headingPath.isArray()) {
+            return List.of();
+        }
+        return StreamSupport.stream(headingPath.spliterator(), false)
+                .map(JsonNode::asText)
+                .toList();
+    }
+
+    private static Integer pageNumber(JsonNode pageNumber) {
+        return pageNumber.isNumber() ? pageNumber.asInt() : null;
     }
 
     private static <T> Mono<T> statusError(ClientResponse response) {
