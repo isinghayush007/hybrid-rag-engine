@@ -75,6 +75,31 @@ class EvaluationJudgeClientTest {
     }
 
     @Test
+    void judgeConfigurationMergesNestedPropertiesWithFlatOverrides() {
+        EvaluationJudgeProperties nested = new EvaluationJudgeProperties(
+                "nested-model", 321, "evaluation/judge-prompt-v1.txt");
+        EvaluationProperties defaults = new EvaluationProperties(
+                false, "./corpus", "./golden.jsonl", "./output", 1, 20, 10,
+                "./baseline-lucene", "baseline-collection", false, false);
+        assertThat(EvaluationJudgeClient.merge(nested, defaults)).isEqualTo(nested);
+
+        EvaluationProperties flatOverrides = EvaluationTestFixtures.properties(
+                true,
+                "bm25",
+                false,
+                false,
+                java.nio.file.Path.of("/tmp/output"),
+                java.nio.file.Path.of("/tmp/corpus.json"),
+                java.nio.file.Path.of("/tmp/corpus"),
+                java.util.Map.of());
+        EvaluationJudgeProperties merged =
+                EvaluationJudgeClient.merge(nested, flatOverrides);
+        assertThat(merged.model()).isEqualTo("judge-model");
+        assertThat(merged.maxTokens()).isEqualTo(321);
+        assertThat(merged.promptResource()).isEqualTo("evaluation/judge-prompt-v1.txt");
+    }
+
+    @Test
     void validZeroScoresAreNotTreatedAsFailures() {
         when(answerClient.generate(eq("judge-model"), eq(321), anyString(), anyString()))
                 .thenReturn(Mono.just(new GeneratedAnswer(

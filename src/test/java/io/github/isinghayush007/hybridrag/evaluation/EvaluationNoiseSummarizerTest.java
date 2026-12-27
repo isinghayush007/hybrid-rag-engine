@@ -36,7 +36,10 @@ class EvaluationNoiseSummarizerTest {
                 .contains("\"stddev\"");
         assertThat(EvaluationNoiseSummarizer.toMarkdown(summary))
                 .contains("# Evaluation noise summary")
-                .contains("| recallAt10 | 2 |");
+                .contains("| recallAt10 | 2 |")
+                .contains("## Metadata")
+                .contains("datasetVersion")
+                .contains("test");
     }
 
     private static EvaluationReport report(double recall, long latencyMs) {

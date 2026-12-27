@@ -47,6 +47,8 @@ public record EvaluationProperties(
 
     public static final String DEFAULT_RETRIEVERS =
             "fixed-hybrid,bm25,dense,hybrid,hybrid-rerank";
+    public static final String DEFAULT_JUDGE_MODEL = "claude-sonnet-5-6";
+    public static final int DEFAULT_JUDGE_MAX_TOKENS = 600;
     public static final String DEFAULT_JUDGE_PROMPT = "evaluation/judge-prompt-v1.txt";
 
     @ConstructorBinding
@@ -71,7 +73,7 @@ public record EvaluationProperties(
             @DefaultValue("true") boolean answerPathEnabled,
             @DefaultValue("false") boolean materializeGolden,
             @DefaultValue("false") boolean verifyGoldenOnly,
-            @DefaultValue("claude-sonnet-5-6") String judgeModel,
+            @DefaultValue(DEFAULT_JUDGE_MODEL) String judgeModel,
             @DefaultValue("600") int judgeMaxTokens,
             @DefaultValue(DEFAULT_JUDGE_PROMPT) String judgePromptResource,
             @DefaultValue Map<String, ModelPrice> modelPrices,
@@ -126,7 +128,7 @@ public record EvaluationProperties(
         this.answerPathEnabled = answerPathEnabled;
         this.materializeGolden = materializeGolden;
         this.verifyGoldenOnly = verifyGoldenOnly;
-        this.judgeModel = defaultIfBlank(judgeModel, "claude-sonnet-5-6");
+        this.judgeModel = defaultIfBlank(judgeModel, DEFAULT_JUDGE_MODEL);
         if (judgeMaxTokens < 1) {
             throw new IllegalArgumentException("Judge max tokens must be positive");
         }

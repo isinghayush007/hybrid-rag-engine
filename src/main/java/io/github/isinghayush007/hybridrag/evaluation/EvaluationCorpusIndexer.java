@@ -48,6 +48,7 @@ public class EvaluationCorpusIndexer {
     private static final Logger LOGGER = LoggerFactory.getLogger(EvaluationCorpusIndexer.class);
     private static final int MARKER_SCHEMA_VERSION = 1;
     private static final String MARKER_FILE = "corpus-index-marker.json";
+    private static final int BASELINE_INDEX_BATCH_SIZE = 64;
 
     private final EvaluationProperties properties;
     private final CorpusManifestLoader manifestLoader;
@@ -166,7 +167,8 @@ public class EvaluationCorpusIndexer {
                 && (!requireHnsw
                         || (expected.denseIndexed()
                                 && existing.denseIndexed()
-                                && denseIndexReady()));
+                                && denseIndexReady()))
+                && (!buildFixedBaseline || baselineHnswReady());
         if (canSkip) {
             LOGGER.info(
                     "Evaluation corpus index is current ({} pages, marker {}); skipping rebuild",
@@ -445,7 +447,8 @@ public class EvaluationCorpusIndexer {
                     "Fixed baseline embedding count did not match chunk count");
         }
         try {
-            retriever.indexBaseline(chunks, embeddings, true).block(timeout());
+            retriever.indexBaselineInBatches(
+                    chunks, embeddings, BASELINE_INDEX_BATCH_SIZE, true).block(timeout());
         } catch (RuntimeException error) {
             throw new EvaluationSetupException(
                     "Could not index fixed baseline: " + rootMessage(error), error);
@@ -455,6 +458,19 @@ public class EvaluationCorpusIndexer {
     private boolean denseIndexReady() {
         try {
             QdrantCollectionStatus status = qdrantIndex.collectionStatus().block(timeout());
+            return status != null && status.isReady();
+        } catch (RuntimeException error) {
+            return false;
+        }
+    }
+
+    private boolean baselineHnswReady() {
+        try {
+            QdrantChunkIndex baseline = retriever.baselineQdrantIndex();
+            if (baseline == null) {
+                return false;
+            }
+            QdrantCollectionStatus status = baseline.collectionStatus().block(timeout());
             return status != null && status.isReady();
         } catch (RuntimeException error) {
             return false;

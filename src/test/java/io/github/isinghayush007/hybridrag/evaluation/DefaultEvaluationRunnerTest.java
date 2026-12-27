@@ -165,6 +165,27 @@ class DefaultEvaluationRunnerTest {
                 anyString(), eq(RetrievalMode.HYBRID_RRF_RERANK), anyInt(), anyInt());
         verify(retriever, never()).retrieve(
                 anyString(), eq(RetrievalMode.FIXED_SIZE_BASELINE), anyInt(), anyInt());
+        JsonNode bm25 = root.get("runs").get(0).get("results").get(0);
+        assertThat(bm25.get("exactChunkIds")).hasSize(0);
+        assertThat(bm25.get("annRecallAt10").isNull()).isTrue();
+        JsonNode dense = root.get("runs").get(1).get("results").get(0);
+        assertThat(dense.get("exactChunkIds").get(0).asText()).isEqualTo("h1");
+        assertThat(dense.get("annRecallAt10").asDouble()).isEqualTo(1.0);
+    }
+
+    @Test
+    void fixedBaselineOnlyDoesNotUseProductionExactBaseline() throws Exception {
+        EvaluationProperties properties = properties(
+                true, "fixed-hybrid", false, false, 1, false, false);
+
+        runner(properties, "openai", "", "").run(properties);
+
+        verify(retriever, never()).retrieveExactBaseline(anyString(), anyInt());
+        JsonNode run = MAPPER.readTree(outputDirectory.resolve("repeat-1.json").toFile())
+                .get("runs").get(0);
+        assertThat(run.get("results").get(0).get("exactChunkIds")).hasSize(0);
+        assertThat(run.get("results").get(0).get("annRecallAt10").isNull()).isTrue();
+        assertThat(run.get("overall").get("annRecallAt10").isNull()).isTrue();
     }
 
     @Test
@@ -181,10 +202,16 @@ class DefaultEvaluationRunnerTest {
                 .isEqualTo("f1");
         assertThat(runs.get(0).get("results").get(0).get("recallAt10").asDouble())
                 .isEqualTo(1.0);
+        assertThat(runs.get(0).get("results").get(0).get("exactChunkIds")).hasSize(0);
+        assertThat(runs.get(0).get("results").get(0).get("annRecallAt10").isNull())
+                .isTrue();
         assertThat(runs.get(1).get("results").get(0).get("goldChunkIds").get(0).asText())
                 .isEqualTo("h1");
         assertThat(runs.get(1).get("results").get(0).get("recallAt10").asDouble())
                 .isEqualTo(1.0);
+        assertThat(runs.get(1).get("results").get(0).get("exactChunkIds")).hasSize(0);
+        assertThat(runs.get(1).get("results").get(0).get("annRecallAt10").isNull())
+                .isTrue();
     }
 
     @Test
@@ -275,6 +302,8 @@ class DefaultEvaluationRunnerTest {
                 .isEqualTo("fixed-config-hash");
         assertThat(metadata.get("modelConfigSha256").asText()).hasSize(64);
         assertThat(metadata.get("judgePromptSha256").asText()).hasSize(64);
+        assertThat(metadata.get("answerPromptSha256").asText()).hasSize(64);
+        assertThat(metadata.get("rerankModel").asText()).isEqualTo("rerank-v3.5");
         assertThat(metadata.get("candidateDepth").asInt()).isEqualTo(20);
         assertThat(metadata.get("metricDepth").asInt()).isEqualTo(10);
         assertThat(metadata.get("retrievalDepthSemantics").asText())

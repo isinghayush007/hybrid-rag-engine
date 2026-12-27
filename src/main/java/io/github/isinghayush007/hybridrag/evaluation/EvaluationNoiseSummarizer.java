@@ -73,6 +73,14 @@ public final class EvaluationNoiseSummarizer {
                 markdown.append(metricTable(category.getValue()));
             }
         }
+        if (!summary.metadata().isEmpty()) {
+            markdown.append("\n## Metadata\n\n");
+            for (Map.Entry<String, Object> entry
+                    : new TreeMap<>(summary.metadata()).entrySet()) {
+                markdown.append("- **").append(escape(entry.getKey())).append("**: ")
+                        .append(escape(String.valueOf(entry.getValue()))).append('\n');
+            }
+        }
         return markdown.toString();
     }
 

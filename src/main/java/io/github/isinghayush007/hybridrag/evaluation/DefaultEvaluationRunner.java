@@ -1,6 +1,7 @@
 package io.github.isinghayush007.hybridrag.evaluation;
 
 import io.github.isinghayush007.hybridrag.answer.ClaudeProperties;
+import io.github.isinghayush007.hybridrag.answer.GroundedAnswerService;
 import io.github.isinghayush007.hybridrag.config.RagProperties;
 import io.github.isinghayush007.hybridrag.document.Hashing;
 import io.github.isinghayush007.hybridrag.document.IndexConfig;
@@ -160,12 +161,16 @@ public class DefaultEvaluationRunner implements EvaluationRunner {
                 requireKey(cohereProperties.apiKey(), "COHERE_API_KEY");
             }
         }
+        boolean productionDense = selection.includes(RetrievalMode.DENSE_ONLY)
+                || selection.includes(RetrievalMode.HYBRID_RRF)
+                || selection.includes(RetrievalMode.HYBRID_RRF_RERANK)
+                || answerPath;
         return new RunPlan(
                 selection,
                 answerPath,
                 !selection.requiresEmbeddings() && !answerPath,
-                selection.requiresEmbeddings() || answerPath,
-                selection.requiresEmbeddings() || answerPath);
+                productionDense,
+                productionDense);
     }
 
     private EvaluationReport runRepeat(
@@ -213,7 +218,10 @@ public class DefaultEvaluationRunner implements EvaluationRunner {
                     result = ModeRetrievalResult.failure(0, "retriever returned no result");
                 }
                 GoldenExample gold = mode == RetrievalMode.FIXED_SIZE_BASELINE ? fixed : heading;
-                rows.get(mode).add(retrievalRow(gold, result, exact));
+                // Production exact IDs are only meaningful for Qdrant-backed production modes.
+                // BM25 has no HNSW baseline and the fixed baseline uses different chunk IDs.
+                ModeRetrievalResult exactForMode = usesProductionDense(mode) ? exact : null;
+                rows.get(mode).add(retrievalRow(gold, result, exactForMode));
             }
             if (plan.answerPath()) {
                 String traceId = "evaluation-repeat-" + repeat + "-question-" + (index + 1);
@@ -301,6 +309,12 @@ public class DefaultEvaluationRunner implements EvaluationRunner {
         return Metrics.annRecallAt10(rankedChunkIds, exact.chunkIds());
     }
 
+    private static boolean usesProductionDense(RetrievalMode mode) {
+        return mode == RetrievalMode.DENSE_ONLY
+                || mode == RetrievalMode.HYBRID_RRF
+                || mode == RetrievalMode.HYBRID_RRF_RERANK;
+    }
+
     private Map<String, Object> metadata(
             EvaluationProperties properties,
             RunPlan plan,
@@ -327,12 +341,17 @@ public class DefaultEvaluationRunner implements EvaluationRunner {
         metadata.put("embeddingModel", ragProperties.embedding().model());
         metadata.put("answerModel", claudeProperties.model());
         metadata.put("judgeModel", judgeClient.model());
+        metadata.put("rerankModel", cohereProperties.model());
         metadata.put("modelConfigSha256", Hashing.sha256(String.join(
                 "|",
                 ragProperties.embedding().model(),
                 claudeProperties.model(),
-                judgeClient.model())));
+                judgeClient.model(),
+                cohereProperties.model(),
+                GroundedAnswerService.systemPrompt())));
         metadata.put("modelSha256", metadata.get("modelConfigSha256"));
+        metadata.put("answerPromptSha256",
+                Hashing.sha256(GroundedAnswerService.systemPrompt()));
         metadata.put("judgePromptResource", judgeClient.promptResource());
         metadata.put("judgePromptSha256", judgeClient.promptSha256());
         metadata.put("promptSha256", judgeClient.promptSha256());
@@ -370,11 +389,16 @@ public class DefaultEvaluationRunner implements EvaluationRunner {
         metadata.put("embeddingModel", ragProperties.embedding().model());
         metadata.put("answerModel", claudeProperties.model());
         metadata.put("judgeModel", judgeClient.model());
+        metadata.put("rerankModel", cohereProperties.model());
         metadata.put("modelSha256", Hashing.sha256(String.join(
                 "|",
                 ragProperties.embedding().model(),
                 claudeProperties.model(),
-                judgeClient.model())));
+                judgeClient.model(),
+                cohereProperties.model(),
+                GroundedAnswerService.systemPrompt())));
+        metadata.put("answerPromptSha256",
+                Hashing.sha256(GroundedAnswerService.systemPrompt()));
         metadata.put("judgePromptSha256", judgeClient.promptSha256());
         metadata.put("promptSha256", judgeClient.promptSha256());
         metadata.put("retrievers", selection.modes().stream().map(RetrievalMode::id).toList());

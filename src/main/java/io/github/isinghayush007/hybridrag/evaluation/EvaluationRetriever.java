@@ -183,9 +183,30 @@ public class EvaluationRetriever implements AutoCloseable {
      */
     public Mono<Void> indexBaseline(
             List<DocumentChunk> chunks, List<float[]> embeddings, boolean reset) {
+        return indexBaselineInBatches(chunks, embeddings, Integer.MAX_VALUE, reset);
+    }
+
+    /**
+     * Indexes the isolated baseline in bounded batches. The stores are reset and the collection
+     * is ensured once, then each batch is written to Lucene and Qdrant, so a corpus-sized upsert
+     * never becomes one oversized Qdrant request.
+     */
+    public Mono<Void> indexBaselineInBatches(
+            List<DocumentChunk> chunks, List<float[]> embeddings, int batchSize) {
+        return indexBaselineInBatches(chunks, embeddings, batchSize, properties.rebuild());
+    }
+
+    public Mono<Void> indexBaselineInBatches(
+            List<DocumentChunk> chunks,
+            List<float[]> embeddings,
+            int batchSize,
+            boolean reset) {
         if (chunks == null || embeddings == null || chunks.size() != embeddings.size()) {
             return Mono.error(new IllegalArgumentException(
                     "chunks and embeddings must have equal sizes"));
+        }
+        if (batchSize < 1) {
+            return Mono.error(new IllegalArgumentException("batchSize must be positive"));
         }
         return Mono.defer(() -> {
             if (chunks.isEmpty() && !reset) {
@@ -200,8 +221,15 @@ public class EvaluationRetriever implements AutoCloseable {
                 // Rebuild must clear stale baseline data even when the new corpus is empty.
                 return setup;
             }
-            return setup.then(baselineLuceneIndex().indexChunks(chunks))
-                    .then(baselineQdrantIndex().upsert(chunks, embeddings));
+            Mono<Void> chain = setup;
+            for (int start = 0; start < chunks.size(); start += batchSize) {
+                int end = (int) Math.min((long) chunks.size(), (long) start + batchSize);
+                List<DocumentChunk> chunkBatch = chunks.subList(start, end);
+                List<float[]> embeddingBatch = embeddings.subList(start, end);
+                chain = chain.then(baselineLuceneIndex().indexChunks(chunkBatch))
+                        .then(baselineQdrantIndex().upsert(chunkBatch, embeddingBatch));
+            }
+            return chain;
         });
     }
 

@@ -54,8 +54,23 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
+      - name: Fetch and verify pinned evaluation corpus
+        # The corpus is intentionally gitignored; this manual workflow downloads it from the
+        # pinned manifest and verifies checksums. No provider secrets are available to this step.
+        run: |
+          python3 scripts/fetch-evaluation-corpus.py \
+            --manifest evaluation/corpus-v1.json \
+            --output-dir data/evaluation/corpus \
+            --allow-ci
+          python3 scripts/fetch-evaluation-corpus.py \
+            --manifest evaluation/corpus-v1.json \
+            --output-dir data/evaluation/corpus \
+            --verify-only
       - name: Run evaluation
         env:
+          EVAL_MODE: ${{ inputs.mode }}
+          EVAL_REPEATS: ${{ inputs.repeats }}
+          EVAL_RETRIEVERS: ${{ inputs.retrievers }}
           DATABASE_URL: jdbc:postgresql://localhost:5432/hybrid_rag
           R2DBC_URL: r2dbc:postgresql://localhost:5432/hybrid_rag
           DATABASE_USERNAME: hybrid_rag
@@ -68,8 +83,20 @@ jobs:
           # {"rag":{"evaluation":{"model-prices":{"claude-sonnet-5-6":{"input-usd-per-million-tokens":3.0,"output-usd-per-million-tokens":15.0}}}}}
           SPRING_APPLICATION_JSON: ${{ secrets.RAG_EVALUATION_SPRING_JSON }}
         run: |
-          args=(--"${{ inputs.mode }}" --repeat "${{ inputs.repeats }}" --retrievers "${{ inputs.retrievers }}")
-          if [[ "${{ inputs.mode }}" == "full" ]]; then
+          case "$EVAL_MODE" in
+            retrieval-only|full) ;;
+            *) echo "Invalid mode: $EVAL_MODE" >&2; exit 2 ;;
+          esac
+          if [[ ! "$EVAL_REPEATS" =~ ^[1-9][0-9]*$ ]]; then
+            echo "Invalid repeats: $EVAL_REPEATS" >&2
+            exit 2
+          fi
+          if [[ -z "$EVAL_RETRIEVERS" || ! "$EVAL_RETRIEVERS" =~ ^[a-z0-9,-]+$ ]]; then
+            echo "Invalid retrievers: $EVAL_RETRIEVERS" >&2
+            exit 2
+          fi
+          args=(--"$EVAL_MODE" --repeat "$EVAL_REPEATS" --retrievers "$EVAL_RETRIEVERS" --materialize-golden)
+          if [[ "$EVAL_MODE" == "full" ]]; then
             args+=(--confirm-paid)
           fi
           scripts/run-evaluation.sh "${args[@]}"

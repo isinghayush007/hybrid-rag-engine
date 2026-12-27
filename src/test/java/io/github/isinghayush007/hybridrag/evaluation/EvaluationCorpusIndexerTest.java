@@ -3,6 +3,8 @@ package io.github.isinghayush007.hybridrag.evaluation;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -120,12 +122,17 @@ class EvaluationCorpusIndexerTest {
                 true,
                 true));
 
+        when(retriever.baselineQdrantIndex()).thenReturn(baselineQdrant);
+        when(baselineQdrant.collectionStatus()).thenReturn(Mono.just(ready()));
+
         EvaluationCorpusIndexer.PreparedCorpus result = indexer().prepare(
                 materializerConfig, true, false, false);
 
         assertThat(result.rebuilt()).isFalse();
         assertThat(result.manifest().datasetVersion()).isEqualTo("test-v1");
-        verifyNoInteractions(documentService, ingestionService, embeddingClient, retriever);
+        verifyNoInteractions(documentService, ingestionService, embeddingClient);
+        verify(retriever, never()).indexBaselineInBatches(
+                anyList(), anyList(), anyInt(), anyBoolean());
     }
 
     @Test
@@ -150,7 +157,7 @@ class EvaluationCorpusIndexerTest {
             List<String> texts = invocation.getArgument(0);
             return Mono.just(texts.stream().map(text -> new float[] {0.1f, 0.2f}).toList());
         });
-        when(retriever.indexBaseline(anyList(), anyList(), eq(true)))
+        when(retriever.indexBaselineInBatches(anyList(), anyList(), anyInt(), eq(true)))
                 .thenReturn(Mono.empty());
 
         EvaluationCorpusIndexer.PreparedCorpus result = indexer().prepare(
@@ -159,7 +166,7 @@ class EvaluationCorpusIndexerTest {
         assertThat(result.rebuilt()).isTrue();
         verify(documentService).register(FILE, null, CONTENT, URL);
         verify(ingestionService).ingest(versionId);
-        verify(retriever).indexBaseline(anyList(), anyList(), eq(true));
+        verify(retriever).indexBaselineInBatches(anyList(), anyList(), anyInt(), eq(true));
         assertThat(Files.readString(indexer().markerPath()))
                 .contains("\"denseIndexed\" : true")
                 .contains("\"fixedBaselineBuilt\" : true")
@@ -245,7 +252,8 @@ class EvaluationCorpusIndexerTest {
                 .isInstanceOf(EvaluationSetupException.class)
                 .hasMessageContaining("HNSW is not ready");
         assertThat(Files.exists(indexer().markerPath())).isFalse();
-        verify(retriever, never()).indexBaseline(anyList(), anyList(), eq(true));
+        verify(retriever, never()).indexBaselineInBatches(
+                anyList(), anyList(), anyInt(), anyBoolean());
     }
 
     private EvaluationCorpusIndexer indexer() {

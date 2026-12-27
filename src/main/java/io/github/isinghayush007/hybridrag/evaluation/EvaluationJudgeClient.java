@@ -39,11 +39,43 @@ public class EvaluationJudgeClient {
 
     @Autowired
     public EvaluationJudgeClient(
-            ClaudeAnswerClient answerClient, EvaluationProperties evaluationProperties) {
-        this(answerClient, new EvaluationJudgeProperties(
-                evaluationProperties.judgeModel(),
-                evaluationProperties.judgeMaxTokens(),
-                evaluationProperties.judgePromptResource()));
+            ClaudeAnswerClient answerClient,
+            EvaluationJudgeProperties judgeProperties,
+            EvaluationProperties evaluationProperties) {
+        this(answerClient, merge(judgeProperties, evaluationProperties));
+    }
+
+    /**
+     * Merges the two supported configuration surfaces. The existing
+     * {@code rag.evaluation.judge.*} bean supplies defaults; non-default flat
+     * {@code rag.evaluation.judge-model}/{@code judge-max-tokens}/{@code judge-prompt-resource}
+     * values override it. This keeps both surfaces consistent instead of silently bypassing one.
+     */
+    static EvaluationJudgeProperties merge(
+            EvaluationJudgeProperties judgeProperties,
+            EvaluationProperties evaluationProperties) {
+        if (evaluationProperties == null) {
+            return judgeProperties;
+        }
+        if (judgeProperties == null) {
+            return new EvaluationJudgeProperties(
+                    evaluationProperties.judgeModel(),
+                    evaluationProperties.judgeMaxTokens(),
+                    evaluationProperties.judgePromptResource());
+        }
+        String model = EvaluationProperties.DEFAULT_JUDGE_MODEL.equals(
+                evaluationProperties.judgeModel())
+                ? judgeProperties.model()
+                : evaluationProperties.judgeModel();
+        int maxTokens = evaluationProperties.judgeMaxTokens()
+                == EvaluationProperties.DEFAULT_JUDGE_MAX_TOKENS
+                ? judgeProperties.maxTokens()
+                : evaluationProperties.judgeMaxTokens();
+        String promptResource = EvaluationProperties.DEFAULT_JUDGE_PROMPT.equals(
+                evaluationProperties.judgePromptResource())
+                ? judgeProperties.promptResource()
+                : evaluationProperties.judgePromptResource();
+        return new EvaluationJudgeProperties(model, maxTokens, promptResource);
     }
 
     /** Direct construction with an explicit judge configuration (used by tests). */

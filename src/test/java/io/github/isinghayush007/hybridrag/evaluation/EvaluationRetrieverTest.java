@@ -256,6 +256,35 @@ class EvaluationRetrieverTest {
     }
 
     @Test
+    void baselineBatchingResetsOnceAndWritesBoundedUpserts() {
+        HybridRetrievalService productionRetrieval = mock(HybridRetrievalService.class);
+        LuceneChunkIndex baselineLucene = mock(LuceneChunkIndex.class);
+        QdrantChunkIndex baselineQdrant = mock(QdrantChunkIndex.class);
+        EvaluationRetriever retriever = retriever(
+                productionRetrieval, baselineLucene, baselineQdrant, false);
+        List<DocumentChunk> chunks = List.of(
+                documentChunk("c1"), documentChunk("c2"), documentChunk("c3"),
+                documentChunk("c4"), documentChunk("c5"));
+        List<float[]> embeddings = List.of(
+                new float[] {0.1f}, new float[] {0.2f}, new float[] {0.3f},
+                new float[] {0.4f}, new float[] {0.5f});
+        when(baselineLucene.deleteAll()).thenReturn(Mono.empty());
+        when(baselineLucene.indexChunks(anyList())).thenReturn(Mono.empty());
+        when(baselineQdrant.deleteCollection()).thenReturn(Mono.empty());
+        when(baselineQdrant.ensureCollection()).thenReturn(Mono.empty());
+        when(baselineQdrant.upsert(anyList(), anyList())).thenReturn(Mono.empty());
+
+        StepVerifier.create(retriever.indexBaselineInBatches(chunks, embeddings, 2, true))
+                .verifyComplete();
+
+        verify(baselineLucene).deleteAll();
+        verify(baselineQdrant).deleteCollection();
+        verify(baselineQdrant).ensureCollection();
+        verify(baselineLucene, org.mockito.Mockito.times(3)).indexChunks(anyList());
+        verify(baselineQdrant, org.mockito.Mockito.times(3)).upsert(anyList(), anyList());
+    }
+
+    @Test
     void rejectsBaselineSharingProductionCollectionOrPath() {
         HybridRetrievalService retrievalService = mock(HybridRetrievalService.class);
         LuceneChunkIndex baselineLucene = mock(LuceneChunkIndex.class);

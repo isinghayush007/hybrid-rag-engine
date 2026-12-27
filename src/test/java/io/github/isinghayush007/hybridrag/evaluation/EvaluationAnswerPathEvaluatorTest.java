@@ -129,6 +129,44 @@ class EvaluationAnswerPathEvaluatorTest {
     }
 
     @Test
+    void pinnedModelIdsAreUsedForCostWhenProviderReturnsAliases() {
+        AnswerExecution execution = new AnswerExecution(
+                answeredExecution().response(),
+                List.of("chunk-1"),
+                CONTEXT,
+                "answer-model-2026-01-01",
+                100,
+                20,
+                1,
+                1,
+                List.of());
+        when(answerService.askForEvaluation(QUESTION, TRACE))
+                .thenReturn(Mono.just(execution));
+        when(judgeClient.judge(eq(QUESTION), eq(GOLD), eq(
+                        "Reset links expire after 20 minutes [chunk-1]."), eq(CONTEXT)))
+                .thenReturn(Mono.just(new JudgeAssessment(
+                        0.9, 0.8, "Supported.", "judge-model-2026-01-01",
+                        50, 10, "a".repeat(64))));
+        EvaluationAnswerPathEvaluator evaluator = new EvaluationAnswerPathEvaluator(
+                answerService,
+                judgeClient,
+                new EvaluationCostCalculator(
+                        Map.of(
+                                "answer-model", new ModelPrice(1.0, 2.0),
+                                "judge-model", new ModelPrice(3.0, 4.0)),
+                        0.10),
+                "answer-model",
+                "judge-model");
+
+        StepVerifier.create(evaluator.evaluate(QUESTION, GOLD, TRACE))
+                .assertNext(result -> {
+                    assertThat(result.answerCostUsd()).isCloseTo(0.10014, within(1e-12));
+                    assertThat(result.judgeCostUsd()).isCloseTo(0.00019, within(1e-12));
+                })
+                .verifyComplete();
+    }
+
+    @Test
     void missingAnswerPriceForPaidUsageFailsLoudly() {
         AnswerExecution execution = new AnswerExecution(
                 answeredExecution().response(),
