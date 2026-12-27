@@ -109,6 +109,23 @@ class ClaudeAnswerClientTest {
     }
 
     @Test
+    void overloadPinsModelAndMaxTokensForThatCall() {
+        try (ClaudeAnswerClient client = client("sk-test-secret", 1_000)) {
+            StepVerifier.create(client.generate(
+                            "claude-haiku-judge", 77, "Judge system.", "Judge this."))
+                    .assertNext(answer -> assertThat(answer.text()).isEqualTo("Hello world"))
+                    .verifyComplete();
+        }
+
+        assertThat(requests).hasSize(1);
+        JsonNode body = json(requests.getFirst().body());
+        assertThat(body.get("model").asText()).isEqualTo("claude-haiku-judge");
+        assertThat(body.get("max_tokens").asInt()).isEqualTo(77);
+        assertThat(body.get("system").asText()).isEqualTo("Judge system.");
+        assertThat(messageText(body.get("messages").get(0))).isEqualTo("Judge this.");
+    }
+
+    @Test
     void blankApiKeyFailsWithoutCallingApi() {
         try (ClaudeAnswerClient client = client("  ", 1_000)) {
             StepVerifier.create(client.generate("system", "user"))
