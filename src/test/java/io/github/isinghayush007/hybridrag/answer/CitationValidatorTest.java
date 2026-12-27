@@ -225,9 +225,26 @@ class CitationValidatorTest {
     void ignoresBoldAndPlainTextHeadings() {
         String boldHeading = "**Summary**\nLucene provides BM25 [" + CHUNK_ONE + "].";
         String plainHeading = "Summary\nLucene provides BM25 [" + CHUNK_ONE + "].";
+        String answerHeading = "Answer:\nLucene provides BM25 [" + CHUNK_ONE + "].";
+        String noteHeading = "Note:\nLucene provides BM25 [" + CHUNK_ONE + "].";
+        String useCasesHeading = "Use Cases\nLucene provides BM25 [" + CHUNK_ONE + "].";
+        String sentenceCaseHeading = "Key findings\nLucene provides BM25 [" + CHUNK_ONE + "].";
 
         assertThat(validator.validate(boldHeading, Set.of(CHUNK_ONE), 1.0).valid()).isTrue();
         assertThat(validator.validate(plainHeading, Set.of(CHUNK_ONE), 1.0).valid()).isTrue();
+        assertThat(validator.validate(answerHeading, Set.of(CHUNK_ONE), 1.0).valid()).isTrue();
+        assertThat(validator.validate(noteHeading, Set.of(CHUNK_ONE), 1.0).valid()).isTrue();
+        assertThat(validator.validate(useCasesHeading, Set.of(CHUNK_ONE), 1.0).valid()).isTrue();
+        assertThat(validator.validate(sentenceCaseHeading, Set.of(CHUNK_ONE), 1.0).valid()).isTrue();
+    }
+
+    @Test
+    void splitsSentencesStartingWithAcronymsOrNumbers() {
+        String acronym = "Lucene provides BM25 [" + CHUNK_ONE + "]. HNSW is the graph algorithm.";
+        String number = "Lucene provides BM25 [" + CHUNK_ONE + "]. 2024 was a leap year.";
+
+        assertThat(validator.validate(acronym, Set.of(CHUNK_ONE), 1.0).coverage()).isEqualTo(0.5);
+        assertThat(validator.validate(number, Set.of(CHUNK_ONE), 1.0).coverage()).isEqualTo(0.5);
     }
 
     @Test

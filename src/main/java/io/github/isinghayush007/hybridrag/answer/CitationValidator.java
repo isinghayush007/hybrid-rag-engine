@@ -29,10 +29,15 @@ public class CitationValidator {
             Pattern.compile("([.!?])\\s*((?:" + CITATION_PATTERN + "\\s*)+)");
     private static final Set<String> SMALL_HEADING_WORDS =
             Set.of("a", "an", "and", "as", "at", "by", "for", "in", "of", "on", "or", "the", "to", "with");
-    private static final Set<String> COMMON_LEADING_VERBS = Set.of(
-            "add", "answer", "call", "check", "cite", "configure", "create", "delete", "disable",
-            "enable", "ensure", "follow", "install", "note", "provide", "read", "retrieve", "return",
-            "run", "send", "set", "store", "support", "update", "use", "write");
+    private static final Set<String> HEADING_WORDS = Set.of(
+            "answer", "answers", "background", "case", "cases", "conclusion", "context", "detail",
+            "details", "example", "examples", "finding", "findings", "getting", "how", "introduction",
+            "key", "next", "note", "notes", "overview", "problem", "question", "recommendation",
+            "recommendations", "reference", "references", "response", "result", "results", "solution",
+            "sources", "started", "step", "steps", "summary", "use", "works");
+    private static final Set<String> SENTENCE_CAPABLE_ABBREVIATIONS =
+            Set.of("a.m.", "etc.", "no.", "p.m.", "u.k.", "u.s.");
+    private static final Set<String> ALL_CAPS_CONTINUATION_ABBREVIATIONS = Set.of("u.k.", "u.s.");
     private static final char PROTECTED_DOT = '';
 
     public ValidationResult validate(String answer, Set<String> retrievedChunkIds, double coverageThreshold) {
@@ -143,9 +148,15 @@ public class CitationValidator {
                 next++;
             }
             boolean separated = end == prepared.length() || next > end;
-            boolean continuation = current == '.'
-                    && next < prepared.length()
-                    && isContinuationStart(prepared, next);
+            boolean continuation = false;
+            if (current == '.' && next < prepared.length()) {
+                String abbreviation = abbreviationToken(prepared, index);
+                continuation = abbreviation != null
+                        ? isAbbreviationContinuation(prepared, next)
+                                || (ALL_CAPS_CONTINUATION_ABBREVIATIONS.contains(abbreviation)
+                                        && isAllCapsWord(prepared, next))
+                        : Character.isLowerCase(prepared.charAt(next));
+            }
             if (!separated || continuation) {
                 index = end;
                 continue;
@@ -172,12 +183,26 @@ public class CitationValidator {
         return Character.isUpperCase(first) || Character.isDigit(first) || first == '[' || first == '"';
     }
 
-    private boolean isContinuationStart(String text, int start) {
-        char first = text.charAt(start);
-        if (Character.isLowerCase(first) || Character.isDigit(first)) {
-            return true;
+    private String abbreviationToken(String text, int periodIndex) {
+        int start = periodIndex - 1;
+        while (start >= 0) {
+            char current = text.charAt(start);
+            if (!Character.isLetterOrDigit(current) && current != '.') {
+                break;
+            }
+            start--;
         }
-        if (!Character.isUpperCase(first)) {
+        String token = text.substring(start + 1, periodIndex + 1).toLowerCase(Locale.ROOT);
+        return SENTENCE_CAPABLE_ABBREVIATIONS.contains(token) ? token : null;
+    }
+
+    private boolean isAbbreviationContinuation(String text, int start) {
+        char first = text.charAt(start);
+        return Character.isLowerCase(first) || Character.isDigit(first);
+    }
+
+    private boolean isAllCapsWord(String text, int start) {
+        if (!Character.isUpperCase(text.charAt(start))) {
             return false;
         }
         int end = start;
@@ -193,15 +218,15 @@ public class CitationValidator {
             return false;
         }
         String trimmed = line.trim();
-        if (trimmed.endsWith(".") || trimmed.indexOf('!') >= 0 || trimmed.indexOf('?') >= 0) {
+        if (trimmed.endsWith(".") || trimmed.indexOf('!') >= 0 || trimmed.indexOf('?') >= 0
+                || trimmed.indexOf(',') >= 0) {
             return false;
+        }
+        if (trimmed.endsWith(":")) {
+            trimmed = trimmed.substring(0, trimmed.length() - 1).trim();
         }
         String[] words = trimmed.split("\\s+");
         if (words.length == 0 || words.length > 6) {
-            return false;
-        }
-        String firstWord = words[0].replaceAll("[^\\p{L}\\p{N}]", "").toLowerCase(Locale.ROOT);
-        if (COMMON_LEADING_VERBS.contains(firstWord)) {
             return false;
         }
         return List.of(words).stream().allMatch(this::isHeadingWord);
@@ -212,10 +237,10 @@ public class CitationValidator {
         if (cleaned.isEmpty()) {
             return true;
         }
-        if (SMALL_HEADING_WORDS.contains(cleaned.toLowerCase(Locale.ROOT))) {
-            return true;
-        }
-        return Character.isUpperCase(cleaned.charAt(0));
+        String lower = cleaned.toLowerCase(Locale.ROOT);
+        return SMALL_HEADING_WORDS.contains(lower)
+                || HEADING_WORDS.contains(lower)
+                || cleaned.chars().allMatch(Character::isDigit);
     }
 
     private String normalizeCitations(String text) {
