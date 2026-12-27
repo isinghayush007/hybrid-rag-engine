@@ -1,6 +1,5 @@
 package io.github.isinghayush007.hybridrag.answer;
 
-import java.text.BreakIterator;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashSet;
@@ -15,14 +14,18 @@ import org.springframework.stereotype.Component;
 @Component
 public class CitationValidator {
 
+    private static final String CITATION_PATTERN = "\\[[A-Za-z0-9][A-Za-z0-9._:-]{0,127}]";
     private static final Pattern CITATION =
             Pattern.compile("\\[([A-Za-z0-9][A-Za-z0-9._:-]{0,127})]");
-    private static final Pattern LIST_MARKER =
-            Pattern.compile("(?m)^\\s*(?:\\d+[.)]|[-*+])\\s+");
-    private static final Pattern HEADING_MARKER = Pattern.compile("(?m)^\\s*#{1,6}\\s+");
-    private static final Pattern ABBREVIATION = Pattern.compile(
-            "\\b(?:e\\.g|i\\.e|etc|vs|cf|dr|mr|mrs|ms|prof|fig|no|u\\.s|u\\.k|a\\.m|p\\.m)\\.",
+    private static final Pattern LIST_ITEM =
+            Pattern.compile("^\\s*(?:\\d+[.)]|[-*+])\\s+.*");
+    private static final Pattern LIST_MARKER = Pattern.compile("^\\s*(?:\\d+[.)]|[-*+])\\s+");
+    private static final Pattern HEADING_LINE = Pattern.compile("^\\s*#{1,6}\\s+.*");
+    private static final Pattern INLINE_ABBREVIATION = Pattern.compile(
+            "\\b(?:e\\.g|i\\.e|cf|vs|dr|mr|mrs|ms|prof|fig|no|st|jr|u\\.s|u\\.k|a\\.m|p\\.m)\\.",
             Pattern.CASE_INSENSITIVE);
+    private static final Pattern TRAILING_CITATIONS =
+            Pattern.compile("([.!?])\\s*((?:" + CITATION_PATTERN + "\\s*)+)");
     private static final char PROTECTED_DOT = '';
 
     public ValidationResult validate(String answer, Set<String> retrievedChunkIds, double coverageThreshold) {
@@ -43,11 +46,13 @@ public class CitationValidator {
         }
         double coverage = coverage(answer);
         if (coverage < coverageThreshold) {
-            return ValidationResult.invalid(String.format(
-                    Locale.ROOT,
-                    "Citation coverage %.2f was below the required %.2f",
-                    coverage,
-                    coverageThreshold));
+            return ValidationResult.invalid(
+                    String.format(
+                            Locale.ROOT,
+                            "Citation coverage %.2f was below the required %.2f",
+                            coverage,
+                            coverageThreshold),
+                    coverage);
         }
         return ValidationResult.valid(citedIds, coverage);
     }
@@ -70,39 +75,123 @@ public class CitationValidator {
     }
 
     private List<String> sentences(String answer) {
-        String normalized = normalizeForCoverage(answer);
-        BreakIterator boundaries = BreakIterator.getSentenceInstance(Locale.ROOT);
-        boundaries.setText(normalized);
-        List<String> sentences = new ArrayList<>();
-        int start = boundaries.first();
-        for (int end = boundaries.next(); end != BreakIterator.DONE; end = boundaries.next()) {
-            String sentence = normalized.substring(start, end)
-                    .replace(PROTECTED_DOT, '.')
-                    .trim();
-            start = end;
-            if (sentence.isEmpty()) {
+        List<String> units = coverageUnits(answer);
+        return units.stream()
+                .flatMap(unit -> splitSentences(unit).stream())
+                .map(sentence -> sentence.replace(PROTECTED_DOT, '.'))
+                .filter(this::hasClaim)
+                .toList();
+    }
+
+    private List<String> coverageUnits(String answer) {
+        List<String> units = new ArrayList<>();
+        boolean previousWasListItem = false;
+        for (String rawLine : answer.lines().toList()) {
+            String line = rawLine.trim();
+            if (line.isEmpty() || HEADING_LINE.matcher(line).matches()) {
                 continue;
             }
-            if (isCitationOnly(sentence) && !sentences.isEmpty()) {
-                int last = sentences.size() - 1;
-                sentences.set(last, sentences.get(last) + " " + sentence);
-            } else {
-                sentences.add(sentence);
+            boolean listItem = LIST_ITEM.matcher(line).matches();
+            String content = LIST_MARKER.matcher(line).replaceFirst("").trim();
+            if (content.isEmpty()) {
+                continue;
             }
+            if (isCitationOnly(content)) {
+                appendToLast(units, content);
+                continue;
+            }
+            if (units.isEmpty()
+                    || listItem
+                    || previousWasListItem
+                    || startsNewUnit(units.getLast(), content)) {
+                units.add(content);
+            } else {
+                appendToLast(units, content);
+            }
+            previousWasListItem = listItem;
+        }
+        return units;
+    }
+
+    private List<String> splitSentences(String unit) {
+        String prepared = protectInlineAbbreviations(normalizeCitations(unit));
+        List<String> sentences = new ArrayList<>();
+        int start = 0;
+        int index = 0;
+        while (index < prepared.length()) {
+            char current = prepared.charAt(index);
+            if (current != '.' && current != '!' && current != '?') {
+                index++;
+                continue;
+            }
+            int end = index + 1;
+            while (end < prepared.length() && isClosing(prepared.charAt(end))) {
+                end++;
+            }
+            int next = end;
+            while (next < prepared.length() && Character.isWhitespace(prepared.charAt(next))) {
+                next++;
+            }
+            boolean separated = end == prepared.length() || next > end;
+            boolean lowerCaseContinuation = current == '.'
+                    && next < prepared.length()
+                    && Character.isLowerCase(prepared.charAt(next));
+            if (!separated || lowerCaseContinuation) {
+                index = end;
+                continue;
+            }
+            sentences.add(prepared.substring(start, end).trim());
+            start = next;
+            index = next;
+        }
+        if (start < prepared.length()) {
+            sentences.add(prepared.substring(start).trim());
         }
         return sentences;
     }
 
-    private String normalizeForCoverage(String answer) {
-        String normalized = LIST_MARKER.matcher(answer).replaceAll("");
-        normalized = HEADING_MARKER.matcher(normalized).replaceAll("");
-        normalized = ABBREVIATION.matcher(normalized)
-                .replaceAll(match -> match.group().replace('.', PROTECTED_DOT));
-        return normalized.replace('\r', ' ').replace('\n', ' ');
+    private boolean startsNewUnit(String previous, String current) {
+        if (previous.isBlank()) {
+            return true;
+        }
+        char last = previous.charAt(previous.length() - 1);
+        if (last == '.' || last == '!' || last == '?') {
+            return true;
+        }
+        char first = current.charAt(0);
+        return Character.isUpperCase(first) || Character.isDigit(first) || first == '[' || first == '"';
     }
 
-    private boolean isCitationOnly(String sentence) {
-        return !sentence.isBlank() && CITATION.matcher(sentence).replaceAll("").trim().isEmpty();
+    private String normalizeCitations(String text) {
+        return TRAILING_CITATIONS.matcher(text)
+                .replaceAll(match -> " " + match.group(2).trim() + match.group(1));
+    }
+
+    private String protectInlineAbbreviations(String text) {
+        return INLINE_ABBREVIATION.matcher(text)
+                .replaceAll(match -> match.group().replace('.', PROTECTED_DOT));
+    }
+
+    private boolean hasClaim(String sentence) {
+        String withoutCitations = CITATION.matcher(sentence).replaceAll("");
+        return withoutCitations.matches(".*[\\p{L}\\p{N}].*");
+    }
+
+    private boolean isCitationOnly(String text) {
+        return !text.isBlank() && CITATION.matcher(text).replaceAll("").trim().isEmpty();
+    }
+
+    private boolean isClosing(char value) {
+        return value == '"' || value == '\'' || value == ')' || value == ']' || value == '}'
+                || value == '”' || value == '’';
+    }
+
+    private void appendToLast(List<String> units, String content) {
+        if (units.isEmpty()) {
+            return;
+        }
+        int last = units.size() - 1;
+        units.set(last, units.get(last) + " " + content);
     }
 
     public record ValidationResult(
@@ -122,7 +211,11 @@ public class CitationValidator {
         }
 
         static ValidationResult invalid(String error) {
-            return new ValidationResult(false, Set.of(), 0.0, error);
+            return invalid(error, 0.0);
+        }
+
+        static ValidationResult invalid(String error, double coverage) {
+            return new ValidationResult(false, Set.of(), coverage, error);
         }
     }
 }

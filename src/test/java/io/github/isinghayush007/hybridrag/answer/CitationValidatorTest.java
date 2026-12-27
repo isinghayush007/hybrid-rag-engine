@@ -143,4 +143,48 @@ class CitationValidatorTest {
         assertThat(result.valid()).isTrue();
         assertThat(result.coverage()).isEqualTo(1.0);
     }
+
+    @Test
+    void doesNotLetOneCitationCoverMultipleBulletItems() {
+        String answer = "- Lucene supports BM25 [" + CHUNK_ONE + "]\n- Qdrant stores vectors";
+
+        CitationValidator.ValidationResult result =
+                validator.validate(answer, Set.of(CHUNK_ONE), 1.0);
+
+        assertThat(result.valid()).isFalse();
+        assertThat(result.coverage()).isEqualTo(0.5);
+    }
+
+    @Test
+    void doesNotLetACitationLineCoverTheNextLine() {
+        String answer = "Lucene provides BM25.\n[" + CHUNK_ONE + "]\nQdrant stores vectors.";
+
+        CitationValidator.ValidationResult result =
+                validator.validate(answer, Set.of(CHUNK_ONE), 1.0);
+
+        assertThat(result.valid()).isFalse();
+        assertThat(result.coverage()).isEqualTo(0.5);
+    }
+
+    @Test
+    void stillSplitsAfterAnAbbreviationThatEndsASentence() {
+        String answer = "Install the package, etc. Then configure it [" + CHUNK_ONE + "].";
+
+        CitationValidator.ValidationResult result =
+                validator.validate(answer, Set.of(CHUNK_ONE), 1.0);
+
+        assertThat(result.valid()).isFalse();
+        assertThat(result.coverage()).isEqualTo(0.5);
+    }
+
+    @Test
+    void treatsPlainLinesStartingWithUppercaseAsSeparateUnits() {
+        String answer = "Lucene supports BM25 [" + CHUNK_ONE + "]\nQdrant stores vectors";
+
+        CitationValidator.ValidationResult result =
+                validator.validate(answer, Set.of(CHUNK_ONE), 1.0);
+
+        assertThat(result.valid()).isFalse();
+        assertThat(result.coverage()).isEqualTo(0.5);
+    }
 }
