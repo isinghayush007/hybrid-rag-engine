@@ -83,14 +83,26 @@ In the same shell where Java 21 and the `.env` values are loaded:
 mvn spring-boot:run
 ```
 
-From a second terminal, check the process:
+From a second terminal, check liveness and wait for readiness:
 
 ```bash
 curl -fsS http://localhost:8080/health/live | jq .
+
+for attempt in {1..30}; do
+  if curl -fsS http://localhost:8080/health/ready \
+      | jq -e '.status == "UP"' >/dev/null; then
+    break
+  fi
+  sleep 2
+done
+
 curl -fsS http://localhost:8080/health/ready | jq .
 ```
 
-Both currently return `{"status":"UP"}` when the application is running.
+Liveness only proves the process is running. Readiness checks PostgreSQL,
+Qdrant, Lucene, and the current index manifest; it returns HTTP 200 with
+`status: "UP"` only when all components are ready and HTTP 503 otherwise. The
+response contains a `components` object with per-dependency details.
 
 ## 5. Create a sample document
 
@@ -276,8 +288,10 @@ For a healthy provider setup, verify:
 - `citations` is non-empty.
 - Each citation has the uploaded `documentId`, a `chunkId`, `sourceUri`, and
   heading metadata.
-- `degraded` is an empty array. `["rerank"]` means Cohere failed and the answer
-  used RRF order instead.
+- `degraded` is an empty array when every stage is healthy. `["rerank"]` means
+  Cohere failed and the answer used RRF order; `["dense"]` means query
+  embedding or Qdrant failed and BM25 supplied the results; `["sparse"]` means
+  Lucene failed and dense retrieval supplied the results.
 - `traceId` is present.
 
 You can assert the main response contract with:
@@ -351,6 +365,35 @@ docker compose down -v
 That command is destructive: it removes the PostgreSQL registry and Qdrant
 vectors. It does not remove `data/documents` or `data/lucene`.
 
+## 13. Evaluate retrieval quality (optional)
+
+The evaluation harness loads the pinned 478-page corpus and scores retrieval
+against 100 versioned questions. A BM25-only run is deterministic and needs no
+API keys:
+
+```bash
+python3 scripts/fetch-evaluation-corpus.py --manifest evaluation/corpus-v1.json
+docker compose up -d --wait
+
+export JAVA_HOME="$(/usr/libexec/java_home -v 21)"
+./scripts/run-evaluation.sh \
+  --retrieval-only \
+  --retrievers bm25 \
+  --repeat 3 \
+  --rebuild-index
+```
+
+Reports are written to `data/evaluation/output` as `repeat-N.json`,
+`repeat-N.md`, and `noise-summary.*`. To validate the committed gold
+projections without running retrieval:
+
+```bash
+./scripts/run-evaluation.sh --verify-golden
+```
+
+See [EVALUATION.md](EVALUATION.md) for metric definitions, the recorded baseline,
+failure analysis, and the full hosted dense/hybrid/answer evaluation command.
+
 ## Troubleshooting
 
 | Symptom | Check |
@@ -362,8 +405,10 @@ vectors. It does not remove `data/documents` or `data/lucene`.
 | Version becomes `FAILED` | Read `errorCode`/`errorMessage` from `GET /v1/documents/{id}` and check the application log. Common causes are a missing/invalid OpenAI key or Qdrant being unavailable. |
 | Version stays `INDEXING` after an app restart | Ingestion work is in-memory and is not recovered at startup. Re-upload the same bytes and `sourceUri` to retry. |
 | `status` is `ABSTAINED` | Check `abstentionReason`, confirm the version is `READY`, and ask a question answered explicitly by the document. `INSUFFICIENT_EVIDENCE` and `INVALID_CITATIONS` are structured outcomes, not HTTP failures. |
+| `degraded` contains `dense` | Query embedding or Qdrant failed; the answer used BM25-only retrieval. Check the OpenAI key and Qdrant. |
+| `degraded` contains `sparse` | Lucene failed; the answer used dense-only retrieval. Check the application log and local index. |
 | `degraded` contains `rerank` | Cohere timed out, rejected the request, or returned an invalid response. Retrieval still uses the RRF fallback. |
-| `/v1/ask` returns 500 | Query embedding, Lucene, or Qdrant failed. There is currently no BM25-only/dense-only fallback; check the OpenAI key and both retrieval stores. |
+| `/v1/ask` returns 503 | Both retrieval branches were unavailable. Check query embedding/OpenAI, Qdrant, and Lucene; the response uses the `RETRIEVAL_UNAVAILABLE` problem code. |
 | `/v1/ask` returns 502 or 504 | Check the Anthropic key/provider status. 502 is a provider failure; 504 is a generation timeout. |
 | Qdrant connection errors | Run `docker compose ps` and `curl http://localhost:6333/collections`; confirm port 6333 is not occupied by another process. |
 | Port 5432, 6333, or 8080 is already allocated | Stop the conflicting process or override the port through Compose/`SERVER_PORT`. |

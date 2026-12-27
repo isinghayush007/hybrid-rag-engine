@@ -3,8 +3,8 @@ package io.github.isinghayush007.hybridrag.evaluation;
 /**
  * Entry point invoked by {@link EvaluationApplication} when {@code rag.evaluation.enabled=true}.
  *
- * <p>The concrete runner is wired in a later increment; until then an enabled launch logs that no
- * runner is registered and exits cleanly.
+ * <p>{@link DefaultEvaluationRunner} provides the concrete retrieval and answer evaluation
+ * pipeline. Tests may register a lightweight implementation to exercise the launcher.
  */
 @FunctionalInterface
 public interface EvaluationRunner {
