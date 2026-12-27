@@ -10,8 +10,9 @@ import org.springframework.context.ConfigurableApplicationContext;
 /**
  * Starts the existing application as a non-web evaluation process.
  *
- * <p>The {@code evaluation} profile supplies {@code application-evaluation.yml}. Unless
- * {@code rag.evaluation.enabled=true}, the context is closed immediately and no evaluation runs.
+ * <p>The {@code evaluation} profile supplies {@code application-evaluation.yml}. The context is
+ * always closed, including on the enabled path: when {@code rag.evaluation.enabled=true} an
+ * {@link EvaluationRunner} bean (if present) runs before the context closes, then the JVM exits.
  */
 public final class EvaluationApplication {
 
@@ -20,12 +21,23 @@ public final class EvaluationApplication {
     private EvaluationApplication() {
     }
 
-    public static void main(String[] args) {
-        ConfigurableApplicationContext context = builder().run(args);
-        EvaluationProperties properties = context.getBean(EvaluationProperties.class);
-        if (!properties.enabled()) {
-            LOGGER.info("rag.evaluation.enabled=false; no evaluation executed");
-            context.close();
+    public static void main(String[] args) throws Exception {
+        run(builder().run(args));
+    }
+
+    static void run(ConfigurableApplicationContext context) throws Exception {
+        try (context) {
+            EvaluationProperties properties = context.getBean(EvaluationProperties.class);
+            if (!properties.enabled()) {
+                LOGGER.info("rag.evaluation.enabled=false; no evaluation executed");
+                return;
+            }
+            EvaluationRunner runner = context.getBeanProvider(EvaluationRunner.class).getIfAvailable();
+            if (runner == null) {
+                LOGGER.info("rag.evaluation.enabled=true; no evaluation runner registered");
+                return;
+            }
+            runner.run(properties);
         }
     }
 

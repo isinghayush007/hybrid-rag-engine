@@ -67,7 +67,7 @@ class EvaluationRetrieverTest {
         when(rerankClient.rerank(eq("question"), anyList(), eq(10)))
                 .thenReturn(Mono.just(List.of(
                         new RerankResult(1, 0.95), new RerankResult(0, 0.5))));
-        when(retrievalService.retrieveDenseExact("question", 20))
+        when(retrievalService.retrieveDenseExact("question", 10))
                 .thenReturn(Mono.just(new RetrievalResult(List.of(chunk("exact-1")), List.of())));
 
         StepVerifier.create(retriever.retrieve("question"))
@@ -290,6 +290,73 @@ class EvaluationRetrieverTest {
                 baselineQdrant))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("path");
+    }
+
+    @Test
+    void exactBaselineUsesMetricDepthWhenCandidateDepthIsSmaller() {
+        HybridRetrievalService retrievalService = mock(HybridRetrievalService.class);
+        LuceneChunkIndex baselineLucene = mock(LuceneChunkIndex.class);
+        QdrantChunkIndex baselineQdrant = mock(QdrantChunkIndex.class);
+        EvaluationRetriever retriever = retriever(
+                retrievalService, baselineLucene, baselineQdrant, false);
+        List<RetrievedChunk> exact = java.util.stream.IntStream.range(0, 10)
+                .mapToObj(index -> chunk("exact-" + index))
+                .toList();
+        when(retrievalService.retrieveDenseExact("question", 10))
+                .thenReturn(Mono.just(new RetrievalResult(exact, List.of())));
+        when(retrievalService.retrieveBm25("question", 10, 5))
+                .thenReturn(Mono.just(new RetrievalResult(List.of(chunk("bm25-1")), List.of())));
+        when(retrievalService.retrieveDense("question", 10, 5))
+                .thenReturn(Mono.just(new RetrievalResult(List.of(chunk("dense-1")), List.of())));
+        when(retrievalService.retrieveHybridRrf("question", 10, 5))
+                .thenReturn(Mono.just(new RetrievalResult(List.of(chunk("hybrid-1")), List.of())));
+        when(retrievalService.retrieveHybridRrf("question", 5, 5))
+                .thenReturn(Mono.just(new RetrievalResult(List.of(chunk("candidate-1")), List.of())));
+        when(rerankClient.rerank(eq("question"), anyList(), eq(10)))
+                .thenReturn(Mono.just(List.of(new RerankResult(0, 0.9))));
+        when(baselineLucene.search("question", 5)).thenReturn(Mono.just(List.of()));
+        when(embeddingClient.embed(List.of("question")))
+                .thenReturn(Mono.just(List.of(new float[] {0.1f, 0.2f})));
+        when(baselineQdrant.search(any(float[].class), eq(5))).thenReturn(Mono.just(List.of()));
+
+        StepVerifier.create(retriever.retrieve("question", 5, 10))
+                .assertNext(result -> assertThat(result.exactChunkIds()).hasSize(10))
+                .verifyComplete();
+
+        verify(retrievalService).retrieveDenseExact("question", 10);
+    }
+
+    @Test
+    void emptyRebuildClearsAndRecreatesBaselineStores() {
+        LuceneChunkIndex baselineLucene = mock(LuceneChunkIndex.class);
+        QdrantChunkIndex baselineQdrant = mock(QdrantChunkIndex.class);
+        EvaluationRetriever retriever = retriever(
+                mock(HybridRetrievalService.class), baselineLucene, baselineQdrant, true);
+        when(baselineLucene.deleteAll()).thenReturn(Mono.empty());
+        when(baselineQdrant.deleteCollection()).thenReturn(Mono.empty());
+        when(baselineQdrant.ensureCollection()).thenReturn(Mono.empty());
+
+        StepVerifier.create(retriever.indexBaseline(List.of(), List.of()))
+                .verifyComplete();
+
+        verify(baselineLucene).deleteAll();
+        verify(baselineQdrant).deleteCollection();
+        verify(baselineQdrant).ensureCollection();
+        verify(baselineLucene, org.mockito.Mockito.never()).indexChunks(anyList());
+        verify(baselineQdrant, org.mockito.Mockito.never()).upsert(anyList(), anyList());
+    }
+
+    @Test
+    void emptyNonRebuildLeavesBaselineUntouched() {
+        LuceneChunkIndex baselineLucene = mock(LuceneChunkIndex.class);
+        QdrantChunkIndex baselineQdrant = mock(QdrantChunkIndex.class);
+        EvaluationRetriever retriever = retriever(
+                mock(HybridRetrievalService.class), baselineLucene, baselineQdrant, false);
+
+        StepVerifier.create(retriever.indexBaseline(List.of(), List.of()))
+                .verifyComplete();
+
+        verifyNoInteractions(baselineLucene, baselineQdrant);
     }
 
     private EvaluationRetriever retriever(

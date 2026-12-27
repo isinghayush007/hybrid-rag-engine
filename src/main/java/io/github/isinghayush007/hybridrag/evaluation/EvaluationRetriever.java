@@ -177,16 +177,20 @@ public class EvaluationRetriever implements AutoCloseable {
             return Mono.error(new IllegalArgumentException(
                     "chunks and embeddings must have equal sizes"));
         }
-        if (chunks.isEmpty()) {
-            return Mono.empty();
-        }
         return Mono.defer(() -> {
+            if (chunks.isEmpty() && !properties.rebuild()) {
+                return Mono.empty();
+            }
             Mono<Void> clear = properties.rebuild()
                     ? baselineLuceneIndex().deleteAll()
                             .then(baselineQdrantIndex().deleteCollection())
                     : Mono.empty();
-            return clear.then(baselineQdrantIndex().ensureCollection())
-                    .then(baselineLuceneIndex().indexChunks(chunks))
+            Mono<Void> setup = clear.then(baselineQdrantIndex().ensureCollection());
+            if (chunks.isEmpty()) {
+                // Rebuild must clear stale baseline data even when the new corpus is empty.
+                return setup;
+            }
+            return setup.then(baselineLuceneIndex().indexChunks(chunks))
                     .then(baselineQdrantIndex().upsert(chunks, embeddings));
         });
     }
@@ -214,7 +218,7 @@ public class EvaluationRetriever implements AutoCloseable {
                 () -> productionMode(RetrievalMode.HYBRID_RRF, question, candidateDepth, metricDepth));
         Mono<ModeRetrievalResult> rerank = runMode(
                 () -> rerankMode(question, candidateDepth, metricDepth));
-        Mono<ExactOutcome> exact = runExact(question, candidateDepth);
+        Mono<ExactOutcome> exact = runExact(question, metricDepth);
 
         Mono<List<ModeRetrievalResult>> modes = Mono.zip(
                 List.of(fixedBaseline, bm25, dense, hybrid, rerank),
@@ -410,11 +414,13 @@ public class EvaluationRetriever implements AutoCloseable {
                         : Mono.just(embeddings.getFirst()));
     }
 
-    private Mono<ExactOutcome> runExact(String question, int candidateDepth) {
+    private Mono<ExactOutcome> runExact(String question, int metricDepth) {
         long start = System.nanoTime();
-        Mono<RetrievalResult> exact = candidateDepth == DEFAULT_CANDIDATE_DEPTH
-                ? retrievalService.retrieveDenseExact(question, candidateDepth)
-                : retrievalService.retrieveDenseExact(question, candidateDepth, candidateDepth);
+        // Exact search must never be truncated to candidateDepth: use metricDepth for both the
+        // exact search limit and the returned baseline size.
+        Mono<RetrievalResult> exact = metricDepth <= DEFAULT_CANDIDATE_DEPTH
+                ? retrievalService.retrieveDenseExact(question, metricDepth)
+                : retrievalService.retrieveDenseExact(question, metricDepth, metricDepth);
         return Mono.defer(() -> exact)
                 .map(result -> new ExactOutcome(
                         result.chunks().stream().map(RetrievedChunk::chunkId).toList(),
