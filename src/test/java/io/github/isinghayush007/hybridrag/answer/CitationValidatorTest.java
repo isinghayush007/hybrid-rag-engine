@@ -229,6 +229,11 @@ class CitationValidatorTest {
         String noteHeading = "Note:\nLucene provides BM25 [" + CHUNK_ONE + "].";
         String useCasesHeading = "Use Cases\nLucene provides BM25 [" + CHUNK_ONE + "].";
         String sentenceCaseHeading = "Key findings\nLucene provides BM25 [" + CHUNK_ONE + "].";
+        String howItWorksHeading = "How It Works\nLucene provides BM25 [" + CHUNK_ONE + "].";
+        String bestPracticesHeading = "Best Practices\nLucene provides BM25 [" + CHUNK_ONE + "].";
+        String prerequisitesHeading = "Prerequisites\nLucene provides BM25 [" + CHUNK_ONE + "].";
+        String takeawaysHeading = "Key Takeaways\nLucene provides BM25 [" + CHUNK_ONE + "].";
+        String faqHeading = "FAQ\nLucene provides BM25 [" + CHUNK_ONE + "].";
 
         assertThat(validator.validate(boldHeading, Set.of(CHUNK_ONE), 1.0).valid()).isTrue();
         assertThat(validator.validate(plainHeading, Set.of(CHUNK_ONE), 1.0).valid()).isTrue();
@@ -236,6 +241,11 @@ class CitationValidatorTest {
         assertThat(validator.validate(noteHeading, Set.of(CHUNK_ONE), 1.0).valid()).isTrue();
         assertThat(validator.validate(useCasesHeading, Set.of(CHUNK_ONE), 1.0).valid()).isTrue();
         assertThat(validator.validate(sentenceCaseHeading, Set.of(CHUNK_ONE), 1.0).valid()).isTrue();
+        assertThat(validator.validate(howItWorksHeading, Set.of(CHUNK_ONE), 1.0).valid()).isTrue();
+        assertThat(validator.validate(bestPracticesHeading, Set.of(CHUNK_ONE), 1.0).valid()).isTrue();
+        assertThat(validator.validate(prerequisitesHeading, Set.of(CHUNK_ONE), 1.0).valid()).isTrue();
+        assertThat(validator.validate(takeawaysHeading, Set.of(CHUNK_ONE), 1.0).valid()).isTrue();
+        assertThat(validator.validate(faqHeading, Set.of(CHUNK_ONE), 1.0).valid()).isTrue();
     }
 
     @Test

@@ -28,13 +28,20 @@ public class CitationValidator {
     private static final Pattern TRAILING_CITATIONS =
             Pattern.compile("([.!?])\\s*((?:" + CITATION_PATTERN + "\\s*)+)");
     private static final Set<String> SMALL_HEADING_WORDS =
-            Set.of("a", "an", "and", "as", "at", "by", "for", "in", "of", "on", "or", "the", "to", "with");
+            Set.of("a", "an", "and", "as", "at", "by", "for", "in", "it", "of", "on", "or", "the", "to",
+                    "with");
     private static final Set<String> HEADING_WORDS = Set.of(
-            "answer", "answers", "background", "case", "cases", "conclusion", "context", "detail",
-            "details", "example", "examples", "finding", "findings", "getting", "how", "introduction",
-            "key", "next", "note", "notes", "overview", "problem", "question", "recommendation",
-            "recommendations", "reference", "references", "response", "result", "results", "solution",
-            "sources", "started", "step", "steps", "summary", "use", "works");
+            "answer", "answers", "background", "best", "case", "cases", "conclusion", "context",
+            "detail", "details", "example", "examples", "finding", "findings", "getting", "guide", "how",
+            "implementation", "introduction", "key", "need", "next", "note", "notes", "overview",
+            "practices", "problem", "question", "recommendation", "recommendations", "reference",
+            "references", "response", "result", "results", "solution", "sources", "started", "step",
+            "steps", "studies", "summary", "takeaways", "technical", "use", "usage", "what", "works",
+            "you");
+    private static final Set<String> COMMON_LEADING_VERBS = Set.of(
+            "add", "answer", "call", "check", "cite", "configure", "create", "delete", "disable",
+            "enable", "ensure", "follow", "install", "note", "provide", "read", "retrieve", "return",
+            "run", "send", "set", "store", "support", "update", "use", "write");
     private static final Set<String> SENTENCE_CAPABLE_ABBREVIATIONS =
             Set.of("a.m.", "etc.", "no.", "p.m.", "u.k.", "u.s.");
     private static final Set<String> ALL_CAPS_CONTINUATION_ABBREVIATIONS = Set.of("u.k.", "u.s.");
@@ -229,11 +236,36 @@ public class CitationValidator {
         if (words.length == 0 || words.length > 6) {
             return false;
         }
+        if (words.length == 1) {
+            return true;
+        }
+        if (isTitleCaseHeading(words)) {
+            return true;
+        }
         return List.of(words).stream().allMatch(this::isHeadingWord);
     }
 
+    private boolean isTitleCaseHeading(String[] words) {
+        if (words.length > 3) {
+            return false;
+        }
+        String firstWord = cleanWord(words[0]).toLowerCase(Locale.ROOT);
+        if (COMMON_LEADING_VERBS.contains(firstWord)) {
+            String secondWord = cleanWord(words[1]).toLowerCase(Locale.ROOT);
+            if (!HEADING_WORDS.contains(secondWord) && !SMALL_HEADING_WORDS.contains(secondWord)) {
+                return false;
+            }
+        }
+        return List.of(words).stream().allMatch(word -> {
+            String cleaned = cleanWord(word);
+            return cleaned.isEmpty()
+                    || SMALL_HEADING_WORDS.contains(cleaned.toLowerCase(Locale.ROOT))
+                    || Character.isUpperCase(cleaned.charAt(0));
+        });
+    }
+
     private boolean isHeadingWord(String word) {
-        String cleaned = word.replaceAll("^[^\\p{L}\\p{N}]+|[^\\p{L}\\p{N}]+$", "");
+        String cleaned = cleanWord(word);
         if (cleaned.isEmpty()) {
             return true;
         }
@@ -241,6 +273,10 @@ public class CitationValidator {
         return SMALL_HEADING_WORDS.contains(lower)
                 || HEADING_WORDS.contains(lower)
                 || cleaned.chars().allMatch(Character::isDigit);
+    }
+
+    private String cleanWord(String word) {
+        return word.replaceAll("^[^\\p{L}\\p{N}]+|[^\\p{L}\\p{N}]+$", "");
     }
 
     private String normalizeCitations(String text) {
