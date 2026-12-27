@@ -13,6 +13,8 @@ import io.github.isinghayush007.hybridrag.rerank.CohereProperties;
 import io.github.isinghayush007.hybridrag.rerank.CohereRerankClient;
 import io.github.isinghayush007.hybridrag.rerank.RerankResult;
 import io.github.isinghayush007.hybridrag.retrieval.HybridRetrievalService;
+import io.github.isinghayush007.hybridrag.retrieval.RetrievalResult;
+import io.github.isinghayush007.hybridrag.retrieval.RetrievalUnavailableException;
 import io.github.isinghayush007.hybridrag.retrieval.RetrievedChunk;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -36,7 +38,7 @@ class GroundedAnswerServiceTest {
     void answersWithValidatedCitationsAndSourceMetadata() {
         GroundedAnswerService service = service(0.0, 1.0);
         when(retrievalService.retrieve(QUESTION, 20))
-                .thenReturn(Mono.just(List.of(chunk(CHUNK_ONE, "Sparse"), chunk(CHUNK_TWO, "Dense"))));
+                .thenReturn(retrieval(chunk(CHUNK_ONE, "Sparse"), chunk(CHUNK_TWO, "Dense")));
         when(rerankClient.rerank(QUESTION, List.of("Sparse", "Dense")))
                 .thenReturn(Mono.just(List.of(
                         new RerankResult(1, 0.95),
@@ -72,10 +74,10 @@ class GroundedAnswerServiceTest {
     void fallsBackToRrfOrderWhenRerankingFails() {
         GroundedAnswerService service = service(0.0, 1.0);
         when(retrievalService.retrieve(QUESTION, 20))
-                .thenReturn(Mono.just(List.of(
+                .thenReturn(retrieval(
                         chunk(CHUNK_ONE, "One"),
                         chunk(CHUNK_TWO, "Two"),
-                        chunk(CHUNK_THREE, "Three"))));
+                        chunk(CHUNK_THREE, "Three")));
         when(rerankClient.rerank(QUESTION, List.of("One", "Two", "Three")))
                 .thenReturn(Mono.error(new CohereRerankClient.CohereRerankException("rerank down")));
         when(answerClient.generate(anyString(), anyString()))
@@ -97,7 +99,7 @@ class GroundedAnswerServiceTest {
     @Test
     void abstainsWhenRetrievalIsEmpty() {
         GroundedAnswerService service = service(0.0, 1.0);
-        when(retrievalService.retrieve(QUESTION, 20)).thenReturn(Mono.just(List.of()));
+        when(retrievalService.retrieve(QUESTION, 20)).thenReturn(retrieval());
 
         StepVerifier.create(service.ask(QUESTION, "trace-3"))
                 .assertNext(response -> {
@@ -114,7 +116,7 @@ class GroundedAnswerServiceTest {
     void abstainsWhenTopRerankScoreIsBelowEvidenceThreshold() {
         GroundedAnswerService service = service(0.8, 1.0);
         when(retrievalService.retrieve(QUESTION, 20))
-                .thenReturn(Mono.just(List.of(chunk(CHUNK_ONE, "Sparse"))));
+                .thenReturn(retrieval(chunk(CHUNK_ONE, "Sparse")));
         when(rerankClient.rerank(QUESTION, List.of("Sparse")))
                 .thenReturn(Mono.just(List.of(new RerankResult(0, 0.79))));
 
@@ -132,7 +134,7 @@ class GroundedAnswerServiceTest {
     void repairsInvalidCitationsOnce() {
         GroundedAnswerService service = service(0.0, 1.0);
         when(retrievalService.retrieve(QUESTION, 20))
-                .thenReturn(Mono.just(List.of(chunk(CHUNK_ONE, "Sparse"))));
+                .thenReturn(retrieval(chunk(CHUNK_ONE, "Sparse")));
         when(rerankClient.rerank(QUESTION, List.of("Sparse")))
                 .thenReturn(Mono.just(List.of(new RerankResult(0, 0.9))));
         when(answerClient.generate(anyString(), anyString()))
@@ -155,7 +157,7 @@ class GroundedAnswerServiceTest {
     void abstainsWhenRepairStillHasInvalidCitations() {
         GroundedAnswerService service = service(0.0, 1.0);
         when(retrievalService.retrieve(QUESTION, 20))
-                .thenReturn(Mono.just(List.of(chunk(CHUNK_ONE, "Sparse"))));
+                .thenReturn(retrieval(chunk(CHUNK_ONE, "Sparse")));
         when(rerankClient.rerank(QUESTION, List.of("Sparse")))
                 .thenReturn(Mono.just(List.of(new RerankResult(0, 0.9))));
         when(answerClient.generate(anyString(), anyString()))
@@ -178,7 +180,7 @@ class GroundedAnswerServiceTest {
     void abstainsWhenModelReportsInsufficientEvidence() {
         GroundedAnswerService service = service(0.0, 1.0);
         when(retrievalService.retrieve(QUESTION, 20))
-                .thenReturn(Mono.just(List.of(chunk(CHUNK_ONE, "Sparse"))));
+                .thenReturn(retrieval(chunk(CHUNK_ONE, "Sparse")));
         when(rerankClient.rerank(QUESTION, List.of("Sparse")))
                 .thenReturn(Mono.just(List.of(new RerankResult(0, 0.9))));
         when(answerClient.generate(anyString(), anyString()))
@@ -198,7 +200,7 @@ class GroundedAnswerServiceTest {
     void propagatesAnswerProviderFailures() {
         GroundedAnswerService service = service(0.0, 1.0);
         when(retrievalService.retrieve(QUESTION, 20))
-                .thenReturn(Mono.just(List.of(chunk(CHUNK_ONE, "Sparse"))));
+                .thenReturn(retrieval(chunk(CHUNK_ONE, "Sparse")));
         when(rerankClient.rerank(QUESTION, List.of("Sparse")))
                 .thenReturn(Mono.just(List.of(new RerankResult(0, 0.9))));
         when(answerClient.generate(anyString(), anyString()))
@@ -213,7 +215,7 @@ class GroundedAnswerServiceTest {
     void abstainsWhenRerankReturnsNoResults() {
         GroundedAnswerService service = service(0.8, 1.0);
         when(retrievalService.retrieve(QUESTION, 20))
-                .thenReturn(Mono.just(List.of(chunk(CHUNK_ONE, "Sparse"))));
+                .thenReturn(retrieval(chunk(CHUNK_ONE, "Sparse")));
         when(rerankClient.rerank(QUESTION, List.of("Sparse"))).thenReturn(Mono.just(List.of()));
 
         StepVerifier.create(service.ask(QUESTION, "trace-empty-rerank"))
@@ -231,7 +233,7 @@ class GroundedAnswerServiceTest {
     void deduplicatesRepeatedRerankResults() {
         GroundedAnswerService service = service(0.0, 1.0);
         when(retrievalService.retrieve(QUESTION, 20))
-                .thenReturn(Mono.just(List.of(chunk(CHUNK_ONE, "Sparse"))));
+                .thenReturn(retrieval(chunk(CHUNK_ONE, "Sparse")));
         when(rerankClient.rerank(QUESTION, List.of("Sparse")))
                 .thenReturn(Mono.just(List.of(
                         new RerankResult(0, 0.9),
@@ -252,7 +254,7 @@ class GroundedAnswerServiceTest {
     void recognizesModelAbstentionWithPunctuation() {
         GroundedAnswerService service = service(0.0, 1.0);
         when(retrievalService.retrieve(QUESTION, 20))
-                .thenReturn(Mono.just(List.of(chunk(CHUNK_ONE, "Sparse"))));
+                .thenReturn(retrieval(chunk(CHUNK_ONE, "Sparse")));
         when(rerankClient.rerank(QUESTION, List.of("Sparse")))
                 .thenReturn(Mono.just(List.of(new RerankResult(0, 0.9))));
         when(answerClient.generate(anyString(), anyString()))
@@ -272,7 +274,7 @@ class GroundedAnswerServiceTest {
     void recognizesModelAbstentionEvenIfItIncludesACitation() {
         GroundedAnswerService service = service(0.0, 1.0);
         when(retrievalService.retrieve(QUESTION, 20))
-                .thenReturn(Mono.just(List.of(chunk(CHUNK_ONE, "Sparse"))));
+                .thenReturn(retrieval(chunk(CHUNK_ONE, "Sparse")));
         when(rerankClient.rerank(QUESTION, List.of("Sparse")))
                 .thenReturn(Mono.just(List.of(new RerankResult(0, 0.9))));
         when(answerClient.generate(anyString(), anyString()))
@@ -286,6 +288,107 @@ class GroundedAnswerServiceTest {
                 })
                 .verifyComplete();
         verify(answerClient, times(1)).generate(anyString(), anyString());
+    }
+
+    @Test
+    void propagatesRetrievalUnavailable() {
+        GroundedAnswerService service = service(0.0, 1.0);
+        when(retrievalService.retrieve(QUESTION, 20))
+                .thenReturn(Mono.error(new RetrievalUnavailableException()));
+
+        StepVerifier.create(service.ask(QUESTION, "trace-unavailable"))
+                .expectError(RetrievalUnavailableException.class)
+                .verify();
+        verifyNoInteractions(rerankClient, answerClient);
+    }
+
+    @Test
+    void combinesRetrievalAndRerankDegradation() {
+        GroundedAnswerService service = service(0.0, 1.0);
+        when(retrievalService.retrieve(QUESTION, 20))
+                .thenReturn(retrieval(List.of("dense"), chunk(CHUNK_ONE, "One")));
+        when(rerankClient.rerank(QUESTION, List.of("One")))
+                .thenReturn(Mono.error(new CohereRerankClient.CohereRerankException("rerank down")));
+        when(answerClient.generate(anyString(), anyString()))
+                .thenReturn(Mono.just(generated("The answer uses the first source [" + CHUNK_ONE + "]")));
+
+        StepVerifier.create(service.ask(QUESTION, "trace-combined"))
+                .assertNext(response -> {
+                    assertThat(response.status()).isEqualTo(AnswerModels.ANSWERED);
+                    assertThat(response.degraded()).containsExactly("dense", "rerank");
+                })
+                .verifyComplete();
+    }
+
+    @Test
+    void deduplicatesCombinedDegradation() {
+        GroundedAnswerService service = service(0.0, 1.0);
+        when(retrievalService.retrieve(QUESTION, 20))
+                .thenReturn(retrieval(List.of("dense", "rerank"), chunk(CHUNK_ONE, "One")));
+        when(rerankClient.rerank(QUESTION, List.of("One")))
+                .thenReturn(Mono.error(new CohereRerankClient.CohereRerankException("rerank down")));
+        when(answerClient.generate(anyString(), anyString()))
+                .thenReturn(Mono.just(generated("The answer uses the first source [" + CHUNK_ONE + "]")));
+
+        StepVerifier.create(service.ask(QUESTION, "trace-dedupe-degraded"))
+                .assertNext(response -> assertThat(response.degraded())
+                        .containsExactly("dense", "rerank"))
+                .verifyComplete();
+    }
+
+    @Test
+    void keepsRetrievalDegradationWhenRerankSucceeds() {
+        GroundedAnswerService service = service(0.0, 1.0);
+        when(retrievalService.retrieve(QUESTION, 20))
+                .thenReturn(retrieval(List.of("sparse"), chunk(CHUNK_ONE, "Sparse")));
+        when(rerankClient.rerank(QUESTION, List.of("Sparse")))
+                .thenReturn(Mono.just(List.of(new RerankResult(0, 0.9))));
+        when(answerClient.generate(anyString(), anyString()))
+                .thenReturn(Mono.just(generated("Supported [" + CHUNK_ONE + "]")));
+
+        StepVerifier.create(service.ask(QUESTION, "trace-sparse-reranked"))
+                .assertNext(response -> {
+                    assertThat(response.status()).isEqualTo(AnswerModels.ANSWERED);
+                    assertThat(response.degraded()).containsExactly("sparse");
+                    assertThat(response.citations().getFirst().rerankScore()).isEqualTo(0.9);
+                })
+                .verifyComplete();
+    }
+
+    @Test
+    void appliesEvidenceThresholdWhenOnlyRetrievalIsDegraded() {
+        GroundedAnswerService service = service(0.8, 1.0);
+        when(retrievalService.retrieve(QUESTION, 20))
+                .thenReturn(retrieval(List.of("dense"), chunk(CHUNK_ONE, "Sparse")));
+        when(rerankClient.rerank(QUESTION, List.of("Sparse")))
+                .thenReturn(Mono.just(List.of(new RerankResult(0, 0.79))));
+
+        StepVerifier.create(service.ask(QUESTION, "trace-degraded-threshold"))
+                .assertNext(response -> {
+                    assertThat(response.status()).isEqualTo(AnswerModels.ABSTAINED);
+                    assertThat(response.abstentionReason())
+                            .isEqualTo(AnswerModels.INSUFFICIENT_EVIDENCE);
+                    assertThat(response.degraded()).containsExactly("dense");
+                })
+                .verifyComplete();
+        verifyNoInteractions(answerClient);
+    }
+
+    @Test
+    void abstainsWithRetrievalDegradationWhenNoCandidates() {
+        GroundedAnswerService service = service(0.0, 1.0);
+        when(retrievalService.retrieve(QUESTION, 20))
+                .thenReturn(retrieval(List.of("dense")));
+
+        StepVerifier.create(service.ask(QUESTION, "trace-degraded-empty"))
+                .assertNext(response -> {
+                    assertThat(response.status()).isEqualTo(AnswerModels.ABSTAINED);
+                    assertThat(response.abstentionReason())
+                            .isEqualTo(AnswerModels.INSUFFICIENT_EVIDENCE);
+                    assertThat(response.degraded()).containsExactly("dense");
+                })
+                .verifyComplete();
+        verifyNoInteractions(rerankClient, answerClient);
     }
 
     @Test
@@ -331,5 +434,14 @@ class GroundedAnswerServiceTest {
 
     private static GeneratedAnswer generated(String text) {
         return new GeneratedAnswer(text, "claude-sonnet-5-6", 10, 5);
+    }
+
+    private static Mono<RetrievalResult> retrieval(RetrievedChunk... chunks) {
+        return retrieval(List.of(), chunks);
+    }
+
+    private static Mono<RetrievalResult> retrieval(
+            List<String> degraded, RetrievedChunk... chunks) {
+        return Mono.just(new RetrievalResult(List.of(chunks), degraded));
     }
 }

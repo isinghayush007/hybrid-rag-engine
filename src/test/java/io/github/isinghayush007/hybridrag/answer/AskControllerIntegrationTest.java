@@ -8,6 +8,8 @@ import static org.mockito.Mockito.when;
 import io.github.isinghayush007.hybridrag.rerank.CohereRerankClient;
 import io.github.isinghayush007.hybridrag.rerank.RerankResult;
 import io.github.isinghayush007.hybridrag.retrieval.HybridRetrievalService;
+import io.github.isinghayush007.hybridrag.retrieval.RetrievalResult;
+import io.github.isinghayush007.hybridrag.retrieval.RetrievalUnavailableException;
 import io.github.isinghayush007.hybridrag.retrieval.RetrievedChunk;
 import io.github.isinghayush007.hybridrag.support.PostgresIntegrationTestBase;
 import java.util.List;
@@ -43,7 +45,7 @@ class AskControllerIntegrationTest extends PostgresIntegrationTestBase {
     @Test
     void answersWithCitationsAndTraceId() {
         when(retrievalService.retrieve(QUESTION, 20))
-                .thenReturn(Mono.just(List.of(chunk(CHUNK_ONE), chunk(CHUNK_TWO))));
+                .thenReturn(retrieval(chunk(CHUNK_ONE), chunk(CHUNK_TWO)));
         when(rerankClient.rerank(QUESTION, List.of("Sparse retrieval", "Dense retrieval")))
                 .thenReturn(Mono.just(List.of(
                         new RerankResult(1, 0.95),
@@ -77,7 +79,7 @@ class AskControllerIntegrationTest extends PostgresIntegrationTestBase {
 
     @Test
     void returnsStructuredAbstentionWhenRetrievalIsEmpty() {
-        when(retrievalService.retrieve(QUESTION, 20)).thenReturn(Mono.just(List.of()));
+        when(retrievalService.retrieve(QUESTION, 20)).thenReturn(retrieval());
 
         webTestClient.post().uri("/v1/ask")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -131,9 +133,49 @@ class AskControllerIntegrationTest extends PostgresIntegrationTestBase {
     }
 
     @Test
+    void returnsRetrievalDegradationWithAnswer() {
+        when(retrievalService.retrieve(QUESTION, 20))
+                .thenReturn(retrieval(List.of("dense"), chunk(CHUNK_ONE)));
+        when(rerankClient.rerank(QUESTION, List.of("Sparse retrieval")))
+                .thenReturn(Mono.just(List.of(new RerankResult(0, 0.95))));
+        when(answerClient.generate(anyString(), anyString()))
+                .thenReturn(Mono.just(new GeneratedAnswer(
+                        "Lucene provides BM25 ranking [" + CHUNK_ONE + "].",
+                        "claude-sonnet-5-6",
+                        100,
+                        20)));
+
+        webTestClient.post().uri("/v1/ask")
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue("{\"question\":\"" + QUESTION + "\"}")
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody()
+                .jsonPath("$.status").isEqualTo(AnswerModels.ANSWERED)
+                .jsonPath("$.degraded[0]").isEqualTo("dense")
+                .jsonPath("$.citations[0].chunkId").isEqualTo(CHUNK_ONE);
+    }
+
+    @Test
+    void mapsUnavailableRetrievalToServiceUnavailable() {
+        when(retrievalService.retrieve(QUESTION, 20))
+                .thenReturn(Mono.error(new RetrievalUnavailableException()));
+
+        webTestClient.post().uri("/v1/ask")
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue("{\"question\":\"" + QUESTION + "\"}")
+                .exchange()
+                .expectStatus().isEqualTo(503)
+                .expectBody()
+                .jsonPath("$.code").isEqualTo("RETRIEVAL_UNAVAILABLE")
+                .jsonPath("$.detail")
+                .isEqualTo("Dense and sparse retrieval are both unavailable");
+    }
+
+    @Test
     void mapsClaudeTimeoutToGatewayTimeout() {
         when(retrievalService.retrieve(QUESTION, 20))
-                .thenReturn(Mono.just(List.of(chunk(CHUNK_ONE))));
+                .thenReturn(retrieval(chunk(CHUNK_ONE)));
         when(rerankClient.rerank(QUESTION, List.of("Sparse retrieval")))
                 .thenReturn(Mono.just(List.of(new RerankResult(0, 0.9))));
         when(answerClient.generate(anyString(), anyString()))
@@ -151,7 +193,7 @@ class AskControllerIntegrationTest extends PostgresIntegrationTestBase {
     @Test
     void mapsClaudeProviderFailureToBadGateway() {
         when(retrievalService.retrieve(QUESTION, 20))
-                .thenReturn(Mono.just(List.of(chunk(CHUNK_ONE))));
+                .thenReturn(retrieval(chunk(CHUNK_ONE)));
         when(rerankClient.rerank(QUESTION, List.of("Sparse retrieval")))
                 .thenReturn(Mono.just(List.of(new RerankResult(0, 0.9))));
         when(answerClient.generate(anyString(), anyString()))
@@ -177,5 +219,14 @@ class AskControllerIntegrationTest extends PostgresIntegrationTestBase {
                 "test://" + chunkId,
                 List.of("Guide", dense ? "Dense retrieval" : "Sparse retrieval"),
                 2);
+    }
+
+    private static Mono<RetrievalResult> retrieval(RetrievedChunk... chunks) {
+        return retrieval(List.of(), chunks);
+    }
+
+    private static Mono<RetrievalResult> retrieval(
+            List<String> degraded, RetrievedChunk... chunks) {
+        return Mono.just(new RetrievalResult(List.of(chunks), degraded));
     }
 }

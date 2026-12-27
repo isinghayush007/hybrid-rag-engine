@@ -3,6 +3,7 @@ package io.github.isinghayush007.hybridrag.document;
 import io.github.isinghayush007.hybridrag.answer.ClaudeAnswerException;
 import io.github.isinghayush007.hybridrag.answer.ClaudeProviderException;
 import io.github.isinghayush007.hybridrag.answer.ClaudeTimeoutException;
+import io.github.isinghayush007.hybridrag.retrieval.RetrievalUnavailableException;
 import org.springframework.core.codec.DecodingException;
 import org.springframework.core.io.buffer.DataBufferLimitException;
 import org.springframework.http.HttpStatus;
@@ -65,6 +66,12 @@ public class ApiExceptionHandler {
     @ExceptionHandler(ClaudeAnswerException.class)
     ResponseEntity<ProblemDetail> answerFailure(ClaudeAnswerException exception) {
         return problem(HttpStatus.BAD_GATEWAY, "ANSWER_PROVIDER_FAILURE", exception.getMessage());
+    }
+
+    @ExceptionHandler(RetrievalUnavailableException.class)
+    ResponseEntity<ProblemDetail> retrievalUnavailable(RetrievalUnavailableException exception) {
+        return problem(
+                HttpStatus.SERVICE_UNAVAILABLE, "RETRIEVAL_UNAVAILABLE", exception.getMessage());
     }
 
     @ExceptionHandler({MaxUploadSizeExceededException.class, DataBufferLimitException.class})
