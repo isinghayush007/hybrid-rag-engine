@@ -1,10 +1,12 @@
 package io.github.isinghayush007.hybridrag.health;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import java.util.Map;
 
 public record ReadinessResult(String status, Map<String, ComponentHealth> components) {
 
+    @JsonIgnore
     public boolean isUp() {
         return "UP".equals(status);
     }
