@@ -23,6 +23,13 @@ class LuceneChunkIndexTest {
     Path tempDir;
 
     @Test
+    void freshIndexIsReadable() {
+        try (LuceneChunkIndex index = newIndex()) {
+            index.checkReadable().block();
+        }
+    }
+
+    @Test
     void indexesAndSearchesChunksWithStoredFields() {
         try (LuceneChunkIndex index = newIndex()) {
             index.indexChunks(List.of(

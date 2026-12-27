@@ -34,6 +34,17 @@ public class QdrantChunkIndex {
         this.dimensions = properties.embedding().dimensions();
     }
 
+    public Mono<Void> checkReachable() {
+        return webClient.get()
+                .uri("/collections")
+                .exchangeToMono(response -> {
+                    if (response.statusCode().is2xxSuccessful()) {
+                        return response.releaseBody();
+                    }
+                    return statusError(response);
+                });
+    }
+
     public Mono<Void> ensureCollection() {
         ObjectNode vectors = objectMapper.createObjectNode()
                 .put("size", dimensions)

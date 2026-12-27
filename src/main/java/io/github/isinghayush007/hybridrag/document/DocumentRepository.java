@@ -236,6 +236,13 @@ public class DocumentRepository {
                 .one();
     }
 
+    public Mono<Boolean> isReachable() {
+        return databaseClient.sql("SELECT 1")
+                .map(row -> row.get(0, Integer.class))
+                .one()
+                .hasElement();
+    }
+
     public Mono<DocumentModels.IndexManifest> findIndexManifest(String indexConfigHash) {
         return databaseClient.sql("""
                         SELECT index_config_hash, parser_version, chunking_strategy, max_tokens,
