@@ -5,10 +5,10 @@ A Java 21 and Spring Boot service for hybrid retrieval-augmented generation over
 ## Architecture and learning guide
 
 New to RAG, or want to understand why the pieces fit together? Start with
-[ARCHITECTURE.md](ARCHITECTURE.md). It walks through ingestion, chunking,
-sparse and dense retrieval, reciprocal rank fusion, cross-encoder-style
-reranking, grounded generation, citation checks, failure behavior, and
-evaluation, with flowcharts and small examples.
+[ARCHITECTURE.md](ARCHITECTURE.md), a general guide to hybrid retrieval,
+reranking, and grounded generation. It uses this service as a running example,
+with flowcharts and small examples, rather than tying the concepts to one
+framework.
 
 ## Current foundation
 
