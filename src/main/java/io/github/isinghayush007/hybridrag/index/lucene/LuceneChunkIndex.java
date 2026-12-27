@@ -113,6 +113,18 @@ public class LuceneChunkIndex implements AutoCloseable {
         }).subscribeOn(Schedulers.boundedElastic());
     }
 
+    /** Removes every document from this index. Used only by the isolated evaluation baseline. */
+    public Mono<Void> deleteAll() {
+        return Mono.<Void>fromRunnable(() -> {
+            try {
+                writer.deleteAll();
+                writer.commit();
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        }).subscribeOn(Schedulers.boundedElastic());
+    }
+
     public Mono<List<ChunkHit>> search(String query, int limit) {
         if (limit < 1) {
             return Mono.error(new IllegalArgumentException("Search limit must be positive"));

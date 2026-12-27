@@ -60,7 +60,114 @@ public class HybridRetrievalService {
                 .collectList()
                 .flatMap(versionIds -> versionIds.isEmpty()
                         ? Mono.just(new RetrievalResult(List.of(), List.of()))
-                        : search(query, versionIds, limit));
+                        : search(query, versionIds, limit, RETRIEVER_LIMIT));
+    }
+
+    /** BM25-only evaluation mode: never embeds the query and never calls Qdrant. */
+    public Mono<RetrievalResult> retrieveBm25(String query, int limit) {
+        return retrieveBm25(query, limit, RETRIEVER_LIMIT);
+    }
+
+    /** BM25-only evaluation mode with an explicit candidate depth. */
+    public Mono<RetrievalResult> retrieveBm25(String query, int limit, int candidateDepth) {
+        if (query == null || query.isBlank()) {
+            return Mono.just(new RetrievalResult(List.of(), List.of()));
+        }
+        requirePositive(limit, candidateDepth);
+        return documentRepository.findActiveVersionIds(indexConfig.hash())
+                .collectList()
+                .flatMap(versionIds -> versionIds.isEmpty()
+                        ? Mono.just(new RetrievalResult(List.of(), List.of()))
+                        : singleBranch(
+                                sparse(query, versionIds, candidateDepth),
+                                limit,
+                                this::fromLuceneScored));
+    }
+
+    /** Dense-only evaluation mode: never calls Lucene. */
+    public Mono<RetrievalResult> retrieveDense(String query, int limit) {
+        return retrieveDense(query, limit, RETRIEVER_LIMIT);
+    }
+
+    /** Dense-only evaluation mode with an explicit candidate depth. */
+    public Mono<RetrievalResult> retrieveDense(String query, int limit, int candidateDepth) {
+        if (query == null || query.isBlank()) {
+            return Mono.just(new RetrievalResult(List.of(), List.of()));
+        }
+        requirePositive(limit, candidateDepth);
+        return documentRepository.findActiveVersionIds(indexConfig.hash())
+                .collectList()
+                .flatMap(versionIds -> versionIds.isEmpty()
+                        ? Mono.just(new RetrievalResult(List.of(), List.of()))
+                        : singleBranch(
+                                dense(query, versionIds, candidateDepth),
+                                limit,
+                                this::fromQdrantScored));
+    }
+
+    /** Hybrid RRF evaluation mode. Equivalent to {@link #retrieve(String, int)}. */
+    public Mono<RetrievalResult> retrieveHybridRrf(String query, int limit) {
+        return retrieve(query, limit);
+    }
+
+    /** Hybrid RRF evaluation mode with an explicit candidate depth. */
+    public Mono<RetrievalResult> retrieveHybridRrf(String query, int limit, int candidateDepth) {
+        if (query == null || query.isBlank()) {
+            return Mono.just(new RetrievalResult(List.of(), List.of()));
+        }
+        requirePositive(limit, candidateDepth);
+        return documentRepository.findActiveVersionIds(indexConfig.hash())
+                .collectList()
+                .flatMap(versionIds -> versionIds.isEmpty()
+                        ? Mono.just(new RetrievalResult(List.of(), List.of()))
+                        : search(query, versionIds, limit, candidateDepth));
+    }
+
+    /**
+     * Exact dense search used as the HNSW recall baseline. It never calls Lucene and propagates
+     * failures so the evaluation runner can report them separately.
+     */
+    public Mono<RetrievalResult> retrieveDenseExact(String query, int limit) {
+        return retrieveDenseExact(query, limit, RETRIEVER_LIMIT);
+    }
+
+    public Mono<RetrievalResult> retrieveDenseExact(String query, int limit, int candidateDepth) {
+        if (query == null || query.isBlank()) {
+            return Mono.just(new RetrievalResult(List.of(), List.of()));
+        }
+        requirePositive(limit, candidateDepth);
+        return documentRepository.findActiveVersionIds(indexConfig.hash())
+                .collectList()
+                .flatMap(versionIds -> {
+                    if (versionIds.isEmpty()) {
+                        return Mono.just(new RetrievalResult(List.of(), List.of()));
+                    }
+                    return embed(query)
+                            .flatMap(vector -> qdrantIndex.searchExact(vector, candidateDepth, versionIds))
+                            .map(hits -> new RetrievalResult(
+                                    hits.stream().limit(limit).map(this::fromQdrantScored).toList(),
+                                    List.of()));
+                });
+    }
+
+    private static void requirePositive(int limit, int candidateDepth) {
+        if (limit < 1) {
+            throw new IllegalArgumentException("Retrieval limit must be positive");
+        }
+        if (candidateDepth < 1) {
+            throw new IllegalArgumentException("Retrieval candidate depth must be positive");
+        }
+    }
+
+    private <T> Mono<RetrievalResult> singleBranch(
+            Mono<Branch<T>> branchMono, int limit, Function<T, RetrievedChunk> mapper) {
+        return branchMono.map(branch -> {
+            if (!branch.available()) {
+                throw new RetrievalUnavailableException();
+            }
+            return new RetrievalResult(
+                    branch.hits().stream().limit(limit).map(mapper).toList(), List.of());
+        });
     }
 
     private Mono<float[]> embed(String query) {
@@ -71,14 +178,17 @@ public class HybridRetrievalService {
                         : Mono.just(embeddings.getFirst()));
     }
 
-    private Mono<RetrievalResult> search(String query, List<String> versionIds, int limit) {
-        return Mono.zip(sparse(query, versionIds), dense(query, versionIds))
+    private Mono<RetrievalResult> search(
+            String query, List<String> versionIds, int limit, int candidateDepth) {
+        return Mono.zip(
+                        sparse(query, versionIds, candidateDepth),
+                        dense(query, versionIds, candidateDepth))
                 .map(results -> combine(results.getT1(), results.getT2(), limit));
     }
 
     private Mono<Branch<io.github.isinghayush007.hybridrag.index.lucene.ChunkHit>> sparse(
-            String query, List<String> versionIds) {
-        return luceneIndex.search(query, RETRIEVER_LIMIT, versionIds)
+            String query, List<String> versionIds, int candidateDepth) {
+        return luceneIndex.search(query, candidateDepth, versionIds)
                 .map(Branch::available)
                 .switchIfEmpty(Mono.just(Branch.unavailable()))
                 .onErrorResume(
@@ -86,9 +196,9 @@ public class HybridRetrievalService {
     }
 
     private Mono<Branch<io.github.isinghayush007.hybridrag.index.qdrant.ChunkHit>> dense(
-            String query, List<String> versionIds) {
+            String query, List<String> versionIds, int candidateDepth) {
         return embed(query)
-                .flatMap(vector -> qdrantIndex.search(vector, RETRIEVER_LIMIT, versionIds))
+                .flatMap(vector -> qdrantIndex.search(vector, candidateDepth, versionIds))
                 .map(Branch::available)
                 .switchIfEmpty(Mono.just(Branch.unavailable()))
                 .onErrorResume(
@@ -177,6 +287,32 @@ public class HybridRetrievalService {
                 hit.versionId(),
                 hit.text(),
                 0.0,
+                hit.sourceUri(),
+                hit.headingPath(),
+                hit.pageNumber());
+    }
+
+    private RetrievedChunk fromLuceneScored(
+            io.github.isinghayush007.hybridrag.index.lucene.ChunkHit hit) {
+        return new RetrievedChunk(
+                hit.chunkId(),
+                hit.documentId(),
+                hit.versionId(),
+                hit.text(),
+                hit.score(),
+                hit.sourceUri(),
+                hit.headingPath(),
+                hit.pageNumber());
+    }
+
+    private RetrievedChunk fromQdrantScored(
+            io.github.isinghayush007.hybridrag.index.qdrant.ChunkHit hit) {
+        return new RetrievedChunk(
+                hit.chunkId(),
+                hit.documentId(),
+                hit.versionId(),
+                hit.text(),
+                hit.score(),
                 hit.sourceUri(),
                 hit.headingPath(),
                 hit.pageNumber());

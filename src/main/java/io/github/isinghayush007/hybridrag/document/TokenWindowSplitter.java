@@ -5,19 +5,19 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.IntStream;
 
-final class TokenWindowSplitter {
+public final class TokenWindowSplitter {
 
     private final Encoding encoding;
     private final int maxTokens;
     private final int overlapTokens;
 
-    TokenWindowSplitter(Encoding encoding, int maxTokens, int overlapTokens) {
+    public TokenWindowSplitter(Encoding encoding, int maxTokens, int overlapTokens) {
         this.encoding = encoding;
         this.maxTokens = maxTokens;
         this.overlapTokens = overlapTokens;
     }
 
-    List<String> split(String text) {
+    public List<String> split(String text) {
         String normalized = text.strip();
         if (normalized.isEmpty()) {
             return List.of();

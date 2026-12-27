@@ -7,7 +7,6 @@ import io.github.isinghayush007.hybridrag.document.DocumentModels.VersionRecord;
 import io.github.isinghayush007.hybridrag.document.DocumentModels.VersionView;
 import io.github.isinghayush007.hybridrag.index.lucene.LuceneChunkIndex;
 import io.github.isinghayush007.hybridrag.index.qdrant.QdrantChunkIndex;
-import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
@@ -99,8 +98,8 @@ public class DocumentService {
                 ? "upload://" + sourceName
                 : requestedSourceUri.trim();
         String contentHash = Hashing.sha256(content);
-        String documentId = stableId("document|" + sourceUri);
-        String versionId = stableId(documentId + "|" + contentHash + "|" + indexConfig.hash());
+        String documentId = DocumentIdentity.documentId(sourceUri);
+        String versionId = DocumentIdentity.versionId(documentId, contentHash, indexConfig.hash());
         return new PreparedRegistration(
                 documentId, versionId, sourceUri, sourceName, contentHash, content, clock.instant());
     }
@@ -269,10 +268,6 @@ public class DocumentService {
                 version.indexConfigHash(),
                 version.createdAt(),
                 version.readyAt());
-    }
-
-    private static String stableId(String value) {
-        return UUID.nameUUIDFromBytes(value.getBytes(StandardCharsets.UTF_8)).toString();
     }
 
     private static String safeFileName(String fileName) {

@@ -368,6 +368,53 @@ class CohereRerankClientTest {
         assertThat(requestCount.get()).isEqualTo(1);
     }
 
+    @Test
+    void explicitTopNSendsRequestedDepth() {
+        responseBody = """
+                {"id":"rerank-1","results":[
+                  {"index":1,"relevance_score":0.95},
+                  {"index":0,"relevance_score":0.5}
+                ]}
+                """;
+        CohereRerankClient client = client("", 5, 4000);
+
+        StepVerifier.create(client.rerank("query", List.of("doc-0", "doc-1", "doc-2"), 2))
+                .assertNext(results -> assertThat(results)
+                        .extracting(RerankResult::index)
+                        .containsExactly(1, 0))
+                .verifyComplete();
+
+        assertThat(json(requests.getFirst().body()).get("top_n").asInt()).isEqualTo(2);
+    }
+
+    @Test
+    void explicitTopNIsCappedAtDocumentCount() {
+        responseBody = """
+                {"id":"rerank-1","results":[
+                  {"index":1,"relevance_score":0.95},
+                  {"index":0,"relevance_score":0.5}
+                ]}
+                """;
+        CohereRerankClient client = client("", 5, 4000);
+
+        StepVerifier.create(client.rerank("query", List.of("doc-0", "doc-1"), 10))
+                .assertNext(results -> assertThat(results).hasSize(2))
+                .verifyComplete();
+
+        assertThat(json(requests.getFirst().body()).get("top_n").asInt()).isEqualTo(2);
+    }
+
+    @Test
+    void nonPositiveTopNIsRejectedWithoutCallingApi() {
+        CohereRerankClient client = client("");
+
+        StepVerifier.create(client.rerank("query", List.of("doc-0"), 0))
+                .expectError(IllegalArgumentException.class)
+                .verify();
+
+        assertThat(requestCount.get()).isZero();
+    }
+
     private CohereRerankClient client(String apiKey) {
         return client(apiKey, 5, 4000);
     }

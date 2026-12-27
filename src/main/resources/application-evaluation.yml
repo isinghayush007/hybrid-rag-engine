@@ -1,0 +1,17 @@
+spring:
+  main:
+    web-application-type: none
+
+rag:
+  evaluation:
+    enabled: ${RAG_EVALUATION_ENABLED:false}
+    corpus-path: ${RAG_EVALUATION_CORPUS_PATH:./data/evaluation/corpus}
+    golden-path: ${RAG_EVALUATION_GOLDEN_PATH:./data/evaluation/golden.jsonl}
+    output-path: ${RAG_EVALUATION_OUTPUT_PATH:./data/evaluation/output}
+    repeat-count: ${RAG_EVALUATION_REPEAT_COUNT:1}
+    candidate-depth: ${RAG_EVALUATION_CANDIDATE_DEPTH:20}
+    metric-depth: ${RAG_EVALUATION_METRIC_DEPTH:10}
+    baseline-lucene-path: ${RAG_EVALUATION_BASELINE_LUCENE_PATH:./data/evaluation/lucene-fixed-baseline}
+    baseline-qdrant-collection: ${RAG_EVALUATION_BASELINE_QDRANT_COLLECTION:evaluation_fixed_baseline_v1}
+    rebuild: ${RAG_EVALUATION_REBUILD:false}
+    confirm-paid-run: ${RAG_EVALUATION_CONFIRM_PAID_RUN:false}

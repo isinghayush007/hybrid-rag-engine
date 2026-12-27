@@ -281,6 +281,85 @@ class QdrantChunkIndexTest {
         assertThat(takeRequest().method()).isEqualTo("POST");
     }
 
+    @Test
+    void exactSearchSendsParamsExactTrue() throws Exception {
+        responseBody = "{\"result\":[]}";
+
+        StepVerifier.create(index.searchExact(
+                        new float[] {0.1f, 0.2f, 0.3f}, 5, List.of("version-1")))
+                .assertNext(hits -> assertThat(hits).isEmpty())
+                .verifyComplete();
+
+        RecordedRequest request = takeRequest();
+        assertThat(request.method()).isEqualTo("POST");
+        assertThat(request.uri().getPath())
+                .isEqualTo("/collections/" + COLLECTION + "/points/search");
+        JsonNode body = json(request);
+        assertThat(body.path("params").path("exact").asBoolean()).isTrue();
+        assertThat(body.path("filter").path("must").get(0).path("key").asText())
+                .isEqualTo("version_id");
+    }
+
+    @Test
+    void normalSearchOmitsExactParams() throws Exception {
+        StepVerifier.create(index.search(new float[] {0.1f, 0.2f, 0.3f}, 5))
+                .assertNext(hits -> assertThat(hits).isEmpty())
+                .verifyComplete();
+
+        assertThat(json(takeRequest()).has("params")).isFalse();
+    }
+
+    @Test
+    void collectionStatusReadsHnswReadiness() throws Exception {
+        responseBody = """
+                {"result":{"status":"green","points_count":12,"indexed_vectors_count":12,
+                "vectors_count":12,"config":{"hnsw_config":{"m":16,"ef_construct":100}}}}
+                """;
+
+        StepVerifier.create(index.collectionStatus())
+                .assertNext(status -> {
+                    assertThat(status.status()).isEqualTo("green");
+                    assertThat(status.pointsCount()).isEqualTo(12);
+                    assertThat(status.indexedVectorsCount()).isEqualTo(12);
+                    assertThat(status.hnswM()).isEqualTo(16);
+                    assertThat(status.hnswEfConstruct()).isEqualTo(100);
+                    assertThat(status.isGreen()).isTrue();
+                    assertThat(status.hasIndexedVectors()).isTrue();
+                    assertThat(status.isReady()).isTrue();
+                    assertThat(status.hnswReady()).isTrue();
+                    assertThat(status.isFullyIndexed()).isTrue();
+                })
+                .verifyComplete();
+
+        RecordedRequest request = takeRequest();
+        assertThat(request.method()).isEqualTo("GET");
+        assertThat(request.uri().getPath()).isEqualTo("/collections/" + COLLECTION);
+    }
+
+    @Test
+    void collectionIsNotReadyBeforeVectorsAreIndexed() {
+        responseBody = """
+                {"result":{"status":"green","points_count":12,"indexed_vectors_count":0,
+                "vectors_count":12,"config":{"hnsw_config":{"m":16,"ef_construct":100}}}}
+                """;
+
+        StepVerifier.create(index.isReady())
+                .assertNext(ready -> assertThat(ready).isFalse())
+                .verifyComplete();
+    }
+
+    @Test
+    void deleteCollectionUsesDeleteAndAcceptsMissingCollection() {
+        responseStatus = 404;
+        responseBody = "{\"status\":{\"error\":\"not found\"}}";
+
+        StepVerifier.create(index.deleteCollection()).verifyComplete();
+
+        RecordedRequest request = takeRequest();
+        assertThat(request.method()).isEqualTo("DELETE");
+        assertThat(request.uri().getPath()).isEqualTo("/collections/" + COLLECTION);
+    }
+
     private void handle(com.sun.net.httpserver.HttpExchange exchange) throws IOException {
         try (exchange) {
             requests.add(new RecordedRequest(

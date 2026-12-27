@@ -9,6 +9,7 @@ import io.github.isinghayush007.hybridrag.document.DocumentChunk;
 import java.util.List;
 import java.util.stream.IntStream;
 import java.util.stream.StreamSupport;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
@@ -26,14 +27,29 @@ public class QdrantChunkIndex {
     private final String collection;
     private final int dimensions;
 
+    @Autowired
     public QdrantChunkIndex(
             WebClient.Builder webClientBuilder, RagProperties properties, ObjectMapper objectMapper) {
-        this.webClient = webClientBuilder.baseUrl(properties.qdrant().url()).build();
+        this(webClientBuilder, properties, objectMapper, properties.qdrant().collection());
+    }
+
+    /** Creates an index against an explicit collection (used for the isolated evaluation baseline). */
+    public QdrantChunkIndex(
+            WebClient.Builder webClientBuilder,
+            RagProperties properties,
+            ObjectMapper objectMapper,
+            String collection) {
+        this.webClient = webClientBuilder.clone().baseUrl(properties.qdrant().url()).build();
         this.objectMapper = objectMapper;
-        this.collection = properties.qdrant().collection();
+        this.collection = collection;
         this.dimensions = properties.embedding().dimensions();
     }
 
+public String collection() {
+        return collection;
+    }
+
+    /** Readiness probe for the Qdrant endpoint. */
     public Mono<Void> checkReachable() {
         return webClient.get()
                 .uri("/collections")
@@ -119,20 +135,44 @@ public class QdrantChunkIndex {
     }
 
     public Mono<List<ChunkHit>> search(float[] vector, int limit) {
-        return searchInternal(vector, limit, null);
+        return searchInternal(vector, limit, null, false);
     }
 
     public Mono<List<ChunkHit>> search(float[] vector, int limit, List<String> versionIds) {
+        return search(vector, limit, versionIds, false);
+    }
+
+    /** Evaluation-only exact (brute-force) search, enabled through Qdrant {@code params.exact}. */
+    public Mono<List<ChunkHit>> searchExact(float[] vector, int limit) {
+        return searchInternal(vector, limit, null, true);
+    }
+
+    /** Evaluation-only exact (brute-force) search with a version filter. */
+    public Mono<List<ChunkHit>> searchExact(float[] vector, int limit, List<String> versionIds) {
+        return search(vector, limit, versionIds, true);
+    }
+
+    public Mono<List<ChunkHit>> search(
+            float[] vector, int limit, List<String> versionIds, boolean exact) {
         if (versionIds == null || versionIds.isEmpty()) {
             return Mono.just(List.of());
         }
-        return searchInternal(vector, limit, versionIds);
+        return searchInternal(vector, limit, versionIds, exact);
     }
 
-    private Mono<List<ChunkHit>> searchInternal(float[] vector, int limit, List<String> versionIds) {
+    public Mono<List<ChunkHit>> search(float[] vector, int limit, boolean exact) {
+        return searchInternal(vector, limit, null, exact);
+    }
+
+    private Mono<List<ChunkHit>> searchInternal(
+            float[] vector, int limit, List<String> versionIds, boolean exact) {
         ObjectNode body = objectMapper.createObjectNode();
         body.set("vector", objectMapper.valueToTree(vector));
         body.put("limit", limit).put("with_payload", true);
+        if (exact) {
+            ObjectNode params = objectMapper.createObjectNode().put("exact", true);
+            body.set("params", params);
+        }
         if (versionIds != null && !versionIds.isEmpty()) {
             ObjectNode match = objectMapper.createObjectNode();
             match.set("any", objectMapper.valueToTree(versionIds));
@@ -152,6 +192,55 @@ public class QdrantChunkIndex {
                     }
                     return response.bodyToMono(JsonNode.class).map(this::toHits);
                 });
+    }
+
+    /** Reads collection status and HNSW indexing state. */
+    public Mono<QdrantCollectionStatus> collectionStatus() {
+        return webClient.get()
+                .uri("/collections/{collection}", collection)
+                .exchangeToMono(response -> {
+                    if (!response.statusCode().is2xxSuccessful()) {
+                        return statusError(response);
+                    }
+                    return response.bodyToMono(JsonNode.class).map(this::toCollectionStatus);
+                });
+    }
+
+    public Mono<QdrantCollectionStatus> collectionInfo() {
+        return collectionStatus();
+    }
+
+    public Mono<Boolean> isReady() {
+        return collectionStatus().map(QdrantCollectionStatus::isReady);
+    }
+
+    public Mono<Long> indexedVectorCount() {
+        return collectionStatus().map(QdrantCollectionStatus::indexedVectorsCount);
+    }
+
+    /** Deletes the collection; a missing collection is treated as already deleted. */
+    public Mono<Void> deleteCollection() {
+        return webClient.delete()
+                .uri("/collections/{collection}", collection)
+                .exchangeToMono(response -> {
+                    if (response.statusCode().is2xxSuccessful()
+                            || response.statusCode().value() == HttpStatus.NOT_FOUND.value()) {
+                        return response.releaseBody();
+                    }
+                    return statusError(response);
+                });
+    }
+
+    private QdrantCollectionStatus toCollectionStatus(JsonNode response) {
+        JsonNode result = response.path("result");
+        JsonNode hnsw = result.path("config").path("hnsw_config");
+        return new QdrantCollectionStatus(
+                result.path("status").asText("unknown"),
+                result.path("points_count").asLong(0),
+                result.path("indexed_vectors_count").asLong(0),
+                result.path("vectors_count").asLong(0),
+                hnsw.path("m").asInt(0),
+                hnsw.path("ef_construct").asInt(0));
     }
 
     private ObjectNode point(DocumentChunk chunk, float[] embedding) {
