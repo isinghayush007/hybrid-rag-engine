@@ -46,3 +46,9 @@ Tests use Testcontainers, so Docker must be running:
 ```bash
 mvn verify
 ```
+
+## Evaluation
+
+See [EVALUATION.md](EVALUATION.md) for the versioned corpus and golden set,
+the retrieval/answer evaluation commands, metric definitions, and the recorded
+keyless BM25 baseline.
