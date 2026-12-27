@@ -133,6 +133,35 @@ class DocumentChunkerTest {
     }
 
     @Test
+    void chunkSpansMatchChunksAndExposeExactGroupSpans() {
+        String first = IntStream.range(0, 200)
+                .mapToObj(index -> "word" + index)
+                .collect(Collectors.joining(" "));
+        String second = IntStream.range(200, 400)
+                .mapToObj(index -> "word" + index)
+                .collect(Collectors.joining(" "));
+        ParsedDocument document = new ParsedDocument("Guide", List.of(
+                new ParsedDocument.Section(List.of("Guide", "Install"), first, null),
+                new ParsedDocument.Section(List.of("Guide", "Install"), second, null),
+                new ParsedDocument.Section(List.of("Guide", "Other"), "other section", null)));
+        ChunkContext context = new ChunkContext("doc-1", "version-1", "guide.md", "config-hash");
+        DocumentChunker chunker = new DocumentChunker(new ChunkingConfig(30, 6), CLOCK);
+
+        List<DocumentChunk> chunks = chunker.chunk(document, context);
+        List<DocumentChunkSpan> spans = chunker.chunkSpans(document, context);
+
+        assertThat(spans).extracting(DocumentChunkSpan::chunk).isEqualTo(chunks);
+        String groupText = first + "\n\n" + second;
+        assertThat(spans).isNotEmpty();
+        for (DocumentChunkSpan span : spans) {
+            if (span.chunk().headingPath().equals(List.of("Guide", "Install"))) {
+                assertThat(groupText.substring(span.start(), span.end()))
+                        .isEqualTo(span.chunk().text());
+            }
+        }
+    }
+
+    @Test
     void validatesChunkingConfiguration() {
         assertThatThrownBy(() -> new ChunkingConfig(0, 0))
                 .isInstanceOf(IllegalArgumentException.class);
