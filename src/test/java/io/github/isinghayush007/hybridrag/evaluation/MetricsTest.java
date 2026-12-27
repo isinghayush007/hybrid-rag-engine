@@ -56,6 +56,24 @@ class MetricsTest {
     }
 
     @Test
+    void annRecallAtKTruncatesExactBaselineToTopK() {
+        List<String> exactBaseline = IntStream.rangeClosed(1, 20)
+                .mapToObj(rank -> "c" + rank)
+                .toList();
+        List<String> perfectAnn = IntStream.rangeClosed(1, 10)
+                .mapToObj(rank -> "c" + rank)
+                .toList();
+        List<String> partialAnn = List.of("c1", "c2", "c3", "c4", "c5", "x6", "x7", "x8", "x9", "x10");
+
+        assertThat(Metrics.annRecallAtK(perfectAnn, exactBaseline, 10))
+                .isCloseTo(1.0, within(1e-12));
+        assertThat(Metrics.annRecallAt10(perfectAnn, exactBaseline))
+                .isCloseTo(1.0, within(1e-12));
+        assertThat(Metrics.annRecallAtK(partialAnn, exactBaseline, 10))
+                .isCloseTo(0.5, within(1e-12));
+    }
+
+    @Test
     void recallAtKWithNoGoldChunksIsZero() {
         assertThat(Metrics.recallAtK(List.of("a"), List.of(), 10)).isEqualTo(0.0);
         assertThat(Metrics.recallAtK(List.of("a"), null, 10)).isEqualTo(0.0);
@@ -175,6 +193,7 @@ class MetricsTest {
         assertThat(metrics.questionCount()).isEqualTo(4);
         assertThat(metrics.answerableCount()).isEqualTo(2);
         assertThat(metrics.retrievalScoredCount()).isEqualTo(2);
+        assertThat(metrics.ndcgScoredCount()).isEqualTo(2);
         assertThat(metrics.citationScoredCount()).isEqualTo(2);
         assertThat(metrics.abstentionScoredCount()).isEqualTo(4);
         assertThat(metrics.recallAt10()).isCloseTo(0.5, within(1e-12));
@@ -190,6 +209,27 @@ class MetricsTest {
         assertThat(metrics.outputTokens()).isEqualTo(500L);
         assertThat(metrics.estimatedCostUsd()).isCloseTo(0.06, within(1e-12));
         assertThat(metrics.degradedQuestionCount()).isEqualTo(2);
+    }
+
+    @Test
+    void aggregateRecallAndNdcgUseIndependentApplicabilityCounts() {
+        QuestionEvaluation recallOnly = new QuestionEvaluation(
+                "question", "c", true, AnswerOutcome.ANSWERED, "answer",
+                List.of("g1"), List.of("g1"), 1.0, null,
+                List.of(), null, List.of("g1"), 1.0, null, null,
+                10, "model", 0, 0, 0.0, List.of(), null);
+        QuestionEvaluation ndcgOnly = new QuestionEvaluation(
+                "question", "c", true, AnswerOutcome.ANSWERED, "answer",
+                List.of("g2"), List.of("g2"), null, 0.5,
+                List.of(), null, List.of("g2"), 1.0, null, null,
+                10, "model", 0, 0, 0.0, List.of(), null);
+
+        AggregateMetrics metrics = Metrics.aggregate(List.of(recallOnly, ndcgOnly));
+
+        assertThat(metrics.retrievalScoredCount()).isEqualTo(1);
+        assertThat(metrics.ndcgScoredCount()).isEqualTo(1);
+        assertThat(metrics.recallAt10()).isEqualTo(1.0);
+        assertThat(metrics.ndcgAt10()).isEqualTo(0.5);
     }
 
     @Test
@@ -323,6 +363,7 @@ class MetricsTest {
         assertThat(metrics.questionCount()).isZero();
         assertThat(metrics.answerableCount()).isZero();
         assertThat(metrics.retrievalScoredCount()).isZero();
+        assertThat(metrics.ndcgScoredCount()).isZero();
         assertThat(metrics.annRecallScoredCount()).isZero();
         assertThat(metrics.citationScoredCount()).isZero();
         assertThat(metrics.answerCorrectnessScoredCount()).isZero();

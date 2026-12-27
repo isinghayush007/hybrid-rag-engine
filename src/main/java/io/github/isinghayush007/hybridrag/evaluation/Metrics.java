@@ -23,9 +23,9 @@ import java.util.stream.Collectors;
  *   <li><b>nDCG@k</b> = DCG@k / IDCG@k with binary relevance: DCG@k =
  *       sum(rel_i / log2(i + 1)) for 1-based ranks i = 1..k, and IDCG@k is the DCG of the ideal
  *       ranking with min(|gold|, k) relevant items first.
- *   <li><b>ANN recall@k</b> = recall of the approximate ranking against the exact-search
- *       baseline ranking, not against gold chunk IDs. This isolates ANN index quality from
- *       retrieval quality against the golden set.
+ *   <li><b>ANN recall@k</b> = fraction of the exact-search top-k baseline IDs recovered in the
+ *       approximate top-k ranking. Both sides are truncated/deduplicated to k, so it isolates
+ *       ANN index quality from retrieval quality against the golden set.
  *   <li><b>Citation accuracy</b> = |distinct cited chunks that are gold| / |distinct cited
  *       chunks|. It is a precision-style measure over the chunks an answer chose to cite.
  *   <li><b>Abstention correctness</b> = answerable question answered, or unanswerable question
@@ -39,8 +39,10 @@ import java.util.stream.Collectors;
  * single-question helpers when their denominator is empty (no gold/exact-baseline chunks or no
  * citations). Percentiles of an empty set return {@code 0}. Aggregate metrics instead return
  * {@code null} when no question is applicable, so reports can render N/A rather than a misleading
- * zero; the matching scored count is the denominator. Retrieval denominators require non-empty
- * gold/exact baseline IDs and citation denominators require an {@code ANSWERED} outcome, so even
+ * zero; the matching scored count is the denominator. Recall and nDCG use independent scored
+ * counts so a row carrying only one score cannot skew the other's denominator. Retrieval
+ * denominators require non-empty gold/exact baseline IDs and citation denominators require an
+ * {@code ANSWERED} outcome, so even
  * a caller-supplied zero for a no-gold or abstained row cannot create a misleading aggregate.
  * Answer-correctness and faithfulness are caller-supplied per-question scores in [0,1],
  * aggregated only where present.
@@ -98,7 +100,12 @@ public final class Metrics {
         return idealDcg == 0.0 ? 0.0 : dcg / idealDcg;
     }
 
-    /** Recall of an approximate ranking against the exact-search baseline ranking. */
+    /**
+     * Recall of an approximate top-k ranking against the exact-search top-k baseline: the
+     * fraction of the exact top-k IDs that also appear in the approximate top-k. Both rankings
+     * are truncated/deduplicated to k first, so a longer exact baseline cannot dilute the score.
+     * Returns 0.0 when the exact baseline is empty.
+     */
     public static double annRecallAt10(
             List<String> annChunkIds, Collection<String> exactChunkIds) {
         return annRecallAtK(annChunkIds, exactChunkIds, DEFAULT_K);
@@ -106,7 +113,15 @@ public final class Metrics {
 
     public static double annRecallAtK(
             List<String> annChunkIds, Collection<String> exactChunkIds, int k) {
-        return recallAtK(annChunkIds, exactChunkIds, k);
+        requirePositive(k);
+        Set<String> exactTopK = topUnique(exactChunkIds, k);
+        if (exactTopK.isEmpty()) {
+            return 0.0;
+        }
+        long recovered = topUnique(annChunkIds, k).stream()
+                .filter(exactTopK::contains)
+                .count();
+        return (double) recovered / exactTopK.size();
     }
 
     public static double citationAccuracy(
@@ -204,6 +219,7 @@ public final class Metrics {
                 questionCount,
                 answerableCount,
                 recalls.size(),
+                ndcgs.size(),
                 annRecalls.size(),
                 citationScores.size(),
                 answerCorrectnessScores.size(),
@@ -249,7 +265,7 @@ public final class Metrics {
         return new LinkedHashSet<>(ids);
     }
 
-    private static Set<String> topUnique(List<String> rankedChunkIds, int k) {
+    private static Set<String> topUnique(Collection<String> rankedChunkIds, int k) {
         if (rankedChunkIds == null || rankedChunkIds.isEmpty()) {
             return Set.of();
         }

@@ -77,7 +77,7 @@ public final class ReportWriter {
         return "| " + escape(label)
                 + " | " + metrics.questionCount()
                 + " | " + metric(metrics.recallAt10(), metrics.retrievalScoredCount())
-                + " | " + metric(metrics.ndcgAt10(), metrics.retrievalScoredCount())
+                + " | " + metric(metrics.ndcgAt10(), metrics.ndcgScoredCount())
                 + " | " + metric(metrics.annRecallAt10(), metrics.annRecallScoredCount())
                 + " | " + metric(metrics.citationAccuracy(), metrics.citationScoredCount())
                 + " | " + metric(metrics.answerCorrectness(), metrics.answerCorrectnessScoredCount())

@@ -31,6 +31,7 @@ class ReportWriterTest {
         assertThat(hybrid.get("results")).hasSize(2);
         assertThat(hybrid.get("overall").get("questionCount").asInt()).isEqualTo(2);
         assertThat(hybrid.get("overall").get("retrievalScoredCount").asInt()).isEqualTo(1);
+        assertThat(hybrid.get("overall").get("ndcgScoredCount").asInt()).isEqualTo(1);
         assertThat(hybrid.get("overall").get("annRecallScoredCount").asInt()).isEqualTo(1);
         assertThat(hybrid.get("overall").get("citationScoredCount").asInt()).isEqualTo(1);
         assertThat(hybrid.get("overall").get("answerCorrectnessScoredCount").asInt())
