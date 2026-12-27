@@ -2,9 +2,12 @@ package io.github.isinghayush007.hybridrag.evaluation;
 
 import io.github.isinghayush007.hybridrag.answer.AnswerExecution;
 import io.github.isinghayush007.hybridrag.answer.AnswerModels;
+import io.github.isinghayush007.hybridrag.answer.ClaudeProperties;
 import io.github.isinghayush007.hybridrag.answer.GroundedAnswerService;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
 import reactor.core.publisher.Mono;
 
 /**
@@ -14,22 +17,50 @@ import reactor.core.publisher.Mono;
  * judge is an evaluation-time operation, not part of the serving path. Judge failures are
  * propagated as operational errors rather than converted into zero scores.
  */
+@Component
 public final class EvaluationAnswerPathEvaluator {
 
     private final GroundedAnswerService answerService;
     private final EvaluationJudgeClient judgeClient;
     private final EvaluationCostCalculator costCalculator;
+    private final String pinnedAnswerModel;
+    private final String pinnedJudgeModel;
+
+    @Autowired
+    public EvaluationAnswerPathEvaluator(
+            GroundedAnswerService answerService,
+            EvaluationJudgeClient judgeClient,
+            EvaluationCostCalculator costCalculator,
+            ClaudeProperties claudeProperties) {
+        this(
+                answerService,
+                judgeClient,
+                costCalculator,
+                claudeProperties == null ? null : claudeProperties.model(),
+                judgeClient == null ? null : judgeClient.model());
+    }
 
     public EvaluationAnswerPathEvaluator(
             GroundedAnswerService answerService,
             EvaluationJudgeClient judgeClient,
             EvaluationCostCalculator costCalculator) {
+        this(answerService, judgeClient, costCalculator, null, null);
+    }
+
+    public EvaluationAnswerPathEvaluator(
+            GroundedAnswerService answerService,
+            EvaluationJudgeClient judgeClient,
+            EvaluationCostCalculator costCalculator,
+            String pinnedAnswerModel,
+            String pinnedJudgeModel) {
         if (answerService == null || judgeClient == null || costCalculator == null) {
             throw new IllegalArgumentException("answerService, judgeClient and costCalculator are required");
         }
         this.answerService = answerService;
         this.judgeClient = judgeClient;
         this.costCalculator = costCalculator;
+        this.pinnedAnswerModel = blankToNull(pinnedAnswerModel);
+        this.pinnedJudgeModel = blankToNull(pinnedJudgeModel);
     }
 
     public EvaluationAnswerPathEvaluator(
@@ -39,6 +70,10 @@ public final class EvaluationAnswerPathEvaluator {
             double cohereUsdPerQuery) {
         this(answerService, judgeClient,
                 new EvaluationCostCalculator(modelPrices, cohereUsdPerQuery));
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value;
     }
 
     public Mono<AnswerPathEvaluation> evaluate(GoldenExample example, String traceId) {
@@ -64,7 +99,7 @@ public final class EvaluationAnswerPathEvaluator {
             AnswerExecution execution,
             long answerLatencyMs) {
         double answerCost = costCalculator.answerCost(
-                execution.answerModel(),
+                pinnedAnswerModel == null ? execution.answerModel() : pinnedAnswerModel,
                 execution.inputTokens(),
                 execution.outputTokens(),
                 execution.rerankCalls());
@@ -87,7 +122,9 @@ public final class EvaluationAnswerPathEvaluator {
                             elapsedMillis(judgeStartedAt),
                             answerCost,
                             costCalculator.judgeCost(
-                                    assessment.model(),
+                                    pinnedJudgeModel == null
+                                            ? assessment.model()
+                                            : pinnedJudgeModel,
                                     assessment.inputTokens(),
                                     assessment.outputTokens())));
         });

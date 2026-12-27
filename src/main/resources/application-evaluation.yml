@@ -15,3 +15,24 @@ rag:
     baseline-qdrant-collection: ${RAG_EVALUATION_BASELINE_QDRANT_COLLECTION:evaluation_fixed_baseline_v1}
     rebuild: ${RAG_EVALUATION_REBUILD:false}
     confirm-paid-run: ${RAG_EVALUATION_CONFIRM_PAID_RUN:false}
+    corpus-manifest-path: ${RAG_EVALUATION_CORPUS_MANIFEST_PATH:evaluation/corpus-v1.json}
+    golden-seed-path: ${RAG_EVALUATION_GOLDEN_SEED_PATH:evaluation/golden-seed-v1.jsonl}
+    heading-golden-path: ${RAG_EVALUATION_HEADING_GOLDEN_PATH:evaluation/golden-heading.jsonl}
+    fixed-golden-path: ${RAG_EVALUATION_FIXED_GOLDEN_PATH:evaluation/golden-fixed.jsonl}
+    golden-manifest-path: ${RAG_EVALUATION_GOLDEN_MANIFEST_PATH:evaluation/golden-manifest.json}
+    retrievers: ${RAG_EVALUATION_RETRIEVERS:fixed-hybrid,bm25,dense,hybrid,hybrid-rerank}
+    answer-path-enabled: ${RAG_EVALUATION_ANSWER_PATH_ENABLED:true}
+    materialize-golden: ${RAG_EVALUATION_MATERIALIZE_GOLDEN:false}
+    verify-golden-only: ${RAG_EVALUATION_VERIFY_GOLDEN_ONLY:false}
+    judge-model: ${RAG_EVALUATION_JUDGE_MODEL:claude-sonnet-5-6}
+    judge-max-tokens: ${RAG_EVALUATION_JUDGE_MAX_TOKENS:600}
+    judge-prompt-resource: ${RAG_EVALUATION_JUDGE_PROMPT_RESOURCE:evaluation/judge-prompt-v1.txt}
+    cohere-usd-per-query: ${RAG_EVALUATION_COHERE_USD_PER_QUERY:0.0}
+    indexing-timeout-seconds: ${RAG_EVALUATION_INDEXING_TIMEOUT_SECONDS:600}
+    hnsw-timeout-seconds: ${RAG_EVALUATION_HNSW_TIMEOUT_SECONDS:300}
+    poll-interval-millis: ${RAG_EVALUATION_POLL_INTERVAL_MILLIS:2000}
+    # Token prices are intentionally not defaulted. Configure them for paid runs, for example:
+    # model-prices:
+    #   claude-sonnet-5-6:
+    #     input-usd-per-million-tokens: 3.0
+    #     output-usd-per-million-tokens: 15.0

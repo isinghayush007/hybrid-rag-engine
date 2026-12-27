@@ -69,6 +69,11 @@ public class GroundedAnswerService {
         this.claudeProperties = claudeProperties;
     }
 
+    /** The pinned answer-generation system prompt, exposed for evaluation provenance hashes. */
+    public static String systemPrompt() {
+        return SYSTEM_PROMPT;
+    }
+
     public Mono<AskResponse> ask(String question, String traceId) {
         return execute(question, traceId, null).map(AnswerExecution::response);
     }

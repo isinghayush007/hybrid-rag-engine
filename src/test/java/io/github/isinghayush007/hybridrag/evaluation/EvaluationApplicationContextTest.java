@@ -18,11 +18,19 @@ class EvaluationApplicationContextTest extends PostgresIntegrationTestBase {
     @Autowired
     private EvaluationRetriever retriever;
 
+    @Autowired
+    private EvaluationRunner runner;
+
     @Test
     void evaluationProfileStartsTheExistingAppWithoutEnablingEvaluation() {
         assertThat(properties.enabled()).isFalse();
         assertThat(properties.candidateDepth()).isEqualTo(20);
         assertThat(properties.metricDepth()).isEqualTo(10);
+        assertThat(properties.corpusManifestPath())
+                .isEqualTo("evaluation/corpus-v1.json");
+        assertThat(properties.goldenSeedPath())
+                .isEqualTo("evaluation/golden-seed-v1.jsonl");
+        assertThat(runner).isInstanceOf(DefaultEvaluationRunner.class);
         assertThat(retriever.baselineLucenePath())
                 .isEqualTo("./data/evaluation/lucene-fixed-baseline");
         assertThat(retriever.baselineQdrantCollection())

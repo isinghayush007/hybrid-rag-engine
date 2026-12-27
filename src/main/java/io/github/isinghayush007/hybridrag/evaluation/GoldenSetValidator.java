@@ -12,6 +12,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import org.springframework.stereotype.Component;
 
 /**
  * Validates the paired golden projections and their provenance.
@@ -19,6 +20,7 @@ import java.util.Objects;
  * <p>Full mode enforces the design's 100-question distribution; small mode keeps the same
  * structural rules (pairing, answerability, category invariants, non-stale IDs) on tiny fixtures.
  */
+@Component
 public final class GoldenSetValidator {
 
     private static final int FULL_QUESTION_COUNT = 100;

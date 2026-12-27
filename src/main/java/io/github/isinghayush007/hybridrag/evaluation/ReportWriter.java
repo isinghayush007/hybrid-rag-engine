@@ -9,6 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Locale;
 import java.util.Map;
+import org.springframework.stereotype.Component;
 
 /**
  * Writes an {@link EvaluationReport} as deterministic, machine-readable JSON and as a Markdown
@@ -16,6 +17,7 @@ import java.util.Map;
  * metrics by golden-set category. Metric cells include their applicability count and render
  * {@code N/A (n=0)} when a metric has no applicable questions.
  */
+@Component
 public final class ReportWriter {
 
     private static final ObjectMapper MAPPER = new ObjectMapper()
@@ -62,7 +64,19 @@ public final class ReportWriter {
                 markdown.append(row(entry.getKey(), entry.getValue())).append('\n');
             }
         }
+        appendMetadata(markdown, report.metadata());
         return markdown.toString();
+    }
+
+    private static void appendMetadata(StringBuilder markdown, Map<String, Object> metadata) {
+        if (metadata == null || metadata.isEmpty()) {
+            return;
+        }
+        markdown.append("\n## Run metadata\n\n");
+        for (Map.Entry<String, Object> entry : new java.util.TreeMap<>(metadata).entrySet()) {
+            markdown.append("- **").append(escape(entry.getKey())).append("**: ");
+            markdown.append(escape(String.valueOf(entry.getValue()))).append('\n');
+        }
     }
 
     public void writeJson(EvaluationReport report, Path path) throws IOException {

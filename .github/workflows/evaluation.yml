@@ -1,0 +1,109 @@
+name: Evaluation
+
+# Manual only: evaluation may incur paid provider calls and must never run on pull requests.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Evaluation mode
+        required: true
+        type: choice
+        options:
+          - retrieval-only
+          - full
+        default: retrieval-only
+      repeats:
+        description: Number of repeats (noise summary is written across repeats)
+        required: true
+        type: string
+        default: "1"
+      retrievers:
+        description: Comma-separated retrievers (bm25,dense,hybrid,hybrid-rerank,fixed-hybrid)
+        required: true
+        type: string
+        default: fixed-hybrid,bm25,dense,hybrid,hybrid-rerank
+
+permissions:
+  contents: read
+
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: hybrid_rag
+          POSTGRES_USER: hybrid_rag
+          POSTGRES_PASSWORD: hybrid_rag
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U hybrid_rag"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+      qdrant:
+        image: qdrant/qdrant:v1.13.4
+        ports:
+          - 6333:6333
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Fetch and verify pinned evaluation corpus
+        # The corpus is intentionally gitignored; this manual workflow downloads it from the
+        # pinned manifest and verifies checksums. No provider secrets are available to this step.
+        run: |
+          python3 scripts/fetch-evaluation-corpus.py \
+            --manifest evaluation/corpus-v1.json \
+            --output-dir data/evaluation/corpus \
+            --allow-ci
+          python3 scripts/fetch-evaluation-corpus.py \
+            --manifest evaluation/corpus-v1.json \
+            --output-dir data/evaluation/corpus \
+            --verify-only
+      - name: Run evaluation
+        env:
+          EVAL_MODE: ${{ inputs.mode }}
+          EVAL_REPEATS: ${{ inputs.repeats }}
+          EVAL_RETRIEVERS: ${{ inputs.retrievers }}
+          DATABASE_URL: jdbc:postgresql://localhost:5432/hybrid_rag
+          R2DBC_URL: r2dbc:postgresql://localhost:5432/hybrid_rag
+          DATABASE_USERNAME: hybrid_rag
+          DATABASE_PASSWORD: hybrid_rag
+          QDRANT_URL: http://localhost:6333
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          COHERE_API_KEY: ${{ secrets.COHERE_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          # Optional JSON property document for model prices and other settings, for example:
+          # {"rag":{"evaluation":{"model-prices":{"claude-sonnet-5-6":{"input-usd-per-million-tokens":3.0,"output-usd-per-million-tokens":15.0}}}}}
+          SPRING_APPLICATION_JSON: ${{ secrets.RAG_EVALUATION_SPRING_JSON }}
+        run: |
+          case "$EVAL_MODE" in
+            retrieval-only|full) ;;
+            *) echo "Invalid mode: $EVAL_MODE" >&2; exit 2 ;;
+          esac
+          if [[ ! "$EVAL_REPEATS" =~ ^[1-9][0-9]*$ ]]; then
+            echo "Invalid repeats: $EVAL_REPEATS" >&2
+            exit 2
+          fi
+          if [[ -z "$EVAL_RETRIEVERS" || ! "$EVAL_RETRIEVERS" =~ ^[a-z0-9,-]+$ ]]; then
+            echo "Invalid retrievers: $EVAL_RETRIEVERS" >&2
+            exit 2
+          fi
+          args=(--"$EVAL_MODE" --repeat "$EVAL_REPEATS" --retrievers "$EVAL_RETRIEVERS" --materialize-golden)
+          if [[ "$EVAL_MODE" == "full" ]]; then
+            args+=(--confirm-paid)
+          fi
+          scripts/run-evaluation.sh "${args[@]}"
+      - name: Upload evaluation reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evaluation-reports
+          path: data/evaluation/output
+          if-no-files-found: warn
