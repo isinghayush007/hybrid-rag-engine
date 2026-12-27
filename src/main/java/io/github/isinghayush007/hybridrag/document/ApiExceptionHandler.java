@@ -1,5 +1,8 @@
 package io.github.isinghayush007.hybridrag.document;
 
+import io.github.isinghayush007.hybridrag.answer.ClaudeAnswerException;
+import io.github.isinghayush007.hybridrag.answer.ClaudeProviderException;
+import io.github.isinghayush007.hybridrag.answer.ClaudeTimeoutException;
 import org.springframework.core.codec.DecodingException;
 import org.springframework.core.io.buffer.DataBufferLimitException;
 import org.springframework.http.HttpStatus;
@@ -49,11 +52,27 @@ public class ApiExceptionHandler {
         return problem(HttpStatus.SERVICE_UNAVAILABLE, "INGESTION_CAPACITY_EXCEEDED", exception.getMessage());
     }
 
+    @ExceptionHandler(ClaudeTimeoutException.class)
+    ResponseEntity<ProblemDetail> answerTimeout(ClaudeTimeoutException exception) {
+        return problem(HttpStatus.GATEWAY_TIMEOUT, "ANSWER_PROVIDER_TIMEOUT", exception.getMessage());
+    }
+
+    @ExceptionHandler(ClaudeProviderException.class)
+    ResponseEntity<ProblemDetail> answerProvider(ClaudeProviderException exception) {
+        return problem(HttpStatus.BAD_GATEWAY, "ANSWER_PROVIDER_FAILURE", exception.getMessage());
+    }
+
+    @ExceptionHandler(ClaudeAnswerException.class)
+    ResponseEntity<ProblemDetail> answerFailure(ClaudeAnswerException exception) {
+        return problem(HttpStatus.BAD_GATEWAY, "ANSWER_PROVIDER_FAILURE", exception.getMessage());
+    }
+
     @ExceptionHandler({MaxUploadSizeExceededException.class, DataBufferLimitException.class})
     ResponseEntity<ProblemDetail> frameworkLimit(Exception exception) {
         return problem(HttpStatus.PAYLOAD_TOO_LARGE, "DOCUMENT_TOO_LARGE",
                 "The upload exceeds the configured limit");
     }
+
 
     private ResponseEntity<ProblemDetail> problem(HttpStatus status, String code, String detail) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);

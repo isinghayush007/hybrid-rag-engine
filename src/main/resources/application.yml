@@ -34,6 +34,9 @@ rag:
     model: ${COHERE_MODEL:rerank-v3.5}
     top-n: ${COHERE_TOP_N:5}
     timeout-millis: ${COHERE_TIMEOUT_MILLIS:4000}
+  answer:
+    evidence-threshold: ${RAG_ANSWER_EVIDENCE_THRESHOLD:0.0}
+    citation-coverage-threshold: ${RAG_ANSWER_CITATION_COVERAGE_THRESHOLD:1.0}
   qdrant:
     url: ${QDRANT_URL:http://localhost:6333}
     collection: document_chunks_v1

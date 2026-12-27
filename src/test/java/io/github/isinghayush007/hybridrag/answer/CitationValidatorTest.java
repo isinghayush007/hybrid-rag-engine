@@ -1,0 +1,90 @@
+package io.github.isinghayush007.hybridrag.answer;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+
+class CitationValidatorTest {
+
+    private static final String CHUNK_ONE = "11111111-1111-1111-1111-111111111111";
+    private static final String CHUNK_TWO = "22222222-2222-2222-2222-222222222222";
+
+    private final CitationValidator validator = new CitationValidator();
+
+    @Test
+    void acceptsCitationsToRetrievedChunksAndFullCoverage() {
+        String answer = "Lucene provides BM25 ranking [" + CHUNK_ONE + "]. "
+                + "Qdrant stores dense vectors [" + CHUNK_TWO + "].";
+
+        CitationValidator.ValidationResult result =
+                validator.validate(answer, Set.of(CHUNK_ONE, CHUNK_TWO), 1.0);
+
+        assertThat(result.valid()).isTrue();
+        assertThat(result.citedChunkIds()).containsExactly(CHUNK_ONE, CHUNK_TWO);
+        assertThat(result.coverage()).isEqualTo(1.0);
+        assertThat(result.error()).isNull();
+    }
+
+    @Test
+    void rejectsCitationsOutsideTheRetrievedSet() {
+        CitationValidator.ValidationResult result = validator.validate(
+                "An unsupported claim [" + CHUNK_TWO + "].", Set.of(CHUNK_ONE), 1.0);
+
+        assertThat(result.valid()).isFalse();
+        assertThat(result.error()).contains(CHUNK_TWO).contains("not retrieved");
+    }
+
+    @Test
+    void rejectsAnswersWithoutCitations() {
+        CitationValidator.ValidationResult result = validator.validate(
+                "An unsupported claim.", Set.of(CHUNK_ONE), 0.0);
+
+        assertThat(result.valid()).isFalse();
+        assertThat(result.error()).contains("did not contain");
+    }
+
+    @Test
+    void rejectsUncitedSentencesWhenCoverageThresholdIsOne() {
+        String answer = "A cited claim [" + CHUNK_ONE + "]. An uncited claim.";
+
+        CitationValidator.ValidationResult result =
+                validator.validate(answer, Set.of(CHUNK_ONE), 1.0);
+
+        assertThat(result.valid()).isFalse();
+        assertThat(result.error()).contains("coverage");
+    }
+
+    @Test
+    void acceptsPartialCoverageWhenThresholdAllowsIt() {
+        String answer = "A cited claim [" + CHUNK_ONE + "]. An uncited claim.";
+
+        CitationValidator.ValidationResult result =
+                validator.validate(answer, Set.of(CHUNK_ONE), 0.5);
+
+        assertThat(result.valid()).isTrue();
+        assertThat(result.coverage()).isEqualTo(0.5);
+    }
+
+    @Test
+    void countsRepeatedCitationsOnceAndChecksEachLine() {
+        String answer = "First cited claim [" + CHUNK_ONE + "][" + CHUNK_ONE + "].\n"
+                + "Second cited claim [" + CHUNK_ONE + "]";
+
+        CitationValidator.ValidationResult result =
+                validator.validate(answer, Set.of(CHUNK_ONE), 1.0);
+
+        assertThat(result.valid()).isTrue();
+        assertThat(result.citedChunkIds()).containsExactly(CHUNK_ONE);
+        assertThat(result.coverage()).isEqualTo(1.0);
+    }
+
+    @Test
+    void rejectsBlankAnswers() {
+        CitationValidator.ValidationResult result =
+                validator.validate("  ", Set.of(CHUNK_ONE), 0.0);
+
+        assertThat(result.valid()).isFalse();
+        assertThat(result.error()).contains("empty");
+    }
+}
