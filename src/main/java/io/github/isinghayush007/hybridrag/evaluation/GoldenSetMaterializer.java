@@ -30,9 +30,10 @@ import java.util.stream.Collectors;
  * <p>The materializer verifies the pinned corpus bytes, derives document/version IDs with
  * {@link DocumentIdentity}, resolves evidence anchors to chunk IDs, and writes deterministic JSONL
  * projections plus a provenance manifest. Re-running with the same inputs produces byte-identical
- * files. Evidence anchors must resolve to exactly their expected occurrence count in both
- * projections; overlap duplicates are rejected as ambiguous rather than silently producing extra
- * gold chunk IDs.
+ * files. Evidence anchors first prove that the authored evidence occurs exactly
+ * {@code expectedMatchCount} times in the source; every chunk containing that evidence is then
+ * returned as a gold chunk, so an occurrence inside a chunk overlap contributes all of the
+ * overlapping chunk IDs.
  */
 public final class GoldenSetMaterializer {
 
@@ -301,13 +302,7 @@ public final class GoldenSetMaterializer {
             throw new GoldenSetMaterializationException(
                     "evidence anchor did not resolve in heading chunks for '" + anchor.sourceUri()
                             + "' (expected " + anchor.expectedMatchCount() + " match(es), found "
-                            + matchedOccurrences + ")");
-        }
-        if (matchedOccurrences > anchor.expectedMatchCount()) {
-            throw new GoldenSetMaterializationException(
-                    "evidence anchor is ambiguous across heading chunks for '" + anchor.sourceUri()
-                            + "' (expected " + anchor.expectedMatchCount() + " match(es), found "
-                            + matchedOccurrences + ")");
+                            + matchedOccurrences + "); evidence may cross a chunk boundary");
         }
         return matches.stream().map(DocumentChunk::chunkId).distinct().toList();
     }
@@ -325,12 +320,6 @@ public final class GoldenSetMaterializer {
         if (matchedOccurrences < anchor.expectedMatchCount()) {
             throw new GoldenSetMaterializationException(
                     "evidence anchor crosses fixed chunk boundaries for '" + anchor.sourceUri()
-                            + "' (expected " + anchor.expectedMatchCount() + " match(es), found "
-                            + matchedOccurrences + ")");
-        }
-        if (matchedOccurrences > anchor.expectedMatchCount()) {
-            throw new GoldenSetMaterializationException(
-                    "evidence anchor is ambiguous across fixed chunks for '" + anchor.sourceUri()
                             + "' (expected " + anchor.expectedMatchCount() + " match(es), found "
                             + matchedOccurrences + ")");
         }

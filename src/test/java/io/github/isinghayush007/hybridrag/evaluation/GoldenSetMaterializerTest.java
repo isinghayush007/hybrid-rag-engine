@@ -7,6 +7,7 @@ import io.github.isinghayush007.hybridrag.document.ChunkContext;
 import io.github.isinghayush007.hybridrag.document.ChunkingConfig;
 import io.github.isinghayush007.hybridrag.document.DocumentChunk;
 import io.github.isinghayush007.hybridrag.document.DocumentChunker;
+import io.github.isinghayush007.hybridrag.document.DocumentIdentity;
 import io.github.isinghayush007.hybridrag.document.DocumentParserRegistry;
 import io.github.isinghayush007.hybridrag.document.Hashing;
 import io.github.isinghayush007.hybridrag.document.ParsedDocument;
@@ -106,44 +107,60 @@ class GoldenSetMaterializerTest {
     }
 
     @Test
-    void rejectsEvidenceDuplicatedByFixedOverlapAsAmbiguous() {
+    void resolvesEvidenceDuplicatedByFixedOverlapToAllGoldChunks() throws IOException {
         GoldenSetMaterializer.Config overlapping = new GoldenSetMaterializer.Config(
                 new ChunkingConfig(1_000, 0),
                 new ChunkingConfig(20, 10),
                 "heading-config-hash",
                 "fixed-config-hash");
-        List<DocumentChunk> fixedChunks = fixedChunks(overlapping.fixedChunking());
-        String firstWordsOfSecond = firstWords(fixedChunks.get(1).text(), 2);
-        assertThat(fixedChunks.getFirst().text()).contains(firstWordsOfSecond);
-        GoldenSeed seed = seed(firstWordsOfSecond, 1);
+        List<DocumentChunk> fixedChunks = fixedChunksFor(overlapping);
+        String evidence = firstWords(fixedChunks.get(1).text(), 2);
+        assertThat(fixedChunks.getFirst().text()).contains(evidence);
+        GoldenSeed seed = seed(evidence, 1);
 
-        assertThatThrownBy(() -> new GoldenSetMaterializer(overlapping)
-                .plan(corpus, corpusRoot, List.of(seed)))
-                .isInstanceOf(GoldenSetMaterializationException.class)
-                .hasMessageContaining("ambiguous across fixed chunks");
+        GoldenSetMaterializer.MaterializationResult result =
+                new GoldenSetMaterializer(overlapping).plan(corpus, corpusRoot, List.of(seed));
+
+        List<String> expectedIds = fixedChunks.stream()
+                .filter(chunk -> EvidenceText.normalize(chunk.text())
+                        .contains(EvidenceText.normalize(evidence)))
+                .map(DocumentChunk::chunkId)
+                .distinct()
+                .toList();
+        assertThat(expectedIds).hasSizeGreaterThan(1);
+        assertThat(result.fixedExamples().getFirst().goldChunkIds())
+                .containsExactlyElementsOf(expectedIds);
     }
 
     @Test
-    void rejectsEvidenceDuplicatedByHeadingOverlapAsAmbiguous() {
+    void resolvesEvidenceDuplicatedByHeadingOverlapToAllGoldChunks() throws IOException {
         GoldenSetMaterializer.Config productionChunking = new GoldenSetMaterializer.Config(
                 ChunkingConfig.defaults(),
                 new ChunkingConfig(1_000, 0),
                 "heading-config-hash",
                 "fixed-config-hash");
-        List<DocumentChunk> headingChunks = headingChunks(productionChunking.headingChunking());
+        List<DocumentChunk> headingChunks = headingChunksFor(productionChunking);
         assertThat(headingChunks).hasSizeGreaterThan(1);
-        String firstWordsOfSecond = firstWords(headingChunks.get(1).text(), 2);
-        assertThat(headingChunks.getFirst().text()).contains(firstWordsOfSecond);
-        GoldenSeed seed = seed(firstWordsOfSecond, 1);
+        String evidence = firstWords(headingChunks.get(1).text(), 2);
+        assertThat(headingChunks.getFirst().text()).contains(evidence);
+        GoldenSeed seed = seed(evidence, 1);
 
-        assertThatThrownBy(() -> new GoldenSetMaterializer(productionChunking)
-                .plan(corpus, corpusRoot, List.of(seed)))
-                .isInstanceOf(GoldenSetMaterializationException.class)
-                .hasMessageContaining("ambiguous across heading chunks");
+        GoldenSetMaterializer.MaterializationResult result =
+                new GoldenSetMaterializer(productionChunking).plan(corpus, corpusRoot, List.of(seed));
+
+        List<String> expectedIds = headingChunks.stream()
+                .filter(chunk -> EvidenceText.normalize(chunk.text())
+                        .contains(EvidenceText.normalize(evidence)))
+                .map(DocumentChunk::chunkId)
+                .distinct()
+                .toList();
+        assertThat(expectedIds).hasSizeGreaterThan(1);
+        assertThat(result.headingExamples().getFirst().goldChunkIds())
+                .containsExactlyElementsOf(expectedIds);
     }
 
     @Test
-    void rejectsAnchorWhoseExpectedSourceMatchCountIsWrong() {
+    void rejectsAnchorWhoseExpectedSourceMatchCountIsTooHigh() {
         String evidence = firstWords(fixedChunks(config.fixedChunking()).getFirst().text(), 2);
         GoldenSeed seed = seed(evidence, 2);
 
@@ -152,6 +169,17 @@ class GoldenSetMaterializerTest {
                 .isInstanceOf(GoldenSetMaterializationException.class)
                 .hasMessageContaining("expected 2 match(es)")
                 .hasMessageContaining("found 1");
+    }
+
+    @Test
+    void rejectsAnchorWhoseExpectedSourceMatchCountIsTooLow() {
+        GoldenSeed seed = seed("w1", 1);
+
+        assertThatThrownBy(() -> new GoldenSetMaterializer(config)
+                .plan(corpus, corpusRoot, List.of(seed)))
+                .isInstanceOf(GoldenSetMaterializationException.class)
+                .hasMessageContaining("expected 1 match(es)")
+                .hasMessageContaining("found 111");
     }
 
     @Test
@@ -225,14 +253,36 @@ class GoldenSetMaterializerTest {
         }
     }
 
-    private List<DocumentChunk> headingChunks(ChunkingConfig chunking) {
+    private List<DocumentChunk> fixedChunksFor(GoldenSetMaterializer.Config config) {
         try {
-            ParsedDocument parsed = new DocumentParserRegistry().parse(FILE, null, content, PAGE_URL);
-            return new DocumentChunker(chunking)
-                    .chunk(parsed, new ChunkContext("doc", "version", PAGE_URL, "config"));
+            String documentId = DocumentIdentity.documentId(PAGE_URL);
+            String versionId = DocumentIdentity.versionId(
+                    documentId, Hashing.sha256(content), config.fixedIndexConfigHash());
+            return new FixedSizeDocumentChunker(config.fixedChunking()).chunk(
+                    parseCorpus(),
+                    new ChunkContext(
+                            documentId, versionId, PAGE_URL, config.fixedIndexConfigHash()));
         } catch (IOException error) {
             throw new IllegalStateException(error);
         }
+    }
+
+    private List<DocumentChunk> headingChunksFor(GoldenSetMaterializer.Config config) {
+        try {
+            String documentId = DocumentIdentity.documentId(PAGE_URL);
+            String versionId = DocumentIdentity.versionId(
+                    documentId, Hashing.sha256(content), config.headingIndexConfigHash());
+            return new DocumentChunker(config.headingChunking()).chunk(
+                    parseCorpus(),
+                    new ChunkContext(
+                            documentId, versionId, PAGE_URL, config.headingIndexConfigHash()));
+        } catch (IOException error) {
+            throw new IllegalStateException(error);
+        }
+    }
+
+    private ParsedDocument parseCorpus() throws IOException {
+        return new DocumentParserRegistry().parse(FILE, null, content, PAGE_URL);
     }
 
     private static String firstWord(String text) {
