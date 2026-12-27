@@ -147,8 +147,12 @@ class GoldenSetMaterializerTest {
     }
 
     @Test
-    void doesNotBridgeGapsThatNormalizationDoesNotTreatAsWhitespace() throws IOException {
-        String separator = String.valueOf((char) 0x2028);
+    void doesNotBridgeGapsThatAreNotCanonicalSpaces() throws IOException {
+        assertUnbridgeableGap((char) 0x2028);
+        assertUnbridgeableGap((char) 0x001C);
+    }
+
+    private void assertUnbridgeableGap(char separator) throws IOException {
         useCorpus("# Guide\n\n## Alpha\n\nab" + separator + "cd\n");
         GoldenSetMaterializer.Config chunkConfig = new GoldenSetMaterializer.Config(
                 new ChunkingConfig(1_000, 0),

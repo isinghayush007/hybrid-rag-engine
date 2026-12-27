@@ -424,7 +424,12 @@ public final class GoldenSetMaterializer {
     }
 
     private static boolean isIgnorableGap(String text, int start, int end) {
-        return EvidenceText.normalize(text.substring(start, end)).isEmpty();
+        for (int index = start; index < end; index++) {
+            if (text.charAt(index) != ' ') {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static GoldenSetMaterializationException coverageGap(
