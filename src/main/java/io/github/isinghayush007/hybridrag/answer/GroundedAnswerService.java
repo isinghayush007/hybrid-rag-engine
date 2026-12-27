@@ -87,7 +87,7 @@ public class GroundedAnswerService {
 
     private RerankOutcome ranked(List<RetrievedChunk> candidates, List<RerankResult> results) {
         if (results.isEmpty()) {
-            return rrfFallback(candidates);
+            return new RerankOutcome(List.of(), List.of());
         }
         Map<String, RankedPassage> uniquePassages = results.stream()
                 .map(result -> new RankedPassage(
@@ -246,7 +246,15 @@ public class GroundedAnswerService {
     }
 
     private boolean isModelAbstention(String text) {
-        return text != null && MODEL_ABSTENTION.equals(text.trim());
+        if (text == null) {
+            return false;
+        }
+        String normalized = text.trim();
+        if (!normalized.startsWith(MODEL_ABSTENTION)) {
+            return false;
+        }
+        return normalized.length() == MODEL_ABSTENTION.length()
+                || !Character.isLetterOrDigit(normalized.charAt(MODEL_ABSTENTION.length()));
     }
 
     private record RankedPassage(RetrievedChunk chunk, Double rerankScore) {

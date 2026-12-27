@@ -105,6 +105,32 @@ class AskControllerIntegrationTest extends PostgresIntegrationTestBase {
     }
 
     @Test
+    void rejectsMalformedJson() {
+        webTestClient.post().uri("/v1/ask")
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue("{\"question\":")
+                .exchange()
+                .expectStatus().isBadRequest()
+                .expectBody()
+                .jsonPath("$.code").isEqualTo("INVALID_REQUEST");
+        verifyNoInteractions(retrievalService, rerankClient, answerClient);
+    }
+
+    @Test
+    void rejectsOversizedQuestions() {
+        String question = "a".repeat(4001);
+
+        webTestClient.post().uri("/v1/ask")
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue("{\"question\":\"" + question + "\"}")
+                .exchange()
+                .expectStatus().isBadRequest()
+                .expectBody()
+                .jsonPath("$.code").isEqualTo("INVALID_REQUEST");
+        verifyNoInteractions(retrievalService, rerankClient, answerClient);
+    }
+
+    @Test
     void mapsClaudeTimeoutToGatewayTimeout() {
         when(retrievalService.retrieve(QUESTION, 20))
                 .thenReturn(Mono.just(List.of(chunk(CHUNK_ONE))));

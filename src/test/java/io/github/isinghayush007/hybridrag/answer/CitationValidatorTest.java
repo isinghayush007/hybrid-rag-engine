@@ -87,4 +87,60 @@ class CitationValidatorTest {
         assertThat(result.valid()).isFalse();
         assertThat(result.error()).contains("empty");
     }
+
+    @Test
+    void doesNotCountNumberedListMarkersAsSentences() {
+        String answer = "1. Lucene provides BM25 ranking [" + CHUNK_ONE + "].\n"
+                + "2. Qdrant stores dense vectors [" + CHUNK_TWO + "].";
+
+        CitationValidator.ValidationResult result =
+                validator.validate(answer, Set.of(CHUNK_ONE, CHUNK_TWO), 1.0);
+
+        assertThat(result.valid()).isTrue();
+        assertThat(result.coverage()).isEqualTo(1.0);
+    }
+
+    @Test
+    void doesNotSplitDecimalNumbers() {
+        String answer = "The relevance score is 0.95 [" + CHUNK_ONE + "].";
+
+        CitationValidator.ValidationResult result =
+                validator.validate(answer, Set.of(CHUNK_ONE), 1.0);
+
+        assertThat(result.valid()).isTrue();
+        assertThat(result.coverage()).isEqualTo(1.0);
+    }
+
+    @Test
+    void doesNotSplitCommonAbbreviations() {
+        String answer = "Use e.g. Lucene for BM25 [" + CHUNK_ONE + "].";
+
+        CitationValidator.ValidationResult result =
+                validator.validate(answer, Set.of(CHUNK_ONE), 1.0);
+
+        assertThat(result.valid()).isTrue();
+        assertThat(result.coverage()).isEqualTo(1.0);
+    }
+
+    @Test
+    void ignoresMarkdownHeadingsWhenMeasuringCoverage() {
+        String answer = "## Retrieval\nLucene provides BM25 ranking [" + CHUNK_ONE + "].";
+
+        CitationValidator.ValidationResult result =
+                validator.validate(answer, Set.of(CHUNK_ONE), 1.0);
+
+        assertThat(result.valid()).isTrue();
+        assertThat(result.coverage()).isEqualTo(1.0);
+    }
+
+    @Test
+    void attachesCitationsOnTheirOwnLineToThePrecedingSentence() {
+        String answer = "Lucene provides BM25 ranking [" + CHUNK_ONE + "].\n[" + CHUNK_ONE + "]";
+
+        CitationValidator.ValidationResult result =
+                validator.validate(answer, Set.of(CHUNK_ONE), 1.0);
+
+        assertThat(result.valid()).isTrue();
+        assertThat(result.coverage()).isEqualTo(1.0);
+    }
 }

@@ -1,11 +1,12 @@
 package io.github.isinghayush007.hybridrag.answer;
 
+import java.text.BreakIterator;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
-import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
@@ -16,7 +17,13 @@ public class CitationValidator {
 
     private static final Pattern CITATION =
             Pattern.compile("\\[([A-Za-z0-9][A-Za-z0-9._:-]{0,127})]");
-    private static final Pattern SENTENCE = Pattern.compile("[^.!?]+[.!?]+|[^.!?]+$");
+    private static final Pattern LIST_MARKER =
+            Pattern.compile("(?m)^\\s*(?:\\d+[.)]|[-*+])\\s+");
+    private static final Pattern HEADING_MARKER = Pattern.compile("(?m)^\\s*#{1,6}\\s+");
+    private static final Pattern ABBREVIATION = Pattern.compile(
+            "\\b(?:e\\.g|i\\.e|etc|vs|cf|dr|mr|mrs|ms|prof|fig|no|u\\.s|u\\.k|a\\.m|p\\.m)\\.",
+            Pattern.CASE_INSENSITIVE);
+    private static final char PROTECTED_DOT = '';
 
     public ValidationResult validate(String answer, Set<String> retrievedChunkIds, double coverageThreshold) {
         if (answer == null || answer.isBlank()) {
@@ -52,11 +59,7 @@ public class CitationValidator {
     }
 
     double coverage(String answer) {
-        List<String> sentences = answer.lines()
-                .flatMap(line -> SENTENCE.matcher(line).results().map(MatchResult::group))
-                .map(String::trim)
-                .filter(sentence -> !sentence.isEmpty())
-                .toList();
+        List<String> sentences = sentences(answer);
         if (sentences.isEmpty()) {
             return 0.0;
         }
@@ -64,6 +67,42 @@ public class CitationValidator {
                 .filter(sentence -> CITATION.matcher(sentence).find())
                 .count();
         return (double) citedSentences / sentences.size();
+    }
+
+    private List<String> sentences(String answer) {
+        String normalized = normalizeForCoverage(answer);
+        BreakIterator boundaries = BreakIterator.getSentenceInstance(Locale.ROOT);
+        boundaries.setText(normalized);
+        List<String> sentences = new ArrayList<>();
+        int start = boundaries.first();
+        for (int end = boundaries.next(); end != BreakIterator.DONE; end = boundaries.next()) {
+            String sentence = normalized.substring(start, end)
+                    .replace(PROTECTED_DOT, '.')
+                    .trim();
+            start = end;
+            if (sentence.isEmpty()) {
+                continue;
+            }
+            if (isCitationOnly(sentence) && !sentences.isEmpty()) {
+                int last = sentences.size() - 1;
+                sentences.set(last, sentences.get(last) + " " + sentence);
+            } else {
+                sentences.add(sentence);
+            }
+        }
+        return sentences;
+    }
+
+    private String normalizeForCoverage(String answer) {
+        String normalized = LIST_MARKER.matcher(answer).replaceAll("");
+        normalized = HEADING_MARKER.matcher(normalized).replaceAll("");
+        normalized = ABBREVIATION.matcher(normalized)
+                .replaceAll(match -> match.group().replace('.', PROTECTED_DOT));
+        return normalized.replace('\r', ' ').replace('\n', ' ');
+    }
+
+    private boolean isCitationOnly(String sentence) {
+        return !sentence.isBlank() && CITATION.matcher(sentence).replaceAll("").trim().isEmpty();
     }
 
     public record ValidationResult(

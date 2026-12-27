@@ -210,6 +210,85 @@ class GroundedAnswerServiceTest {
     }
 
     @Test
+    void abstainsWhenRerankReturnsNoResults() {
+        GroundedAnswerService service = service(0.8, 1.0);
+        when(retrievalService.retrieve(QUESTION, 20))
+                .thenReturn(Mono.just(List.of(chunk(CHUNK_ONE, "Sparse"))));
+        when(rerankClient.rerank(QUESTION, List.of("Sparse"))).thenReturn(Mono.just(List.of()));
+
+        StepVerifier.create(service.ask(QUESTION, "trace-empty-rerank"))
+                .assertNext(response -> {
+                    assertThat(response.status()).isEqualTo(AnswerModels.ABSTAINED);
+                    assertThat(response.abstentionReason())
+                            .isEqualTo(AnswerModels.INSUFFICIENT_EVIDENCE);
+                    assertThat(response.degraded()).isEmpty();
+                })
+                .verifyComplete();
+        verifyNoInteractions(answerClient);
+    }
+
+    @Test
+    void deduplicatesRepeatedRerankResults() {
+        GroundedAnswerService service = service(0.0, 1.0);
+        when(retrievalService.retrieve(QUESTION, 20))
+                .thenReturn(Mono.just(List.of(chunk(CHUNK_ONE, "Sparse"))));
+        when(rerankClient.rerank(QUESTION, List.of("Sparse")))
+                .thenReturn(Mono.just(List.of(
+                        new RerankResult(0, 0.9),
+                        new RerankResult(0, 0.8))));
+        when(answerClient.generate(anyString(), anyString()))
+                .thenReturn(Mono.just(generated("Supported [" + CHUNK_ONE + "].")));
+
+        StepVerifier.create(service.ask(QUESTION, "trace-dedupe"))
+                .assertNext(response -> {
+                    assertThat(response.status()).isEqualTo(AnswerModels.ANSWERED);
+                    assertThat(response.citations()).hasSize(1);
+                    assertThat(response.citations().getFirst().rerankScore()).isEqualTo(0.9);
+                })
+                .verifyComplete();
+    }
+
+    @Test
+    void recognizesModelAbstentionWithPunctuation() {
+        GroundedAnswerService service = service(0.0, 1.0);
+        when(retrievalService.retrieve(QUESTION, 20))
+                .thenReturn(Mono.just(List.of(chunk(CHUNK_ONE, "Sparse"))));
+        when(rerankClient.rerank(QUESTION, List.of("Sparse")))
+                .thenReturn(Mono.just(List.of(new RerankResult(0, 0.9))));
+        when(answerClient.generate(anyString(), anyString()))
+                .thenReturn(Mono.just(generated("INSUFFICIENT_EVIDENCE.")));
+
+        StepVerifier.create(service.ask(QUESTION, "trace-sentinel-punctuation"))
+                .assertNext(response -> {
+                    assertThat(response.status()).isEqualTo(AnswerModels.ABSTAINED);
+                    assertThat(response.abstentionReason())
+                            .isEqualTo(AnswerModels.INSUFFICIENT_EVIDENCE);
+                })
+                .verifyComplete();
+        verify(answerClient, times(1)).generate(anyString(), anyString());
+    }
+
+    @Test
+    void recognizesModelAbstentionEvenIfItIncludesACitation() {
+        GroundedAnswerService service = service(0.0, 1.0);
+        when(retrievalService.retrieve(QUESTION, 20))
+                .thenReturn(Mono.just(List.of(chunk(CHUNK_ONE, "Sparse"))));
+        when(rerankClient.rerank(QUESTION, List.of("Sparse")))
+                .thenReturn(Mono.just(List.of(new RerankResult(0, 0.9))));
+        when(answerClient.generate(anyString(), anyString()))
+                .thenReturn(Mono.just(generated("INSUFFICIENT_EVIDENCE [" + CHUNK_ONE + "]")));
+
+        StepVerifier.create(service.ask(QUESTION, "trace-sentinel-citation"))
+                .assertNext(response -> {
+                    assertThat(response.status()).isEqualTo(AnswerModels.ABSTAINED);
+                    assertThat(response.abstentionReason())
+                            .isEqualTo(AnswerModels.INSUFFICIENT_EVIDENCE);
+                })
+                .verifyComplete();
+        verify(answerClient, times(1)).generate(anyString(), anyString());
+    }
+
+    @Test
     void rejectsBlankQuestions() {
         GroundedAnswerService service = service(0.0, 1.0);
 
