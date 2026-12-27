@@ -575,24 +575,18 @@ explicitly bounded reading list.
 ### 6.1 Generation is not the last step
 
 ```mermaid
-flowchart TD
+flowchart LR
     A["Selected evidence"] --> B{"Any evidence?"}
     B -->|"No"| Z["Abstain"]
-    B -->|"Yes"| C["Generate answer with chunk citations"]
-    C --> D{"Model reports insufficient evidence?"}
+    B -->|"Yes"| C["Generate answer with citations"]
+    C --> D{"Model abstains?"}
     D -->|"Yes"| Z
-    D -->|"No"| E{"All cited IDs known?"}
-    E -->|"No"| R["Request a repaired answer"]
-    E -->|"Yes"| F{"Citation coverage sufficient?"}
-    F -->|"Yes"| G["Answer with citation metadata"]
-    F -->|"No"| R
-    R --> H{"Repaired model abstained?"}
-    H -->|"Yes"| Z
-    H -->|"No"| I{"Repaired answer passes validation?"}
-    I -->|"Yes"| G
-    I -->|"No"| J{"Repair budget exhausted?"}
-    J -->|"Yes"| K["Abstain: invalid citations"]
-    J -->|"No"| R
+    D -->|"No"| E{"Citations pass validation?"}
+    E -->|"Yes"| G["Return answer with citation metadata"]
+    E -->|"No"| F{"Repair budget left?"}
+    F -->|"Yes"| R["Regenerate with validation feedback"]
+    R --> D
+    F -->|"No"| I["Abstain: invalid citations"]
 ```
 
 A citation validator can check at least two things:
