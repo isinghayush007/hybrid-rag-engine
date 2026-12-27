@@ -33,6 +33,7 @@ class OpenAiEmbeddingClientTest {
 
     private HttpServer server;
     private volatile int responseStatus = 200;
+    private volatile String responseBody;
 
     @BeforeEach
     void startServer() throws IOException {
@@ -116,6 +117,30 @@ class OpenAiEmbeddingClientTest {
     }
 
     @Test
+    void missingDataFailsWithEmbeddingException() {
+        responseBody = "{}";
+        OpenAiEmbeddingClient client = client("");
+
+        StepVerifier.create(client.embed(List.of("text-1")))
+                .expectErrorSatisfies(error -> assertThat(error)
+                        .isInstanceOf(OpenAiEmbeddingClient.OpenAiEmbeddingException.class)
+                        .hasMessageContaining("data"))
+                .verify();
+    }
+
+    @Test
+    void missingEmbeddingVectorFailsWithEmbeddingException() {
+        responseBody = "{\"data\":[{}]}";
+        OpenAiEmbeddingClient client = client("");
+
+        StepVerifier.create(client.embed(List.of("text-1")))
+                .expectErrorSatisfies(error -> assertThat(error)
+                        .isInstanceOf(OpenAiEmbeddingClient.OpenAiEmbeddingException.class)
+                        .hasMessageContaining("vector"))
+                .verify();
+    }
+
+    @Test
     void emptyInputReturnsEmptyListWithoutCallingApi() {
         OpenAiEmbeddingClient client = client("");
 
@@ -155,6 +180,10 @@ class OpenAiEmbeddingClientTest {
 
         if (responseStatus != 200) {
             respond(exchange, responseStatus, "upstream exploded");
+            return;
+        }
+        if (responseBody != null) {
+            respond(exchange, 200, responseBody);
             return;
         }
         respond(exchange, 200, responseFor(requestBody));

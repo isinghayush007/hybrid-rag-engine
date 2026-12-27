@@ -49,8 +49,26 @@ public class OpenAiEmbeddingClient {
                 .retrieve()
                 .onStatus(HttpStatusCode::isError, this::toError)
                 .bodyToMono(EmbeddingResponse.class)
-                .flatMapIterable(EmbeddingResponse::data)
-                .map(Embedding::embedding);
+                .switchIfEmpty(Mono.error(new OpenAiEmbeddingException(
+                        "OpenAI embeddings response was empty")))
+                .flatMapMany(OpenAiEmbeddingClient::toEmbeddings);
+    }
+
+    private static Flux<float[]> toEmbeddings(EmbeddingResponse response) {
+        if (response.data() == null) {
+            return Flux.error(new OpenAiEmbeddingException(
+                    "OpenAI embeddings response did not contain data"));
+        }
+        return Flux.fromIterable(response.data())
+                .map(OpenAiEmbeddingClient::toEmbedding);
+    }
+
+    private static float[] toEmbedding(Embedding embedding) {
+        if (embedding == null || embedding.embedding() == null) {
+            throw new OpenAiEmbeddingException(
+                    "OpenAI embeddings response contained an entry without a vector");
+        }
+        return embedding.embedding();
     }
 
     private void authorize(HttpHeaders headers) {

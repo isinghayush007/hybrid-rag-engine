@@ -132,6 +132,25 @@ class HybridRetrievalServiceTest {
     }
 
     @Test
+    void fallsBackToSparseWhenEmbeddingPayloadIsMalformed() {
+        activeVersion();
+        when(embeddingClient.embed(List.of("query")))
+                .thenReturn(Mono.error(new OpenAiEmbeddingClient.OpenAiEmbeddingException(
+                        "OpenAI embeddings response did not contain data")));
+        when(luceneIndex.search("query", 20, VERSIONS))
+                .thenReturn(Mono.just(List.of(luceneHit("chunk-1"))));
+
+        StepVerifier.create(service.retrieve("query", 10))
+                .assertNext(result -> {
+                    assertThat(result.degraded()).containsExactly("dense");
+                    assertThat(result.chunks()).extracting(RetrievedChunk::chunkId)
+                            .containsExactly("chunk-1");
+                })
+                .verifyComplete();
+        verifyNoInteractions(qdrantIndex);
+    }
+
+    @Test
     void fallsBackToSparseWhenQueryEmbeddingReturnsNothing() {
         activeVersion();
         when(embeddingClient.embed(anyList())).thenReturn(Mono.just(List.of()));
