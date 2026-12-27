@@ -6,36 +6,7 @@ This playbook runs the complete local path:
 
 It is intentionally a task-oriented playbook. A runbook would additionally cover production incidents, alerts, backups, and recovery.
 
-## 1. Check the current implementation boundary
-
-The core document and query paths are implemented:
-
-| Capability | Current state |
-| --- | --- |
-| Markdown, HTML, and native-text PDF parsing | Implemented |
-| Heading-aware 400-token chunks with 60-token overlap | Implemented |
-| Raw-document storage and PostgreSQL document/version registry | Implemented |
-| OpenAI embeddings, Qdrant vectors, and Lucene BM25 indexing | Implemented |
-| Asynchronous ingestion with `INDEXING`, `READY`, and `FAILED` version states | Implemented |
-| Hybrid retrieval with RRF, Cohere reranking, and Claude grounded answers | Implemented |
-| Citation validation, structured abstention, and trace IDs | Implemented |
-| Document upload, list, get, and delete APIs | Implemented |
-| Golden-set evaluation and comparison reports | Not implemented yet |
-| Full Prometheus/Grafana observability and app-in-Compose packaging | Not implemented yet |
-| BM25-only/dense-only degradation when query embedding or one retriever fails | Not implemented yet |
-
-The 194 Maven tests pass on JDK 21. They cover parsing, chunking, registry
-behavior, indexing logic, retrieval/fusion, citation validation, and HTTP
-contracts. External model clients and Qdrant are tested with fakes/mocks; a real
-hosted-provider run still needs your API keys.
-
-Three operational limitations matter while running this playbook:
-
-- `/health/ready` currently reports process health only. It does not verify PostgreSQL, Qdrant, or Lucene.
-- A query-embedding, Qdrant, or Lucene failure can fail `/v1/ask`; only rerank failure currently has a degraded fallback.
-- If the service restarts while ingestion is queued/running, that in-memory work is lost. Re-upload the same bytes and `sourceUri` to retry.
-
-## 2. Install prerequisites
+## 1. Install prerequisites
 
 You need:
 
@@ -65,7 +36,7 @@ You also need hosted-model credentials:
 
 Keep these keys in your shell or an untracked `.env` file. Never commit them.
 
-## 3. Configure the service
+## 2. Configure the service
 
 From the repository root:
 
@@ -86,7 +57,7 @@ set +a
 The defaults connect to PostgreSQL on `localhost:5432`, Qdrant on
 `localhost:6333`, and the application on port `8080`.
 
-## 4. Start PostgreSQL and Qdrant
+## 3. Start PostgreSQL and Qdrant
 
 ```bash
 docker compose up -d --wait
@@ -104,7 +75,7 @@ curl -fsS --retry 10 --retry-connrefused --retry-delay 1 \
 PostgreSQL stores the registry. Qdrant stores vectors and chunk payloads.
 The raw uploaded bytes and Lucene index are stored locally under `data/`.
 
-## 5. Start the application
+## 4. Start the application
 
 In the same shell where Java 21 and the `.env` values are loaded:
 
@@ -121,7 +92,7 @@ curl -fsS http://localhost:8080/health/ready | jq .
 
 Both currently return `{"status":"UP"}` when the application is running.
 
-## 6. Create a sample document
+## 5. Create a sample document
 
 Run the remaining shell commands in the second terminal. They use one temporary
 working directory, so keep this terminal session open.
@@ -152,7 +123,7 @@ values. Supported inputs are Markdown, HTML, and native-text PDF. Give the file
 a supported extension (`.md`, `.markdown`, `.html`, `.htm`, or `.pdf`); the
 current parser selection uses the filename, not the multipart content type.
 
-## 7. Store the document
+## 6. Store the document
 
 Upload the file as multipart form data:
 
@@ -190,7 +161,7 @@ The same `sourceUri` identifies the same logical document. Uploading identical
 bytes and index configuration returns the existing version with HTTP 200;
 changed content creates a new version.
 
-## 8. Wait for ingestion to finish
+## 7. Wait for ingestion to finish
 
 Ingestion is asynchronous: the service parses and chunks the document, calls
 OpenAI for embeddings, writes Qdrant and Lucene, and only then activates the
@@ -234,7 +205,7 @@ jq --arg version "$VERSION_ID" \
   "$WORK_DIR/document.json"
 ```
 
-## 9. Verify the stored data
+## 8. Verify the stored data
 
 ### PostgreSQL registry
 
@@ -277,7 +248,7 @@ find data/documents data/lucene -maxdepth 2 -type f | sort
 `data/documents` contains content-addressed original bytes. `data/lucene`
 contains the embedded BM25 index.
 
-## 10. Query the document
+## 9. Query the document
 
 Ask a question whose answer appears in the sample:
 
@@ -323,7 +294,7 @@ jq -e --arg doc "$DOCUMENT_ID" \
 
 The command prints `true` when the checks pass.
 
-## 11. Verify idempotent re-ingestion
+## 10. Verify idempotent re-ingestion
 
 Upload the same bytes with the same `sourceUri` again:
 
@@ -342,7 +313,7 @@ jq . "$WORK_DIR/duplicate.json"
 Expect HTTP 200, the same `documentId` and `versionId`, and `status: "READY"`.
 No new version or duplicate chunks should be created.
 
-## 12. Delete the sample document (optional)
+## 11. Delete the sample document (optional)
 
 ```bash
 curl -sS -o /dev/null -w 'DELETE HTTP %{http_code}\n' \
@@ -359,7 +330,7 @@ when no other version references them. Index cleanup is best-effort: the API can
 return 204 even if an index cleanup fails, so check the application log if stale
 search results remain.
 
-## 13. Stop and reset
+## 12. Stop and reset
 
 Stop Spring Boot with `Ctrl+C`, then stop the containers:
 
