@@ -30,9 +30,9 @@ import java.util.Set;
  * {@link DocumentIdentity}, resolves evidence anchors to chunk IDs, and writes deterministic JSONL
  * projections plus a provenance manifest. Re-running with the same inputs produces byte-identical
  * files. Evidence anchors first prove that the authored evidence occurs exactly
- * {@code expectedMatchCount} times in the source; every chunk containing that evidence is then
- * returned as a gold chunk, so an occurrence inside a chunk overlap contributes all of the
- * overlapping chunk IDs.
+ * {@code expectedMatchCount} times in the source; every chunk intersecting an evidence span is
+ * then returned as a gold chunk. Chunk boundaries are arbitrary, so an evidence quote spanning
+ * several chunks labels all of them: each intersecting chunk carries part of the gold evidence.
  */
 public final class GoldenSetMaterializer {
 
@@ -292,13 +292,14 @@ public final class GoldenSetMaterializer {
     }
 
     /**
-     * Resolves an anchor by coverage of source occurrence spans.
+     * Resolves an anchor by union coverage of source occurrence spans.
      *
      * <p>Scoped sections are merged into contiguous ranges in the normalized full text, so
      * evidence may cross a section boundary only when both sections are in scope. Every
-     * non-overlapping source occurrence in those ranges is located first; only then are chunk
-     * ranges checked for full containment. This prevents aggregate counts from hiding an
-     * occurrence that no chunk fully contains.
+     * non-overlapping source occurrence in those ranges is located first. Chunk boundaries are
+     * arbitrary relative to authored evidence, so an occurrence may span several overlapping or
+     * adjacent chunks; every intersecting chunk is gold, and only a real gap in their union (or
+     * no intersecting chunk) fails.
      */
     private static List<String> resolve(
             GoldenSeed.EvidenceAnchor anchor,
@@ -316,29 +317,94 @@ public final class GoldenSetMaterializer {
         }
         List<String> chunkIds = new ArrayList<>();
         for (TextRange occurrence : occurrences) {
-            boolean covered = false;
-            for (int index = 0; index < chunkRanges.size(); index++) {
-                if (chunkRanges.get(index).contains(occurrence)) {
-                    covered = true;
-                    String chunkId = chunks.get(index).chunkId();
-                    if (!chunkIds.contains(chunkId)) {
-                        chunkIds.add(chunkId);
-                    }
-                }
-            }
-            if (!covered) {
+            List<Integer> intersecting = intersectingChunks(occurrence, chunkRanges);
+            if (intersecting.isEmpty()) {
                 String message = projection.equals("fixed")
                         ? "evidence anchor crosses fixed chunk boundaries for '"
                         : "evidence anchor did not resolve in heading chunks for '";
                 throw new GoldenSetMaterializationException(
                         message + anchor.sourceUri() + "' (expected "
                                 + anchor.expectedMatchCount() + " match(es), found "
-                                + occurrences.size() + " scoped occurrence(s); occurrence ["
-                                + occurrence.start() + "," + occurrence.end()
-                                + ") is not contained in any " + projection + " chunk)");
+                                + occurrences.size() + " scoped occurrence(s); no chunk intersects "
+                                + "occurrence [" + occurrence.start() + "," + occurrence.end()
+                                + "))");
             }
+            for (int index : intersecting) {
+                String chunkId = chunks.get(index).chunkId();
+                if (!chunkIds.contains(chunkId)) {
+                    chunkIds.add(chunkId);
+                }
+            }
+            verifyCoverage(anchor, occurrence, intersecting, chunkRanges, page.text(), projection);
         }
         return List.copyOf(chunkIds);
+    }
+
+    private static List<Integer> intersectingChunks(
+            TextRange occurrence, List<TextRange> chunkRanges) {
+        List<Integer> intersecting = new ArrayList<>();
+        for (int index = 0; index < chunkRanges.size(); index++) {
+            TextRange range = chunkRanges.get(index);
+            if (range.start() < occurrence.end() && range.end() > occurrence.start()) {
+                intersecting.add(index);
+            }
+        }
+        return intersecting;
+    }
+
+    /** Verifies the union of intersecting ranges covers the occurrence, bridging only whitespace. */
+    private static void verifyCoverage(
+            GoldenSeed.EvidenceAnchor anchor,
+            TextRange occurrence,
+            List<Integer> intersecting,
+            List<TextRange> chunkRanges,
+            PageText text,
+            String projection) {
+        List<Integer> ordered = new ArrayList<>(intersecting);
+        ordered.sort((left, right) -> Integer.compare(
+                chunkRanges.get(left).start(), chunkRanges.get(right).start()));
+        int coveredUntil = occurrence.start();
+        for (int index : ordered) {
+            TextRange range = chunkRanges.get(index);
+            if (range.start() > coveredUntil) {
+                if (!isWhitespace(text.fullText(), coveredUntil, range.start())) {
+                    throw coverageGap(anchor, occurrence, projection, coveredUntil, range.start());
+                }
+                coveredUntil = range.start();
+            }
+            if (range.end() > coveredUntil) {
+                coveredUntil = range.end();
+            }
+            if (coveredUntil >= occurrence.end()) {
+                return;
+            }
+        }
+        if (coveredUntil < occurrence.end()
+                && !isWhitespace(text.fullText(), coveredUntil, occurrence.end())) {
+            throw coverageGap(anchor, occurrence, projection, coveredUntil, occurrence.end());
+        }
+    }
+
+    private static boolean isWhitespace(String text, int start, int end) {
+        for (int index = start; index < end; index++) {
+            if (!Character.isWhitespace(text.charAt(index))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static GoldenSetMaterializationException coverageGap(
+            GoldenSeed.EvidenceAnchor anchor,
+            TextRange occurrence,
+            String projection,
+            int gapStart,
+            int gapEnd) {
+        return new GoldenSetMaterializationException(
+                "evidence anchor has incomplete " + projection + " chunk coverage for '"
+                        + anchor.sourceUri() + "' (expected " + anchor.expectedMatchCount()
+                        + " match(es); occurrence [" + occurrence.start() + "," + occurrence.end()
+                        + ") has a gap at [" + gapStart + "," + gapEnd + "))");
     }
 
     private static List<TextRange> scopedOccurrences(

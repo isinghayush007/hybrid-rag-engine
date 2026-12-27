@@ -99,16 +99,19 @@ class GoldenSetMaterializerTest {
     }
 
     @Test
-    void rejectsEvidenceThatCrossesAFixedChunkBoundary() {
-        List<DocumentChunk> fixedChunks = fixedChunks(config.fixedChunking());
+    void resolvesEvidenceSpanningAdjacentFixedChunksToAllCoveringChunks() throws IOException {
+        List<DocumentChunk> fixedChunks = fixedChunksFor(config);
         String evidence = lastWord(fixedChunks.get(0).text()) + " "
                 + firstWord(fixedChunks.get(1).text());
         GoldenSeed seed = seed(evidence, 1);
 
-        assertThatThrownBy(() -> new GoldenSetMaterializer(config)
-                .plan(corpus, corpusRoot, List.of(seed)))
-                .isInstanceOf(GoldenSetMaterializationException.class)
-                .hasMessageContaining("crosses fixed chunk boundaries");
+        GoldenSetMaterializer.MaterializationResult result =
+                new GoldenSetMaterializer(config).plan(corpus, corpusRoot, List.of(seed));
+
+        assertThat(result.fixedExamples().getFirst().goldChunkIds())
+                .containsExactly(
+                        fixedChunks.get(0).chunkId(),
+                        fixedChunks.get(1).chunkId());
     }
 
     @Test
@@ -165,7 +168,7 @@ class GoldenSetMaterializerTest {
     }
 
     @Test
-    void rejectsMultiOccurrenceAnchorWhenOneOccurrenceIsSplitAcrossChunks() throws IOException {
+    void resolvesMultiOccurrenceAnchorWhenOneOccurrenceSpansChunks() throws IOException {
         List<String> words = new ArrayList<>(IntStream.range(0, 60)
                 .mapToObj(index -> "w" + index)
                 .toList());
@@ -187,16 +190,23 @@ class GoldenSetMaterializerTest {
                 true,
                 List.of(new GoldenSeed.EvidenceAnchor(
                         PAGE_URL, null, null, "needle haystack", 3)));
-        long aggregateMatches = headingChunksFor(chunkConfig).stream()
+        List<DocumentChunk> headingChunks = headingChunksFor(chunkConfig);
+        List<String> expectedIds = new ArrayList<>(headingChunks.stream()
                 .filter(chunk -> EvidenceText.normalize(chunk.text()).contains("needle haystack"))
-                .count();
-        assertThat(aggregateMatches).isEqualTo(4);
+                .map(DocumentChunk::chunkId)
+                .toList());
+        assertThat(expectedIds).hasSize(4);
+        // The first occurrence's last word also begins the next overlapping chunk.
+        assertThat(headingChunks.get(5).text()).startsWith("haystack");
+        expectedIds.add(headingChunks.get(5).chunkId());
+        expectedIds.add(headingChunks.get(headingChunks.size() - 2).chunkId());
+        expectedIds.add(headingChunks.getLast().chunkId());
 
-        assertThatThrownBy(() -> new GoldenSetMaterializer(chunkConfig)
-                .plan(corpus, corpusRoot, List.of(seed)))
-                .isInstanceOf(GoldenSetMaterializationException.class)
-                .hasMessageContaining("did not resolve in heading chunks")
-                .hasMessageContaining("occurrence [");
+        GoldenSetMaterializer.MaterializationResult result =
+                new GoldenSetMaterializer(chunkConfig).plan(corpus, corpusRoot, List.of(seed));
+
+        assertThat(result.headingExamples().getFirst().goldChunkIds())
+                .containsExactlyInAnyOrderElementsOf(expectedIds);
     }
 
     @Test
