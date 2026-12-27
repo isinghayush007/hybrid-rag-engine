@@ -189,8 +189,8 @@ public class LuceneChunkIndex implements AutoCloseable {
             return Arrays.stream(topDocs.scoreDocs)
                     .map(scoreDoc -> toChunkHit(searcher, scoreDoc))
                     .toList();
-        } catch (IOException | ParseException e) {
-            throw new IllegalStateException("Lucene search failed", e);
+        } catch (IOException | ParseException | UncheckedIOException e) {
+            throw new LuceneSearchException("Lucene search failed", e);
         }
     }
 

@@ -4,14 +4,19 @@ import io.github.isinghayush007.hybridrag.document.DocumentRepository;
 import io.github.isinghayush007.hybridrag.document.IndexConfig;
 import io.github.isinghayush007.hybridrag.embedding.OpenAiEmbeddingClient;
 import io.github.isinghayush007.hybridrag.index.lucene.LuceneChunkIndex;
+import io.github.isinghayush007.hybridrag.index.lucene.LuceneSearchException;
 import io.github.isinghayush007.hybridrag.index.qdrant.QdrantChunkIndex;
+import io.github.isinghayush007.hybridrag.index.qdrant.QdrantException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeoutException;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import org.springframework.core.codec.DecodingException;
 import org.springframework.stereotype.Service;
+import org.springframework.web.reactive.function.client.WebClientRequestException;
 import reactor.core.publisher.Mono;
 
 @Service
@@ -61,7 +66,8 @@ public class HybridRetrievalService {
     private Mono<float[]> embed(String query) {
         return embeddingClient.embed(List.of(query))
                 .flatMap(embeddings -> embeddings.isEmpty()
-                        ? Mono.error(new IllegalStateException("No embedding returned for query"))
+                        ? Mono.error(new OpenAiEmbeddingClient.OpenAiEmbeddingException(
+                                "No embedding returned for query"))
                         : Mono.just(embeddings.getFirst()));
     }
 
@@ -73,20 +79,29 @@ public class HybridRetrievalService {
     private Mono<Branch<io.github.isinghayush007.hybridrag.index.lucene.ChunkHit>> sparse(
             String query, List<String> versionIds) {
         return luceneIndex.search(query, RETRIEVER_LIMIT, versionIds)
-                .switchIfEmpty(Mono.error(
-                        new IllegalStateException("Lucene search returned no result")))
                 .map(Branch::available)
-                .onErrorResume(failure -> Mono.just(Branch.unavailable()));
+                .switchIfEmpty(Mono.just(Branch.unavailable()))
+                .onErrorResume(
+                        LuceneSearchException.class, failure -> Mono.just(Branch.unavailable()));
     }
 
     private Mono<Branch<io.github.isinghayush007.hybridrag.index.qdrant.ChunkHit>> dense(
             String query, List<String> versionIds) {
         return embed(query)
                 .flatMap(vector -> qdrantIndex.search(vector, RETRIEVER_LIMIT, versionIds))
-                .switchIfEmpty(Mono.error(
-                        new IllegalStateException("Dense retrieval returned no result")))
                 .map(Branch::available)
-                .onErrorResume(failure -> Mono.just(Branch.unavailable()));
+                .switchIfEmpty(Mono.just(Branch.unavailable()))
+                .onErrorResume(
+                        HybridRetrievalService::isExpectedDenseFailure,
+                        failure -> Mono.just(Branch.unavailable()));
+    }
+
+    private static boolean isExpectedDenseFailure(Throwable failure) {
+        return failure instanceof OpenAiEmbeddingClient.OpenAiEmbeddingException
+                || failure instanceof QdrantException
+                || failure instanceof WebClientRequestException
+                || failure instanceof DecodingException
+                || failure instanceof TimeoutException;
     }
 
     private RetrievalResult combine(

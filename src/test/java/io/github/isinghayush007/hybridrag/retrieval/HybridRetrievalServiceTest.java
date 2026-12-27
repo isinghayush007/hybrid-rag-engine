@@ -13,6 +13,7 @@ import io.github.isinghayush007.hybridrag.document.DocumentRepository;
 import io.github.isinghayush007.hybridrag.document.IndexConfig;
 import io.github.isinghayush007.hybridrag.embedding.OpenAiEmbeddingClient;
 import io.github.isinghayush007.hybridrag.index.lucene.LuceneChunkIndex;
+import io.github.isinghayush007.hybridrag.index.lucene.LuceneSearchException;
 import io.github.isinghayush007.hybridrag.index.qdrant.QdrantChunkIndex;
 import io.github.isinghayush007.hybridrag.index.qdrant.QdrantException;
 import java.util.ArrayList;
@@ -172,7 +173,7 @@ class HybridRetrievalServiceTest {
         when(embeddingClient.embed(List.of("query")))
                 .thenReturn(Mono.just(List.of(new float[] {0.1f, 0.2f})));
         when(luceneIndex.search("query", 20, VERSIONS))
-                .thenReturn(Mono.error(new IllegalStateException("Lucene search failed")));
+                .thenReturn(Mono.error(new LuceneSearchException("Lucene search failed")));
         when(qdrantIndex.search(any(float[].class), eq(20), eq(VERSIONS)))
                 .thenReturn(Mono.just(List.of(qdrantHit("chunk-3"))));
 
@@ -191,7 +192,7 @@ class HybridRetrievalServiceTest {
         when(embeddingClient.embed(List.of("query")))
                 .thenReturn(Mono.just(List.of(new float[] {0.1f, 0.2f})));
         when(luceneIndex.search("query", 20, VERSIONS))
-                .thenReturn(Mono.error(new IllegalStateException("Lucene search failed")));
+                .thenReturn(Mono.error(new LuceneSearchException("Lucene search failed")));
         when(qdrantIndex.search(any(float[].class), eq(20), eq(VERSIONS)))
                 .thenReturn(Mono.error(new QdrantException(HttpStatus.SERVICE_UNAVAILABLE)));
 
@@ -206,12 +207,56 @@ class HybridRetrievalServiceTest {
         when(embeddingClient.embed(List.of("query")))
                 .thenReturn(Mono.error(new OpenAiEmbeddingClient.OpenAiEmbeddingException("down")));
         when(luceneIndex.search("query", 20, VERSIONS))
-                .thenReturn(Mono.error(new IllegalStateException("Lucene search failed")));
+                .thenReturn(Mono.error(new LuceneSearchException("Lucene search failed")));
 
         StepVerifier.create(service.retrieve("query", 10))
                 .expectError(RetrievalUnavailableException.class)
                 .verify();
         verifyNoInteractions(qdrantIndex);
+    }
+
+    @Test
+    void propagatesUnexpectedSparseFailure() {
+        activeVersion();
+        when(embeddingClient.embed(List.of("query")))
+                .thenReturn(Mono.just(List.of(new float[] {0.1f, 0.2f})));
+        when(luceneIndex.search("query", 20, VERSIONS))
+                .thenReturn(Mono.error(new IllegalStateException("programming bug")));
+        when(qdrantIndex.search(any(float[].class), eq(20), eq(VERSIONS)))
+                .thenReturn(Mono.just(List.of(qdrantHit("chunk-3"))));
+
+        StepVerifier.create(service.retrieve("query", 10))
+                .expectError(IllegalStateException.class)
+                .verify();
+    }
+
+    @Test
+    void propagatesUnexpectedEmbeddingFailure() {
+        activeVersion();
+        when(embeddingClient.embed(List.of("query")))
+                .thenReturn(Mono.error(new IllegalArgumentException("programming bug")));
+        when(luceneIndex.search("query", 20, VERSIONS))
+                .thenReturn(Mono.just(List.of(luceneHit("chunk-1"))));
+
+        StepVerifier.create(service.retrieve("query", 10))
+                .expectError(IllegalArgumentException.class)
+                .verify();
+        verifyNoInteractions(qdrantIndex);
+    }
+
+    @Test
+    void propagatesUnexpectedQdrantFailure() {
+        activeVersion();
+        when(embeddingClient.embed(List.of("query")))
+                .thenReturn(Mono.just(List.of(new float[] {0.1f, 0.2f})));
+        when(luceneIndex.search("query", 20, VERSIONS))
+                .thenReturn(Mono.just(List.of(luceneHit("chunk-1"))));
+        when(qdrantIndex.search(any(float[].class), eq(20), eq(VERSIONS)))
+                .thenReturn(Mono.error(new NullPointerException("programming bug")));
+
+        StepVerifier.create(service.retrieve("query", 10))
+                .expectError(NullPointerException.class)
+                .verify();
     }
 
     @Test
