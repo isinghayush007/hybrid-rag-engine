@@ -37,6 +37,12 @@ rag:
   answer:
     evidence-threshold: ${RAG_ANSWER_EVIDENCE_THRESHOLD:0.0}
     citation-coverage-threshold: ${RAG_ANSWER_CITATION_COVERAGE_THRESHOLD:1.0}
+  claude:
+    api-key: ${ANTHROPIC_API_KEY:}
+    base-url: ${ANTHROPIC_BASE_URL:https://api.anthropic.com}
+    model: ${ANTHROPIC_MODEL:claude-sonnet-5-6}
+    max-tokens: ${ANTHROPIC_MAX_TOKENS:1200}
+    timeout-millis: ${ANTHROPIC_TIMEOUT_MILLIS:30000}
   qdrant:
     url: ${QDRANT_URL:http://localhost:6333}
     collection: document_chunks_v1
