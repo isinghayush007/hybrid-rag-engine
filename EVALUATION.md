@@ -110,8 +110,8 @@ runs on pull requests.
 | Recall@10 | Fraction of gold chunks retrieved in the top 10 |
 | nDCG@10 | Rank-aware gain with binary relevance, discounted by log2 of rank |
 | ANN Recall@10 | Overlap between Qdrant HNSW top 10 and exact-search top 10 |
-| Citation accuracy | Cited chunks that resolve to gold/retrieved evidence |
-| Answer correctness | Offline Claude-judge score for answerable questions |
+| Citation accuracy | Distinct cited chunks that are gold / distinct cited chunks, aggregated only for `ANSWERED` rows |
+| Answer correctness | Offline Claude-judge score for produced answers that were judged; N/A when no judgment was made |
 | Faithfulness | Offline Claude-judge score for produced answers against their context |
 | Abstention accuracy | Correct answer-vs-abstain decisions over questions that reached the answer stage |
 | p50/p95 latency | Median and 95th-percentile per-question latency |
@@ -153,7 +153,7 @@ local measurements on this machine, not a production SLO.
 
 ### Failure analysis
 
-Thirteen answerable questions had less than perfect recall. Five had zero
+Fourteen answerable questions had less than perfect recall. Five had zero
 Recall@10:
 
 - Configuration-tree property naming in Spring Boot.
@@ -175,11 +175,24 @@ same questions and report both the aggregate and these failure categories.
 ## Reproduce or extend the results
 
 - Add new questions to `evaluation/golden-seed-v1.jsonl` with exact evidence
-  anchors, then regenerate both projections with
-  `--materialize-golden` and validate them with `--verify-golden`.
+  anchors, then regenerate and validate both projections:
+
+  ```bash
+  ./scripts/run-evaluation.sh \
+    --retrieval-only --retrievers bm25 --materialize-golden
+  cp data/evaluation/output/golden-heading.jsonl \
+     data/evaluation/output/golden-fixed.jsonl \
+     data/evaluation/output/golden-manifest.json \
+     evaluation/
+  ./scripts/run-evaluation.sh --verify-golden
+  ```
+
+  Materialization writes to the output directory; the copy step updates the
+  versioned projections that `--verify-golden` and subsequent runs use.
 - Keep raw documents out of Git. Update `corpus-v1.json` and its checksums when
   the pinned corpus changes, then rebuild the indexes.
 - Compare retrieval modes only with the same corpus, gold projections, depths,
-  and repeat count. Record the commit and manifest hashes shown in the report.
+  and repeat count. Record the git commit separately and keep the
+  dataset/config/model/prompt hashes shown in the report.
 - Before enabling a quality threshold, run the full evaluation three times and
   use the noise summary to choose a threshold wider than run-to-run variance.
