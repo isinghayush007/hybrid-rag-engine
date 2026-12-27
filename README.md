@@ -23,6 +23,17 @@ curl http://localhost:8080/health/live
 curl http://localhost:8080/health/ready
 ```
 
+Set the hosted-model keys (see `.env.example`), then ask a grounded question:
+
+```bash
+curl -X POST http://localhost:8080/v1/ask \
+  -H 'Content-Type: application/json' \
+  -d '{"question":"How does hybrid retrieval work?"}'
+```
+
+The response contains either a cited answer or a structured abstention, along with
+citation metadata, retrieval/rerank scores, model IDs, degradation flags, and a trace ID.
+
 ## Test
 
 Tests use Testcontainers, so Docker must be running:
