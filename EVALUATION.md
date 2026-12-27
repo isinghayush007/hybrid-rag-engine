@@ -134,13 +134,14 @@ Mode: `bm25-only`, retrieval-only, three repeats, 478-page corpus
 | --- | ---: |
 | Recall@10 | 0.900000 |
 | nDCG@10 | 0.791587 |
-| p50 latency | 5 ms |
+| p50 latency | 5.33 ms |
 | p95 latency | 7 ms |
 | Estimated serving cost | $0.00 |
 | Degraded questions | 0 |
 
-Recall and nDCG were identical across all three repeats. The latency numbers are
-local measurements on this machine, not a production SLO.
+Recall@10 was identical across all three repeats; nDCG@10 differed only at
+floating-point precision. The latency numbers are local measurements on this
+machine, not a production SLO.
 
 ### By question category
 
