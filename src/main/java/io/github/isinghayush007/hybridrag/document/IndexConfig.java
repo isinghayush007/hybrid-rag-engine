@@ -18,14 +18,7 @@ public class IndexConfig {
         String embeddingModel = properties.embedding().model();
         int embeddingDimension = properties.embedding().dimensions();
         String qdrantCollection = properties.qdrant().collection();
-        this.hash = Hashing.sha256(String.join("|",
-                parserVersion,
-                chunkingStrategy,
-                Integer.toString(maxTokens),
-                Integer.toString(overlapTokens),
-                embeddingModel,
-                Integer.toString(embeddingDimension),
-                qdrantCollection));
+        this.hash = hashFor(properties, chunkingStrategy);
         this.manifest = new IndexManifest(
                 hash,
                 parserVersion,
@@ -35,6 +28,19 @@ public class IndexConfig {
                 embeddingModel,
                 embeddingDimension,
                 qdrantCollection);
+    }
+
+    /** Same formula as the production index config, for a caller-selected chunking strategy. */
+    public static String hashFor(RagProperties properties, String chunkingStrategy) {
+        return Hashing.sha256(String.join(
+                "|",
+                DocumentParserRegistry.PARSER_VERSION,
+                chunkingStrategy,
+                Integer.toString(properties.chunking().maxTokens()),
+                Integer.toString(properties.chunking().overlapTokens()),
+                properties.embedding().model(),
+                Integer.toString(properties.embedding().dimensions()),
+                properties.qdrant().collection()));
     }
 
     public String hash() {

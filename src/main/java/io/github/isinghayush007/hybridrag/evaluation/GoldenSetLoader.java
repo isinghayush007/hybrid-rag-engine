@@ -1,9 +1,6 @@
 package io.github.isinghayush007.hybridrag.evaluation;
 
-import com.fasterxml.jackson.core.StreamReadFeature;
-import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.StringReader;
@@ -11,9 +8,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Function;
 
 /**
  * Strict JSONL golden-set loader.
@@ -35,9 +32,6 @@ public final class GoldenSetLoader {
 
     private static final Set<String> ALLOWED_FIELDS =
             Set.of("question", "goldAnswer", "goldChunkIds", "category", "answerable");
-    private static final ObjectMapper MAPPER = new ObjectMapper()
-            .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION.mappedFeature())
-            .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
 
     public List<GoldenExample> load(Path path) throws IOException {
         return parse(Files.readString(path, StandardCharsets.UTF_8));
@@ -68,103 +62,23 @@ public final class GoldenSetLoader {
     }
 
     private GoldenExample parseLine(String line, int lineNumber) {
+        Function<String, RuntimeException> failure = message -> failure(lineNumber, message);
         JsonNode object;
         try {
-            object = MAPPER.readTree(line);
+            object = StrictJson.parse(line);
         } catch (Exception error) {
-            throw failure(lineNumber, "invalid JSON: " + rootMessage(error));
+            throw failure(lineNumber, "invalid JSON: " + StrictJson.rootMessage(error));
         }
         if (object == null || !object.isObject()) {
-            throw failure(lineNumber, "expected a JSON object");
+            throw failure.apply("expected a JSON object");
         }
-        var fieldNames = object.fieldNames();
-        while (fieldNames.hasNext()) {
-            String field = fieldNames.next();
-            if (!ALLOWED_FIELDS.contains(field)) {
-                throw failure(lineNumber, "unknown field '" + field + "'");
-            }
-        }
-        String question = requiredText(object, "question", lineNumber);
-        String goldAnswer = optionalText(object, "goldAnswer", lineNumber);
-        List<String> goldChunkIds = requiredTextArray(object, "goldChunkIds", lineNumber);
-        String category = requiredText(object, "category", lineNumber);
-        boolean answerable = requiredBoolean(object, "answerable", lineNumber);
+        StrictJson.rejectUnknownFields(object, ALLOWED_FIELDS, failure);
+        String question = StrictJson.requiredText(object, "question", failure);
+        String goldAnswer = StrictJson.optionalText(object, "goldAnswer", failure);
+        List<String> goldChunkIds = StrictJson.requiredTextArray(object, "goldChunkIds", failure);
+        String category = StrictJson.requiredText(object, "category", failure);
+        boolean answerable = StrictJson.requiredBoolean(object, "answerable", failure);
         return new GoldenExample(question, goldAnswer, goldChunkIds, category, answerable);
-    }
-
-    private static String requiredText(JsonNode object, String field, int lineNumber) {
-        JsonNode value = required(object, field, lineNumber);
-        if (!value.isTextual()) {
-            throw failure(lineNumber, "field '" + field + "' must be a string");
-        }
-        if (value.textValue().isBlank()) {
-            throw failure(lineNumber, "field '" + field + "' must not be blank");
-        }
-        return value.textValue();
-    }
-
-    private static String optionalText(JsonNode object, String field, int lineNumber) {
-        JsonNode value = object.get(field);
-        if (value == null || value.isNull()) {
-            return null;
-        }
-        if (!value.isTextual()) {
-            throw failure(lineNumber, "field '" + field + "' must be a string or null");
-        }
-        if (value.textValue().isBlank()) {
-            throw failure(lineNumber, "field '" + field + "' must not be blank when provided");
-        }
-        return value.textValue();
-    }
-
-    private static List<String> requiredTextArray(JsonNode object, String field, int lineNumber) {
-        JsonNode value = required(object, field, lineNumber);
-        if (!value.isArray()) {
-            throw failure(lineNumber, "field '" + field + "' must be an array of strings");
-        }
-        List<String> values = new ArrayList<>();
-        Set<String> seen = new LinkedHashSet<>();
-        for (int index = 0; index < value.size(); index++) {
-            JsonNode element = value.get(index);
-            if (!element.isTextual()) {
-                throw failure(lineNumber, "field '" + field + "[" + index + "]' must be a string");
-            }
-            String text = element.textValue();
-            if (text.isBlank()) {
-                throw failure(
-                        lineNumber, "field '" + field + "[" + index + "]' must not be blank");
-            }
-            if (!seen.add(text)) {
-                throw failure(lineNumber, "field '" + field + "' contains duplicate '" + text + "'");
-            }
-            values.add(text);
-        }
-        return List.copyOf(values);
-    }
-
-    private static boolean requiredBoolean(JsonNode object, String field, int lineNumber) {
-        JsonNode value = required(object, field, lineNumber);
-        if (!value.isBoolean()) {
-            throw failure(lineNumber, "field '" + field + "' must be a boolean");
-        }
-        return value.booleanValue();
-    }
-
-    private static JsonNode required(JsonNode object, String field, int lineNumber) {
-        JsonNode value = object.get(field);
-        if (value == null) {
-            throw failure(lineNumber, "missing required field '" + field + "'");
-        }
-        return value;
-    }
-
-    private static String rootMessage(Exception error) {
-        String message = error.getMessage();
-        if (message == null || message.isBlank()) {
-            return error.getClass().getSimpleName();
-        }
-        int newline = message.indexOf('\n');
-        return newline < 0 ? message : message.substring(0, newline);
     }
 
     private static GoldenSetParseException failure(int lineNumber, String message) {

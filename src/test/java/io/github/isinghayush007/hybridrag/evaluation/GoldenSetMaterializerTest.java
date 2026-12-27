@@ -1,0 +1,251 @@
+package io.github.isinghayush007.hybridrag.evaluation;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import io.github.isinghayush007.hybridrag.document.ChunkContext;
+import io.github.isinghayush007.hybridrag.document.ChunkingConfig;
+import io.github.isinghayush007.hybridrag.document.DocumentChunk;
+import io.github.isinghayush007.hybridrag.document.DocumentChunker;
+import io.github.isinghayush007.hybridrag.document.DocumentParserRegistry;
+import io.github.isinghayush007.hybridrag.document.Hashing;
+import io.github.isinghayush007.hybridrag.document.ParsedDocument;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.stream.IntStream;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+class GoldenSetMaterializerTest {
+
+    private static final String PAGE_URL = "https://docs.example.test/guide";
+    private static final String FILE = "guide.md";
+
+    @TempDir
+    Path tempDir;
+
+    private Path corpusRoot;
+    private CorpusManifest corpus;
+    private byte[] content;
+    private GoldenSetMaterializer.Config config;
+
+    @BeforeEach
+    void setUp() throws IOException {
+        corpusRoot = tempDir.resolve("corpus");
+        Files.createDirectories(corpusRoot);
+        String words = IntStream.range(0, 300)
+                .mapToObj(index -> "w" + index)
+                .collect(java.util.stream.Collectors.joining(" "));
+        content = ("# Guide\n\n## Alpha\n\n" + words + "\n").getBytes(StandardCharsets.UTF_8);
+        Files.write(corpusRoot.resolve(FILE), content);
+        corpus = new CorpusManifest("test-dataset-v1", List.of(new CorpusManifest.Source(
+                "Example",
+                "1.0",
+                List.of("https://docs.example.test/"),
+                LocalDate.parse("2026-12-27"),
+                "Apache-2.0",
+                "test terms",
+                List.of(new CorpusManifest.Page(PAGE_URL, FILE, Hashing.sha256(content))))));
+        config = new GoldenSetMaterializer.Config(
+                new ChunkingConfig(1_000, 0),
+                new ChunkingConfig(20, 0),
+                "heading-config-hash",
+                "fixed-config-hash");
+    }
+
+    @Test
+    void resolvesAnchorsIntoDifferentHeadingAndFixedProjections() throws IOException {
+        List<DocumentChunk> fixedChunks = fixedChunks(config.fixedChunking());
+        String evidence = firstWords(fixedChunks.getFirst().text(), 2);
+        GoldenSeed seed = new GoldenSeed(
+                "What is the first token?",
+                "w0",
+                List.of(),
+                GoldenCategories.DIRECT_FACTUAL,
+                true,
+                List.of(new GoldenSeed.EvidenceAnchor(
+                        PAGE_URL, List.of("Guide", "Alpha"), null, evidence, 1)));
+
+        GoldenSetMaterializer.MaterializationResult result =
+                new GoldenSetMaterializer(config).plan(corpus, corpusRoot, List.of(seed));
+
+        GoldenExample heading = result.headingExamples().getFirst();
+        GoldenExample fixed = result.fixedExamples().getFirst();
+        assertThat(heading.question()).isEqualTo(seed.question());
+        assertThat(heading.goldAnswer()).isEqualTo("w0");
+        assertThat(heading.category()).isEqualTo(GoldenCategories.DIRECT_FACTUAL);
+        assertThat(heading.answerable()).isTrue();
+        assertThat(heading.goldChunkIds()).isNotEmpty();
+        assertThat(fixed.goldChunkIds()).isNotEmpty();
+        assertThat(heading.goldChunkIds()).isNotEqualTo(fixed.goldChunkIds());
+        assertThat(result.headingJsonl()).contains("\"goldChunkIds\":[\"");
+        assertThat(result.manifest().questionCount()).isEqualTo(1);
+        assertThat(result.manifest().heading().sha256()).hasSize(64);
+        assertThat(result.manifest().fixed().sha256()).hasSize(64);
+        new GoldenSetValidator(new GoldenSetMaterializer(config))
+                .validateProjections(
+                        result.headingExamples(), result.fixedExamples(), ValidationMode.SMALL);
+    }
+
+    @Test
+    void rejectsEvidenceThatCrossesAFixedChunkBoundary() {
+        List<DocumentChunk> fixedChunks = fixedChunks(config.fixedChunking());
+        String evidence = lastWord(fixedChunks.get(0).text()) + " "
+                + firstWord(fixedChunks.get(1).text());
+        GoldenSeed seed = seed(evidence, 1);
+
+        assertThatThrownBy(() -> new GoldenSetMaterializer(config)
+                .plan(corpus, corpusRoot, List.of(seed)))
+                .isInstanceOf(GoldenSetMaterializationException.class)
+                .hasMessageContaining("crosses fixed chunk boundaries");
+    }
+
+    @Test
+    void rejectsEvidenceDuplicatedByFixedOverlapAsAmbiguous() {
+        GoldenSetMaterializer.Config overlapping = new GoldenSetMaterializer.Config(
+                new ChunkingConfig(1_000, 0),
+                new ChunkingConfig(20, 10),
+                "heading-config-hash",
+                "fixed-config-hash");
+        List<DocumentChunk> fixedChunks = fixedChunks(overlapping.fixedChunking());
+        String firstWordsOfSecond = firstWords(fixedChunks.get(1).text(), 2);
+        assertThat(fixedChunks.getFirst().text()).contains(firstWordsOfSecond);
+        GoldenSeed seed = seed(firstWordsOfSecond, 1);
+
+        assertThatThrownBy(() -> new GoldenSetMaterializer(overlapping)
+                .plan(corpus, corpusRoot, List.of(seed)))
+                .isInstanceOf(GoldenSetMaterializationException.class)
+                .hasMessageContaining("ambiguous across fixed chunks");
+    }
+
+    @Test
+    void rejectsEvidenceDuplicatedByHeadingOverlapAsAmbiguous() {
+        GoldenSetMaterializer.Config productionChunking = new GoldenSetMaterializer.Config(
+                ChunkingConfig.defaults(),
+                new ChunkingConfig(1_000, 0),
+                "heading-config-hash",
+                "fixed-config-hash");
+        List<DocumentChunk> headingChunks = headingChunks(productionChunking.headingChunking());
+        assertThat(headingChunks).hasSizeGreaterThan(1);
+        String firstWordsOfSecond = firstWords(headingChunks.get(1).text(), 2);
+        assertThat(headingChunks.getFirst().text()).contains(firstWordsOfSecond);
+        GoldenSeed seed = seed(firstWordsOfSecond, 1);
+
+        assertThatThrownBy(() -> new GoldenSetMaterializer(productionChunking)
+                .plan(corpus, corpusRoot, List.of(seed)))
+                .isInstanceOf(GoldenSetMaterializationException.class)
+                .hasMessageContaining("ambiguous across heading chunks");
+    }
+
+    @Test
+    void rejectsAnchorWhoseExpectedSourceMatchCountIsWrong() {
+        String evidence = firstWords(fixedChunks(config.fixedChunking()).getFirst().text(), 2);
+        GoldenSeed seed = seed(evidence, 2);
+
+        assertThatThrownBy(() -> new GoldenSetMaterializer(config)
+                .plan(corpus, corpusRoot, List.of(seed)))
+                .isInstanceOf(GoldenSetMaterializationException.class)
+                .hasMessageContaining("expected 2 match(es)")
+                .hasMessageContaining("found 1");
+    }
+
+    @Test
+    void rejectsCorpusChecksumMismatch() throws IOException {
+        Files.writeString(corpusRoot.resolve(FILE), "tampered", StandardCharsets.UTF_8);
+
+        assertThatThrownBy(() -> new GoldenSetMaterializer(config)
+                .plan(corpus, corpusRoot, List.of(seed("w0", 1))))
+                .isInstanceOf(GoldenSetMaterializationException.class)
+                .hasMessageContaining("checksum mismatch");
+    }
+
+    @Test
+    void unanswerableSeedProducesEmptyPairedProjections() throws IOException {
+        GoldenSeed seed = new GoldenSeed(
+                "Is there a hidden admin password?",
+                null,
+                List.of(),
+                GoldenCategories.UNANSWERABLE,
+                false,
+                List.of());
+
+        GoldenSetMaterializer.MaterializationResult result =
+                new GoldenSetMaterializer(config).plan(corpus, corpusRoot, List.of(seed));
+
+        assertThat(result.headingExamples().getFirst().goldChunkIds()).isEmpty();
+        assertThat(result.fixedExamples().getFirst().goldChunkIds()).isEmpty();
+        assertThat(result.headingExamples().getFirst().goldAnswer()).isNull();
+    }
+
+    @Test
+    void regenerationIsByteIdentical() throws IOException {
+        GoldenSeed answerable = seed(firstWords(fixedChunks(config.fixedChunking()).getFirst().text(), 2), 1);
+        GoldenSeed unanswerable = new GoldenSeed(
+                "Unanswerable?", null, List.of(), GoldenCategories.UNANSWERABLE, false, List.of());
+        GoldenSetMaterializer materializer = new GoldenSetMaterializer(config);
+        Path first = tempDir.resolve("first");
+        Path second = tempDir.resolve("second");
+
+        materializer.materialize(corpus, corpusRoot, List.of(answerable, unanswerable), first);
+        materializer.materialize(corpus, corpusRoot, List.of(answerable, unanswerable), second);
+
+        for (String file : List.of(
+                GoldenSetMaterializer.HEADING_FILE,
+                GoldenSetMaterializer.FIXED_FILE,
+                GoldenSetMaterializer.MANIFEST_FILE)) {
+            assertThat(Files.readAllBytes(first.resolve(file)))
+                    .as(file)
+                    .isEqualTo(Files.readAllBytes(second.resolve(file)));
+        }
+    }
+
+    private GoldenSeed seed(String evidence, int expectedMatchCount) {
+        return new GoldenSeed(
+                "Question about " + evidence + "?",
+                "answer",
+                List.of(),
+                GoldenCategories.DIRECT_FACTUAL,
+                true,
+                List.of(new GoldenSeed.EvidenceAnchor(
+                        PAGE_URL, List.of("Guide", "Alpha"), null, evidence, expectedMatchCount)));
+    }
+
+    private List<DocumentChunk> fixedChunks(ChunkingConfig chunking) {
+        try {
+            ParsedDocument parsed = new DocumentParserRegistry().parse(FILE, null, content, PAGE_URL);
+            return new FixedSizeDocumentChunker(chunking)
+                    .chunk(parsed, new ChunkContext("doc", "version", PAGE_URL, "config"));
+        } catch (IOException error) {
+            throw new IllegalStateException(error);
+        }
+    }
+
+    private List<DocumentChunk> headingChunks(ChunkingConfig chunking) {
+        try {
+            ParsedDocument parsed = new DocumentParserRegistry().parse(FILE, null, content, PAGE_URL);
+            return new DocumentChunker(chunking)
+                    .chunk(parsed, new ChunkContext("doc", "version", PAGE_URL, "config"));
+        } catch (IOException error) {
+            throw new IllegalStateException(error);
+        }
+    }
+
+    private static String firstWord(String text) {
+        return text.split(" ")[0];
+    }
+
+    private static String firstWords(String text, int count) {
+        String[] words = text.split(" ");
+        return String.join(" ", java.util.Arrays.copyOf(words, count));
+    }
+
+    private static String lastWord(String text) {
+        String[] words = text.split(" ");
+        return words[words.length - 1];
+    }
+}
