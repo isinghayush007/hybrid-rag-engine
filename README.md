@@ -2,6 +2,14 @@
 
 A Java 21 and Spring Boot service for hybrid retrieval-augmented generation over documents. The design combines Lucene BM25, Qdrant dense retrieval, reciprocal rank fusion, hosted reranking, and grounded answer generation.
 
+## Architecture and learning guide
+
+New to RAG, or want to understand why the pieces fit together? Start with
+[ARCHITECTURE.md](ARCHITECTURE.md). It walks through ingestion, chunking,
+sparse and dense retrieval, reciprocal rank fusion, cross-encoder-style
+reranking, grounded generation, citation checks, failure behavior, and
+evaluation, with flowcharts and small examples.
+
 ## Current foundation
 
 - Spring Boot 3.4 modular-monolith skeleton
