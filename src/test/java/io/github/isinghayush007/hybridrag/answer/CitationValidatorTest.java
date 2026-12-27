@@ -189,6 +189,17 @@ class CitationValidatorTest {
     }
 
     @Test
+    void doesNotTreatLongImperativePhrasesAsHeadings() {
+        String answer = "Use Lucene for BM25\nLucene provides BM25 [" + CHUNK_ONE + "].";
+
+        CitationValidator.ValidationResult result =
+                validator.validate(answer, Set.of(CHUNK_ONE), 1.0);
+
+        assertThat(result.valid()).isFalse();
+        assertThat(result.coverage()).isEqualTo(0.5);
+    }
+
+    @Test
     void keepsATrailingCitationFromCoveringTheNextSentence() {
         String answer = "Qdrant stores vectors. [" + CHUNK_ONE + "] It supports HNSW.";
 
@@ -234,6 +245,13 @@ class CitationValidatorTest {
         String prerequisitesHeading = "Prerequisites\nLucene provides BM25 [" + CHUNK_ONE + "].";
         String takeawaysHeading = "Key Takeaways\nLucene provides BM25 [" + CHUNK_ONE + "].";
         String faqHeading = "FAQ\nLucene provides BM25 [" + CHUNK_ONE + "].";
+        String hybridHeading = "How Hybrid Retrieval Works\nLucene provides BM25 [" + CHUNK_ONE + "].";
+        String usingHeading = "Using BM25 for Retrieval\nLucene provides BM25 [" + CHUNK_ONE + "].";
+        String fusionHeading = "Reciprocal Rank Fusion Overview\nLucene provides BM25 [" + CHUNK_ONE + "].";
+        String qdrantHeading = "Hybrid Retrieval with Qdrant\nLucene provides BM25 [" + CHUNK_ONE + "].";
+        String installHeading = "Install Qdrant\nLucene provides BM25 [" + CHUNK_ONE + "].";
+        String configureHeading = "Configure Qdrant\nLucene provides BM25 [" + CHUNK_ONE + "].";
+        String setUpHeading = "Set Up\nLucene provides BM25 [" + CHUNK_ONE + "].";
 
         assertThat(validator.validate(boldHeading, Set.of(CHUNK_ONE), 1.0).valid()).isTrue();
         assertThat(validator.validate(plainHeading, Set.of(CHUNK_ONE), 1.0).valid()).isTrue();
@@ -246,6 +264,13 @@ class CitationValidatorTest {
         assertThat(validator.validate(prerequisitesHeading, Set.of(CHUNK_ONE), 1.0).valid()).isTrue();
         assertThat(validator.validate(takeawaysHeading, Set.of(CHUNK_ONE), 1.0).valid()).isTrue();
         assertThat(validator.validate(faqHeading, Set.of(CHUNK_ONE), 1.0).valid()).isTrue();
+        assertThat(validator.validate(hybridHeading, Set.of(CHUNK_ONE), 1.0).valid()).isTrue();
+        assertThat(validator.validate(usingHeading, Set.of(CHUNK_ONE), 1.0).valid()).isTrue();
+        assertThat(validator.validate(fusionHeading, Set.of(CHUNK_ONE), 1.0).valid()).isTrue();
+        assertThat(validator.validate(qdrantHeading, Set.of(CHUNK_ONE), 1.0).valid()).isTrue();
+        assertThat(validator.validate(installHeading, Set.of(CHUNK_ONE), 1.0).valid()).isTrue();
+        assertThat(validator.validate(configureHeading, Set.of(CHUNK_ONE), 1.0).valid()).isTrue();
+        assertThat(validator.validate(setUpHeading, Set.of(CHUNK_ONE), 1.0).valid()).isTrue();
     }
 
     @Test

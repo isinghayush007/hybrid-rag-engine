@@ -246,15 +246,12 @@ public class CitationValidator {
     }
 
     private boolean isTitleCaseHeading(String[] words) {
-        if (words.length > 3) {
+        if (words.length > 6) {
             return false;
         }
         String firstWord = cleanWord(words[0]).toLowerCase(Locale.ROOT);
-        if (COMMON_LEADING_VERBS.contains(firstWord)) {
-            String secondWord = cleanWord(words[1]).toLowerCase(Locale.ROOT);
-            if (!HEADING_WORDS.contains(secondWord) && !SMALL_HEADING_WORDS.contains(secondWord)) {
-                return false;
-            }
+        if (words.length > 3 && COMMON_LEADING_VERBS.contains(firstWord)) {
+            return false;
         }
         return List.of(words).stream().allMatch(word -> {
             String cleaned = cleanWord(word);
