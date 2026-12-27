@@ -30,7 +30,9 @@ import java.util.stream.Collectors;
  * <p>The materializer verifies the pinned corpus bytes, derives document/version IDs with
  * {@link DocumentIdentity}, resolves evidence anchors to chunk IDs, and writes deterministic JSONL
  * projections plus a provenance manifest. Re-running with the same inputs produces byte-identical
- * files.
+ * files. Evidence anchors must resolve to exactly their expected occurrence count in both
+ * projections; overlap duplicates are rejected as ambiguous rather than silently producing extra
+ * gold chunk IDs.
  */
 public final class GoldenSetMaterializer {
 
@@ -298,6 +300,12 @@ public final class GoldenSetMaterializer {
         if (matches.isEmpty() || matchedOccurrences < anchor.expectedMatchCount()) {
             throw new GoldenSetMaterializationException(
                     "evidence anchor did not resolve in heading chunks for '" + anchor.sourceUri()
+                            + "' (expected " + anchor.expectedMatchCount() + " match(es), found "
+                            + matchedOccurrences + ")");
+        }
+        if (matchedOccurrences > anchor.expectedMatchCount()) {
+            throw new GoldenSetMaterializationException(
+                    "evidence anchor is ambiguous across heading chunks for '" + anchor.sourceUri()
                             + "' (expected " + anchor.expectedMatchCount() + " match(es), found "
                             + matchedOccurrences + ")");
         }

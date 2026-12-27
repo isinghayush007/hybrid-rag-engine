@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import io.github.isinghayush007.hybridrag.document.ChunkContext;
 import io.github.isinghayush007.hybridrag.document.ChunkingConfig;
 import io.github.isinghayush007.hybridrag.document.DocumentChunk;
+import io.github.isinghayush007.hybridrag.document.DocumentChunker;
 import io.github.isinghayush007.hybridrag.document.DocumentParserRegistry;
 import io.github.isinghayush007.hybridrag.document.Hashing;
 import io.github.isinghayush007.hybridrag.document.ParsedDocument;
@@ -123,6 +124,25 @@ class GoldenSetMaterializerTest {
     }
 
     @Test
+    void rejectsEvidenceDuplicatedByHeadingOverlapAsAmbiguous() {
+        GoldenSetMaterializer.Config productionChunking = new GoldenSetMaterializer.Config(
+                ChunkingConfig.defaults(),
+                new ChunkingConfig(1_000, 0),
+                "heading-config-hash",
+                "fixed-config-hash");
+        List<DocumentChunk> headingChunks = headingChunks(productionChunking.headingChunking());
+        assertThat(headingChunks).hasSizeGreaterThan(1);
+        String firstWordsOfSecond = firstWords(headingChunks.get(1).text(), 2);
+        assertThat(headingChunks.getFirst().text()).contains(firstWordsOfSecond);
+        GoldenSeed seed = seed(firstWordsOfSecond, 1);
+
+        assertThatThrownBy(() -> new GoldenSetMaterializer(productionChunking)
+                .plan(corpus, corpusRoot, List.of(seed)))
+                .isInstanceOf(GoldenSetMaterializationException.class)
+                .hasMessageContaining("ambiguous across heading chunks");
+    }
+
+    @Test
     void rejectsAnchorWhoseExpectedSourceMatchCountIsWrong() {
         String evidence = firstWords(fixedChunks(config.fixedChunking()).getFirst().text(), 2);
         GoldenSeed seed = seed(evidence, 2);
@@ -199,6 +219,16 @@ class GoldenSetMaterializerTest {
         try {
             ParsedDocument parsed = new DocumentParserRegistry().parse(FILE, null, content, PAGE_URL);
             return new FixedSizeDocumentChunker(chunking)
+                    .chunk(parsed, new ChunkContext("doc", "version", PAGE_URL, "config"));
+        } catch (IOException error) {
+            throw new IllegalStateException(error);
+        }
+    }
+
+    private List<DocumentChunk> headingChunks(ChunkingConfig chunking) {
+        try {
+            ParsedDocument parsed = new DocumentParserRegistry().parse(FILE, null, content, PAGE_URL);
+            return new DocumentChunker(chunking)
                     .chunk(parsed, new ChunkContext("doc", "version", PAGE_URL, "config"));
         } catch (IOException error) {
             throw new IllegalStateException(error);
